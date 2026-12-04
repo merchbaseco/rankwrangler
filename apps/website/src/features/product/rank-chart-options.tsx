@@ -15,7 +15,7 @@ import type { RankChartOptions } from './use-rank-chart-options';
 /**
  * The rank chart's options behind one icon button in its section bar, so the
  * bar stays narrow as chart tools are added: each tool is a section of the
- * menu. The rank axis scale, and whether the price strip shows.
+ * menu. The rank axis scale, and whether price shows on its own axis.
  */
 export const RankChartOptionsMenu = ({
     onChange,

@@ -23,8 +23,11 @@ export const historyRangeDays: Readonly<Record<HistoryRange, number | null>> = {
 export const isHistoryRange = (key: unknown): key is HistoryRange =>
     typeof key === 'string' && (historyRanges as readonly string[]).includes(key);
 
-/** How rank maps to height: linear from zero, or log for series spanning decades. */
-export const rankScales = ['linear', 'log'] as const;
+/**
+ * How rank maps to height: log (the default) gives 50K against 70K as much
+ * room as 500K against 700K; linear from zero shows raw distance.
+ */
+export const rankScales = ['log', 'linear'] as const;
 
 export type RankScale = (typeof rankScales)[number];
 

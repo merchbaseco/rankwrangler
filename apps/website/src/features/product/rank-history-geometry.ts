@@ -57,14 +57,14 @@ export const rankChartGeometry = (
     series: readonly RankPoint[],
     {
         height,
+        rightAxis = 0,
         scale,
-        strip = 0,
         width,
     }: {
         height: number;
+        /** Room held right of the plot, before the tier rail, for a second y axis. */
+        rightAxis?: number;
         scale: RankScale;
-        /** Room held under the plot, above the dates, for a strip that shares its time axis. */
-        strip?: number;
         width: number;
     }
 ): RankChartGeometry | null => {
@@ -82,9 +82,9 @@ export const rankChartGeometry = (
         scale
     );
     const plot = {
-        bottom: height - RANK_CHART_INSET.bottom - strip,
+        bottom: height - RANK_CHART_INSET.bottom,
         left: RANK_CHART_INSET.left,
-        right: width - RANK_CHART_INSET.right,
+        right: width - RANK_CHART_INSET.right - rightAxis,
         top: RANK_CHART_INSET.top,
     };
     const plotHeight = plot.bottom - plot.top;

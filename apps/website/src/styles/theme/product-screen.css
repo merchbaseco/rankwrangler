@@ -173,11 +173,6 @@
         padding: 0 var(--cell-inset) calc(var(--spacing-base) * 3);
     }
 
-    /* The frame grows by the price strip when the chart shows price. */
-    .rank-chart-frame--price {
-        height: calc(var(--rank-chart-height) + var(--rank-chart-price-height));
-    }
-
     /* A list's count or niche, muted after its name in the segmented control. */
     .product-lists__count {
         margin-inline-start: calc(var(--spacing-base) * 1.5);
@@ -265,12 +260,20 @@
         stroke-width: 1.25;
     }
 
-    /* The price strip: the price paid as a step line, the set price dashed over each sale. */
+    /* Price over the rank on its own axis: the price paid as a step line, the set price dashed
+     * over each sale, its axis labels in the same ink. */
     .rank-chart__price {
         fill: none;
         stroke: var(--accent);
         stroke-linejoin: round;
         stroke-width: 1.25;
+    }
+
+    .rank-chart__price-tick {
+        fill: var(--accent);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums;
     }
 
     .rank-chart__list-price {

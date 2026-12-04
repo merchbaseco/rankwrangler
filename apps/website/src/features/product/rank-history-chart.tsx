@@ -6,14 +6,12 @@ import { nearestSampleIndex, type RankPoint } from '@/features/bsr/sparkline-geo
 import { useElementWidth } from '@/hooks/use-element-width';
 import { cn } from '@/lib/utils';
 import { priceAt } from './price-steps';
-import { PriceTip, RankChartPriceStrip, type RankChartPrice } from './rank-chart-price';
+import { PriceTip, type RankChartPrice, RankChartPriceLayer } from './rank-chart-price';
 import type { RankScale } from './rank-history-axis';
-import { RANK_CHART_INSET, rankChartGeometry } from './rank-history-geometry';
+import { rankChartGeometry } from './rank-history-geometry';
 
-/** The price strip's height under the plot, gap included (`--rank-chart-price-height`). */
-export const PRICE_STRIP_HEIGHT = 72;
-/** Air between the rank plot's floor and the price strip's rule. */
-const PRICE_STRIP_GAP = 12;
+/** Room right of the plot for the price axis's labels (`$22`, `$17.50`), before the tier rail. */
+const PRICE_AXIS_WIDTH = 48;
 
 /**
  * BSR over time with the best rank at the floor (linear from zero or log), in the Grid
@@ -21,8 +19,8 @@ const PRICE_STRIP_GAP = 12;
  * ink of the tier band they sit in, so a spike reads how high it climbed. A
  * thin rail and name at the right edge mark each band, dashed rules its
  * thresholds. The best sample is ringed, the latest dotted in its tier; the
- * pointer reads the nearest sample in a cursor tooltip. With `price`, a price
- * strip under the plot shares its time axis and the tooltip adds the price then.
+ * pointer reads the nearest sample in a cursor tooltip. With `price`, the price
+ * draws over the plot on its own right-hand axis and the tooltip adds the price then.
  * It measures its width and draws at that pixel size so the dots stay round.
  */
 export const RankHistoryChart = ({
@@ -31,18 +29,18 @@ export const RankHistoryChart = ({
     scale,
     series,
 }: {
-    /** Drawing height in px, the price strip's included. */
+    /** Drawing height in px. */
     height: number;
-    /** Price to draw under the rank, or null for none. */
+    /** Price to draw over the rank, or null for none. */
     price: RankChartPrice | null;
     scale: RankScale;
     series: readonly RankPoint[];
 }) => {
-    const strip = price ? PRICE_STRIP_HEIGHT : 0;
+    const rightAxis = price ? PRICE_AXIS_WIDTH : 0;
     const { ref, width } = useElementWidth<HTMLDivElement>();
     const geometry = useMemo(
-        () => (width > 0 ? rankChartGeometry(series, { height, scale, strip, width }) : null),
-        [series, height, scale, strip, width]
+        () => (width > 0 ? rankChartGeometry(series, { height, rightAxis, scale, width }) : null),
+        [series, height, rightAxis, scale, width]
     );
     const [hovered, setHovered] = useState<number | null>(null);
     // A fragment-safe id prefix: React's ids carry punctuation `url(#…)` would need escaping.
@@ -126,14 +124,14 @@ export const RankHistoryChart = ({
                                     className="rank-chart__rail"
                                     height={Math.max(0, band.height - 2)}
                                     width={3}
-                                    x={geometry.plot.right + 8}
+                                    x={geometry.plot.right + rightAxis + 8}
                                     y={band.y + 1}
                                 />
                                 {band.label ? (
                                     <text
                                         className="rank-chart__band-label"
                                         dominantBaseline="middle"
-                                        x={geometry.plot.right + 17}
+                                        x={geometry.plot.right + rightAxis + 17}
                                         y={band.y + band.height / 2}
                                     >
                                         {bsrTierDefinitions[band.tier].label}
@@ -164,24 +162,21 @@ export const RankHistoryChart = ({
                                 {tick.label}
                             </text>
                         ))}
+                        <path className="rank-chart__line" d={geometry.line} />
                         {price ? (
-                            <RankChartPriceStrip
-                                bottom={height - RANK_CHART_INSET.bottom}
-                                left={geometry.plot.left}
+                            <RankChartPriceLayer
+                                plot={geometry.plot}
                                 price={price}
-                                right={geometry.plot.right}
                                 span={geometry.span}
-                                top={geometry.plot.bottom + PRICE_STRIP_GAP}
                             />
                         ) : null}
-                        <path className="rank-chart__line" d={geometry.line} />
                         {cursor ? (
                             <line
                                 className="rank-chart__cursor"
                                 x1={cursor.x}
                                 x2={cursor.x}
                                 y1={geometry.plot.top}
-                                y2={height - RANK_CHART_INSET.bottom}
+                                y2={geometry.plot.bottom}
                             />
                         ) : null}
                         {best ? (

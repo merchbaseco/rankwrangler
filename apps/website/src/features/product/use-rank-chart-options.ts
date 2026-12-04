@@ -4,12 +4,12 @@ import { isRankScale, type RankScale } from './rank-history-axis';
 /** What the rank chart draws: its axis scale and the overlays it shows. */
 export interface RankChartOptions {
     readonly scale: RankScale;
-    /** The price strip under the rank: set price, paid price and sales. */
+    /** Price over the rank on its own axis: set price, paid price and sales. */
     readonly price: boolean;
 }
 
-const storageKey = 'rw-rank-chart';
-const defaults: RankChartOptions = { price: true, scale: 'linear' };
+const storageKey = 'rw-rank-chart-options';
+const defaults: RankChartOptions = { price: true, scale: 'log' };
 
 /**
  * The rank chart's options, one per-browser preference: they hold from one
