@@ -105,23 +105,4 @@ describe('rank chart geometry', () => {
         expect(elite?.label).toBe(true);
         expect(hot?.label).toBe(false);
     });
-
-    test('colors each stretch of time by the tier the rank held, merging repeats', () => {
-        const geometry = rankChartGeometry(
-            [
-                { at: '2026-01-01T00:00:00Z', salesRank: 2_000_000 },
-                { at: '2026-02-01T00:00:00Z', salesRank: 3_000_000 },
-                { at: '2026-03-01T00:00:00Z', salesRank: 60_000 },
-                { at: '2026-04-01T00:00:00Z', salesRank: 400_000 },
-            ],
-            tiers
-        );
-        if (!geometry) throw new Error('expected a drawing');
-        const xs = geometry.points.map(point => point.x);
-        expect(geometry.runs).toEqual([
-            { tier: 'slow', x0: xs[0], x1: xs[2] },
-            { tier: 'hot', x0: xs[2], x1: xs[3] },
-            { tier: 'steady', x0: xs[3], x1: xs[3] },
-        ]);
-    });
 });

@@ -1,4 +1,4 @@
-import { type BsrTier, classifyBsr } from '@/features/bsr/bsr-tier';
+import type { BsrTier } from '@/features/bsr/bsr-tier';
 import type { RankPoint } from '@/features/bsr/sparkline-geometry';
 import {
     formatTimeTick,
@@ -12,15 +12,8 @@ import {
 export interface RankChartGeometry {
     /** The exact series, oldest first, as an open path. */
     readonly line: string;
-    /** The line closed down to the plot's floor, filled in the tier of each stretch. */
+    /** The line closed down to the plot's floor, filled with each band's halftone. */
     readonly area: string;
-    /**
-     * Stretches of time the rank stayed in one tier, left to right: each
-     * sample's tier holds until the next sample. The fill under the line takes
-     * the tier of its stretch, so color marks where the rank was, not every
-     * tier beneath it.
-     */
-    readonly runs: readonly { readonly tier: BsrTier; readonly x0: number; readonly x1: number }[];
     /** Each tier's rank span on the plot, best (lowest) first; `label` when it is tall enough. */
     readonly bands: readonly {
         readonly tier: BsrTier;
@@ -129,10 +122,6 @@ export const rankChartGeometry = (
         line,
         plot,
         points: samples.length === 1 ? points.slice(1) : points,
-        runs:
-            samples.length === 1
-                ? [{ tier: classifyBsr(first.rank), x0: plot.left, x1: plot.right }]
-                : tierRuns(samples, points),
         span: { end: last.time, start: first.time },
         xTicks: timeTicks(first.time, last.time).map(tick => ({
             label: timeLabel(tick, span),
@@ -140,26 +129,6 @@ export const rankChartGeometry = (
         })),
         yTicks: axis.ticks.map(tick => ({ label: tick.label, y: y(tick.value) })),
     };
-};
-
-/** Merges each sample's span (to the next sample) into runs of one tier. */
-const tierRuns = (
-    samples: readonly { readonly rank: number }[],
-    points: readonly { readonly x: number }[]
-) => {
-    const runs: { tier: BsrTier; x0: number; x1: number }[] = [];
-    samples.forEach((sample, index) => {
-        const tier = classifyBsr(sample.rank);
-        const x0 = points[index]?.x ?? 0;
-        const x1 = points[index + 1]?.x ?? x0;
-        const last = runs.at(-1);
-        if (last?.tier === tier) {
-            last.x1 = x1;
-        } else {
-            runs.push({ tier, x0, x1 });
-        }
-    });
-    return runs;
 };
 
 /** A month tick names its year in January once the span runs past a year. */
