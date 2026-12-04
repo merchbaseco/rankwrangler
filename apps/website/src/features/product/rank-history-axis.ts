@@ -24,16 +24,18 @@ export const isHistoryRange = (key: unknown): key is HistoryRange =>
     typeof key === 'string' && (historyRanges as readonly string[]).includes(key);
 
 /**
- * How rank maps to height: log (the default) gives 50K against 70K as much
- * room as 500K against 700K; linear from zero shows raw distance.
+ * How rank maps to height. `tiers` (the default) is one fixed axis for every
+ * product: each tier gets the same band, so a height means the same rank on
+ * every page. `fit` is a log axis padded around this product's own ranks, for
+ * reading a narrow range closely.
  */
-export const rankScales = ['log', 'linear'] as const;
+export const rankScales = ['tiers', 'fit'] as const;
 
 export type RankScale = (typeof rankScales)[number];
 
 export const rankScaleLabels: Readonly<Record<RankScale, string>> = {
-    linear: 'Linear',
-    log: 'Log',
+    fit: 'Fit to data',
+    tiers: 'Tier bands',
 };
 
 export const isRankScale = (key: unknown): key is RankScale =>
@@ -41,7 +43,7 @@ export const isRankScale = (key: unknown): key is RankScale =>
 
 export interface RankAxis {
     readonly domain: readonly [number, number];
-    readonly ticks: readonly number[];
+    readonly ticks: readonly { readonly value: number; readonly label: string }[];
     /** A rank's height on the axis, 0 at the floor (the best rank) to 1 at the top. */
     readonly fraction: (rank: number) => number;
 }
@@ -49,18 +51,16 @@ export interface RankAxis {
 /** The rank axis for a series on either scale: its domain, labelled ticks and mapping. */
 export const rankAxis = (ranks: readonly number[], scale: RankScale): RankAxis => {
     switch (scale) {
-        case 'linear': {
-            const { domain, ticks } = linearRankScale(ranks);
-            return { domain, fraction: rank => rank / domain[1], ticks };
-        }
-        case 'log': {
+        case 'tiers':
+            return tierAxis();
+        case 'fit': {
             const domain = rankDomain(ranks);
             const low = Math.log(domain[0]);
             const span = Math.log(domain[1]) - low || 1;
             return {
                 domain,
                 fraction: rank => (Math.log(rank) - low) / span,
-                ticks: rankTicks(domain),
+                ticks: rankTicks(domain).map(value => ({ label: formatRankTick(value), value })),
             };
         }
         default: {
@@ -70,27 +70,42 @@ export const rankAxis = (ranks: readonly number[], scale: RankScale): RankAxis =
     }
 };
 
-/** About this many steps up the linear axis, each a 1-2-5 multiple. */
-const LINEAR_TICK_TARGET = 5;
-/** Headroom over the worst rank on the linear axis, so the line never touches the top. */
-const LINEAR_HEADROOM = 1.08;
+/** The tier axis's floor and ceiling; a rank past either pins to that edge. */
+const TIER_AXIS_FLOOR = 1000;
+const TIER_AXIS_CEILING = 5_000_000;
+
+/** The tier axis's band edges, floor to ceiling: each tier's upper bound between. */
+const tierEdges = [
+    TIER_AXIS_FLOOR,
+    ...bsrTiers.flatMap(tier => {
+        const { max } = tierRankRange(tier);
+        return max === null ? [] : [max];
+    }),
+    TIER_AXIS_CEILING,
+];
 
 /**
- * The linear rank axis: zero up to the worst rank with headroom, rounded up to
- * a whole 1-2-5 step so the top gridline closes the plot, with a tick per step.
+ * The fixed tier axis: every tier an equal band, log within it, from 1K at
+ * the floor to 5M+ at the top, labelled at each tier's edge.
  */
-export const linearRankScale = (
-    ranks: readonly number[]
-): { domain: [number, number]; ticks: number[] } => {
-    const positive = ranks.filter(rank => rank > 0);
-    const top = (positive.length > 0 ? Math.max(...positive) : 500_000) * LINEAR_HEADROOM;
-    const step = niceStep(top / LINEAR_TICK_TARGET);
-    const steps = Math.ceil(top / step);
-    return {
-        domain: [0, steps * step],
-        ticks: Array.from({ length: steps + 1 }, (_, index) => index * step),
-    };
-};
+const tierAxis = (): RankAxis => ({
+    domain: [TIER_AXIS_FLOOR, TIER_AXIS_CEILING],
+    fraction: rank => {
+        const clamped = Math.min(Math.max(rank, TIER_AXIS_FLOOR), TIER_AXIS_CEILING);
+        const index = Math.max(
+            1,
+            tierEdges.findIndex(edge => clamped <= edge)
+        );
+        const lower = tierEdges[index - 1] ?? TIER_AXIS_FLOOR;
+        const upper = tierEdges[index] ?? TIER_AXIS_CEILING;
+        return (index - 1 + Math.log(clamped / lower) / Math.log(upper / lower)) /
+            (tierEdges.length - 1);
+    },
+    ticks: tierEdges.slice(1).map(value => ({
+        label: value === TIER_AXIS_CEILING ? `${formatRankTick(value)}+` : formatRankTick(value),
+        value,
+    })),
+});
 
 /** Breathing room above and below the line on the log axis (×/÷ this factor). */
 const DOMAIN_PAD = 1.6;
@@ -191,10 +206,3 @@ export const formatTimeTick = (value: number, spanMs: number) =>
         timeZone: 'UTC',
         ...(spanMs <= 45 * DAY_MS ? { day: 'numeric', month: 'short' } : { month: 'short' }),
     }).format(new Date(value));
-
-/** The 1-2-5 step at or above `raw`. */
-const niceStep = (raw: number) => {
-    const power = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
-    const mantissa = raw / power;
-    return (mantissa <= 1 ? 1 : mantissa <= 2 ? 2 : mantissa <= 5 ? 5 : 10) * power;
-};

@@ -14,7 +14,7 @@ import { rankChartGeometry } from './rank-history-geometry';
 const PRICE_AXIS_WIDTH = 48;
 
 /**
- * BSR over time with the best rank at the floor (linear from zero or log), in the Grid
+ * BSR over time with the best rank at the floor (fixed tier bands or fit), in the Grid
  * direction's halftone: the exact line over a dotted fill whose dots take the
  * ink of the tier band they sit in, so a spike reads how high it climbed. A
  * thin rail and name at the right edge mark each band, dashed rules its

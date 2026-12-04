@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { linearRankScale, tierBands, timeTicks } from './rank-history-axis';
+import { tierBands, timeTicks } from './rank-history-axis';
 
 describe('rank history tier bands', () => {
     test('each band is clipped to its own rank range inside the domain', () => {
@@ -17,14 +17,5 @@ describe('rank history time ticks', () => {
         const months = ticks.map(tick => new Date(tick).getUTCMonth());
         expect(ticks.length).toBeLessThanOrEqual(13);
         expect(new Set(months)).toEqual(new Set([0, 6]));
-    });
-});
-
-describe('rank history linear axis', () => {
-    test('runs from zero to a whole step above the worst rank', () => {
-        expect(linearRankScale([12_000, 180_000])).toEqual({
-            domain: [0, 200_000],
-            ticks: [0, 50_000, 100_000, 150_000, 200_000],
-        });
     });
 });

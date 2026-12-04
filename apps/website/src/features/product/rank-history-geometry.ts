@@ -1,7 +1,6 @@
 import type { BsrTier } from '@/features/bsr/bsr-tier';
 import type { RankPoint } from '@/features/bsr/sparkline-geometry';
 import {
-    formatRankTick,
     formatTimeTick,
     MIN_BAND_LABEL_PX,
     type RankScale,
@@ -49,7 +48,7 @@ const YEAR_SPAN_MS = 400 * 86_400_000;
 
 /**
  * Lays a rank history into a `width × height` drawing: rank rising from the
- * floor (a worse rank climbs) on a linear axis from zero or a padded log axis,
+ * floor (a worse rank climbs) on the fixed tier axis or a log axis fit to it,
  * over the tier bands of that domain, time across. Returns null without a
  * ranked sample; one sample draws flat across.
  */
@@ -117,7 +116,9 @@ export const rankChartGeometry = (
             .slice(0, -1)
             .map(band => `M${plot.left} ${fixed(band.y)} H${plot.right}`)
             .join(' '),
-        grid: axis.ticks.map(tick => `M${plot.left} ${fixed(y(tick))} H${plot.right}`).join(' '),
+        grid: axis.ticks
+            .map(tick => `M${plot.left} ${fixed(y(tick.value))} H${plot.right}`)
+            .join(' '),
         line,
         plot,
         points: samples.length === 1 ? points.slice(1) : points,
@@ -126,7 +127,7 @@ export const rankChartGeometry = (
             label: timeLabel(tick, span),
             x: x(tick),
         })),
-        yTicks: axis.ticks.map(tick => ({ label: formatRankTick(tick), y: y(tick) })),
+        yTicks: axis.ticks.map(tick => ({ label: tick.label, y: y(tick.value) })),
     };
 };
 

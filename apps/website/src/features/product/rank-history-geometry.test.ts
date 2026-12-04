@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { RANK_CHART_INSET, rankChartGeometry } from './rank-history-geometry';
 
-const size = { height: 300, scale: 'log', width: 900 } as const;
-const linear = { ...size, scale: 'linear' } as const;
+const size = { height: 300, scale: 'fit', width: 900 } as const;
+const tiers = { ...size, scale: 'tiers' } as const;
 
 describe('rank chart geometry', () => {
     test('sinks for a better rank and spans the plot in time', () => {
@@ -54,20 +54,42 @@ describe('rank chart geometry', () => {
         expect(rankChartGeometry([{ at: '2026-10-01T00:00:00Z', salesRank: 0 }], size)).toBeNull();
     });
 
-    test('a linear axis starts at zero on the floor with even steps', () => {
+    test('the tier axis is the same for every product, an equal band per tier', () => {
+        const draw = (ranks: number[]) =>
+            rankChartGeometry(
+                ranks.map((salesRank, index) => ({
+                    at: `2026-0${index + 1}-01T00:00:00Z`,
+                    salesRank,
+                })),
+                tiers
+            );
+        const wide = draw([3_800_000, 73_000]);
+        const narrow = draw([200_000, 40_000]);
+        if (!(wide && narrow)) throw new Error('expected drawings');
+        expect(wide.yTicks).toEqual(narrow.yTicks);
+        expect(wide.yTicks.map(tick => tick.label)).toEqual(['25K', '100K', '300K', '1M', '5M+']);
+        expect(wide.yTicks.at(-1)?.y).toBe(wide.plot.top);
+        const heights = wide.bands.map(band => band.height);
+        for (const height of heights) {
+            expect(height).toBeCloseTo(heights[0] ?? 0, 0);
+        }
+        const [, latest] = wide.points;
+        const [, latestNarrow] = narrow.points;
+        expect(latestNarrow?.y).toBeGreaterThan(latest?.y ?? 0);
+    });
+
+    test('the tier axis pins ranks past its floor and ceiling to the edges', () => {
         const geometry = rankChartGeometry(
             [
-                { at: '2025-01-01T00:00:00Z', salesRank: 3_800_000 },
-                { at: '2026-01-01T00:00:00Z', salesRank: 73_000 },
+                { at: '2026-01-01T00:00:00Z', salesRank: 12_000_000 },
+                { at: '2026-02-01T00:00:00Z', salesRank: 400 },
             ],
-            linear
+            tiers
         );
         if (!geometry) throw new Error('expected a drawing');
-        expect(geometry.yTicks.map(tick => tick.label)).toEqual(['0', '1M', '2M', '3M', '4M', '5M']);
-        expect(geometry.yTicks[0]?.y).toBe(geometry.plot.bottom);
-        expect(geometry.yTicks.at(-1)?.y).toBe(geometry.plot.top);
-        const [oldest, latest] = geometry.points;
-        expect(latest?.y).toBeGreaterThan(oldest?.y ?? 0);
+        const [worst, best] = geometry.points;
+        expect(worst?.y).toBe(geometry.plot.top);
+        expect(best?.y).toBe(geometry.plot.bottom);
     });
 
     test('names a tier band only when it is tall enough', () => {

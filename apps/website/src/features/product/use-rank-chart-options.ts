@@ -9,7 +9,7 @@ export interface RankChartOptions {
 }
 
 const storageKey = 'rw-rank-chart-options';
-const defaults: RankChartOptions = { price: true, scale: 'log' };
+const defaults: RankChartOptions = { price: true, scale: 'tiers' };
 
 /**
  * The rank chart's options, one per-browser preference: they hold from one
