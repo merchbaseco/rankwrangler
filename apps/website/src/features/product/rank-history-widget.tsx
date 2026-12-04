@@ -3,21 +3,24 @@ import { EmptyState, Segment } from '@heroui-pro/react';
 import { ChartLineData01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '@/components/ui/icon';
 import type { RankPoint } from '@/features/bsr/sparkline-geometry';
-import { RankChartOptions } from './rank-chart-options';
+import { cn } from '@/lib/utils';
+import { RankChartOptionsMenu } from './rank-chart-options';
+import type { RankChartPrice } from './rank-chart-price';
 import {
     type HistoryRange,
     historyRangeLabels,
     historyRanges,
     isHistoryRange,
-    type RankScale,
 } from './rank-history-axis';
-import { RankHistoryChart } from './rank-history-chart';
+import { PRICE_STRIP_HEIGHT, RankHistoryChart } from './rank-history-chart';
+import type { RankChartOptions } from './use-rank-chart-options';
 import { ProductSection } from './product-section';
 
 /**
  * The rank history section of the Product page: a section bar with the
  * category the rank is measured in, Keepa sync status, the 30d/90d/1y/All
- * range and the chart options menu, over the halftone chart. The chart area keeps one height while the
+ * range and the chart options menu, over the halftone chart and, when shown,
+ * its price strip (the frame grows by the strip's height). The chart area keeps one height while the
  * history loads, while Keepa is still collecting a product with none stored
  * (it says so instead of claiming there is none), and once it draws.
  */
@@ -25,20 +28,22 @@ export const RankHistoryWidget = ({
     category,
     isLoading,
     isSyncing,
+    onOptionsChange,
     onRangeChange,
-    onScaleChange,
+    options,
+    price,
     range,
-    scale,
     series,
     syncError,
 }: {
     category: string | null;
     isLoading: boolean;
     isSyncing: boolean;
+    onOptionsChange: (options: RankChartOptions) => void;
     onRangeChange: (range: HistoryRange) => void;
-    onScaleChange: (scale: RankScale) => void;
+    options: RankChartOptions;
+    price: RankChartPrice;
     range: HistoryRange;
-    scale: RankScale;
     series: readonly RankPoint[];
     syncError: string | null;
 }) => (
@@ -61,7 +66,7 @@ export const RankHistoryWidget = ({
                         </Segment.Item>
                     ))}
                 </Segment>
-                <RankChartOptions onScaleChange={onScaleChange} scale={scale} />
+                <RankChartOptionsMenu onChange={onOptionsChange} options={options} />
             </>
         }
         context={
@@ -72,11 +77,12 @@ export const RankHistoryWidget = ({
         }
         title="Rank history"
     >
-        <div className="rank-chart-frame">
+        <div className={cn('rank-chart-frame', options.price && 'rank-chart-frame--price')}>
             <ChartBody
                 isLoading={isLoading}
                 isSyncing={isSyncing}
-                scale={scale}
+                options={options}
+                price={price}
                 series={series}
             />
         </div>
@@ -86,19 +92,28 @@ export const RankHistoryWidget = ({
 const ChartBody = ({
     isLoading,
     isSyncing,
-    scale,
+    options,
+    price,
     series,
 }: {
     isLoading: boolean;
     isSyncing: boolean;
-    scale: RankScale;
+    options: RankChartOptions;
+    price: RankChartPrice;
     series: readonly RankPoint[];
 }) => {
     if (isLoading) {
         return <Skeleton className="h-full w-full rounded-none" />;
     }
     if (series.length >= 2) {
-        return <RankHistoryChart height={CHART_HEIGHT} scale={scale} series={series} />;
+        return (
+            <RankHistoryChart
+                height={CHART_HEIGHT + (options.price ? PRICE_STRIP_HEIGHT : 0)}
+                price={options.price ? price : null}
+                scale={options.scale}
+                series={series}
+            />
+        );
     }
     return (
         <EmptyState size="sm">

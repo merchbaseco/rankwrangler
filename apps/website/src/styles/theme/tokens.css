@@ -134,6 +134,8 @@
     --sidebar-width-product: 17.5rem;
     /* The Product rank chart's drawing (rank-history-widget.tsx draws at the same 320px). */
     --rank-chart-height: 20rem;
+    /* The price strip under it when shown (rank-history-chart.tsx PRICE_STRIP_HEIGHT, 72px). */
+    --rank-chart-price-height: 4.5rem;
     --kpi-band-height: 3.875rem;
     --pager-height: 2.875rem;
     /* The 12px cell gutter every grid cell, KPI cell and sidebar row shares. */

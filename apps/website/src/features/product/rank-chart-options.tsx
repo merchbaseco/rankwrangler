@@ -1,19 +1,28 @@
-import { Button, Dropdown, Header, Label, type Selection, Tooltip } from '@heroui/react';
+import {
+    Button,
+    Dropdown,
+    Header,
+    Label,
+    type Selection,
+    Separator,
+    Tooltip,
+} from '@heroui/react';
 import { SlidersHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '@/components/ui/icon';
-import { isRankScale, type RankScale, rankScaleLabels, rankScales } from './rank-history-axis';
+import { isRankScale, rankScaleLabels, rankScales } from './rank-history-axis';
+import type { RankChartOptions } from './use-rank-chart-options';
 
 /**
  * The rank chart's options behind one icon button in its section bar, so the
  * bar stays narrow as chart tools are added: each tool is a section of the
- * menu. Today that is the axis scale, linear from zero or log.
+ * menu. The rank axis scale, and whether the price strip shows.
  */
-export const RankChartOptions = ({
-    onScaleChange,
-    scale,
+export const RankChartOptionsMenu = ({
+    onChange,
+    options,
 }: {
-    onScaleChange: (scale: RankScale) => void;
-    scale: RankScale;
+    onChange: (options: RankChartOptions) => void;
+    options: RankChartOptions;
 }) => (
     <Dropdown>
         <Tooltip>
@@ -27,12 +36,12 @@ export const RankChartOptions = ({
                 <Dropdown.Section
                     disallowEmptySelection
                     onSelectionChange={(keys: Selection) => {
-                        const key = firstKey(keys);
+                        const [key] = selectedKeys(keys);
                         if (isRankScale(key)) {
-                            onScaleChange(key);
+                            onChange({ ...options, scale: key });
                         }
                     }}
-                    selectedKeys={[scale]}
+                    selectedKeys={[options.scale]}
                     selectionMode="single"
                 >
                     <Header>Rank axis</Header>
@@ -43,10 +52,23 @@ export const RankChartOptions = ({
                         </Dropdown.Item>
                     ))}
                 </Dropdown.Section>
+                <Separator />
+                <Dropdown.Section
+                    onSelectionChange={(keys: Selection) => {
+                        onChange({ ...options, price: selectedKeys(keys).includes('price') });
+                    }}
+                    selectedKeys={options.price ? ['price'] : []}
+                    selectionMode="multiple"
+                >
+                    <Header>Show</Header>
+                    <Dropdown.Item id="price" textValue="Price">
+                        <Dropdown.ItemIndicator />
+                        <Label>Price</Label>
+                    </Dropdown.Item>
+                </Dropdown.Section>
             </Dropdown.Menu>
         </Dropdown.Popover>
     </Dropdown>
 );
 
-const firstKey = (keys: Selection): unknown =>
-    keys === 'all' ? null : (keys.values().next().value ?? null);
+const selectedKeys = (keys: Selection): unknown[] => (keys === 'all' ? [] : [...keys]);

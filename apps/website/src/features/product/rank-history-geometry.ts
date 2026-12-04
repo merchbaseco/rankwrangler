@@ -38,6 +38,8 @@ export interface RankChartGeometry {
     readonly points: readonly { readonly x: number; readonly y: number }[];
     /** The best-ranked sample. */
     readonly best: number;
+    /** The time the plot spans, oldest to latest sample, in ms; equal for one sample. */
+    readonly span: { readonly start: number; readonly end: number };
 }
 
 /** Room for the rank labels (left), the tier rail and names (right) and the dates (below). */
@@ -53,7 +55,18 @@ const YEAR_SPAN_MS = 400 * 86_400_000;
  */
 export const rankChartGeometry = (
     series: readonly RankPoint[],
-    { height, scale, width }: { height: number; scale: RankScale; width: number }
+    {
+        height,
+        scale,
+        strip = 0,
+        width,
+    }: {
+        height: number;
+        scale: RankScale;
+        /** Room held under the plot, above the dates, for a strip that shares its time axis. */
+        strip?: number;
+        width: number;
+    }
 ): RankChartGeometry | null => {
     const samples = series
         .filter(point => point.salesRank > 0)
@@ -69,7 +82,7 @@ export const rankChartGeometry = (
         scale
     );
     const plot = {
-        bottom: height - RANK_CHART_INSET.bottom,
+        bottom: height - RANK_CHART_INSET.bottom - strip,
         left: RANK_CHART_INSET.left,
         right: width - RANK_CHART_INSET.right,
         top: RANK_CHART_INSET.top,
@@ -108,6 +121,7 @@ export const rankChartGeometry = (
         line,
         plot,
         points: samples.length === 1 ? points.slice(1) : points,
+        span: { end: last.time, start: first.time },
         xTicks: timeTicks(first.time, last.time).map(tick => ({
             label: timeLabel(tick, span),
             x: x(tick),

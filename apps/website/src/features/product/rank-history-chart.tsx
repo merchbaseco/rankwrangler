@@ -5,8 +5,15 @@ import { bsrTierDefinitions, classifyBsr, tierClassName } from '@/features/bsr/b
 import { nearestSampleIndex, type RankPoint } from '@/features/bsr/sparkline-geometry';
 import { useElementWidth } from '@/hooks/use-element-width';
 import { cn } from '@/lib/utils';
+import { priceAt } from './price-steps';
+import { PriceTip, RankChartPriceStrip, type RankChartPrice } from './rank-chart-price';
 import type { RankScale } from './rank-history-axis';
-import { rankChartGeometry } from './rank-history-geometry';
+import { RANK_CHART_INSET, rankChartGeometry } from './rank-history-geometry';
+
+/** The price strip's height under the plot, gap included (`--rank-chart-price-height`). */
+export const PRICE_STRIP_HEIGHT = 72;
+/** Air between the rank plot's floor and the price strip's rule. */
+const PRICE_STRIP_GAP = 12;
 
 /**
  * BSR over time with the best rank at the floor (linear from zero or log), in the Grid
@@ -14,23 +21,28 @@ import { rankChartGeometry } from './rank-history-geometry';
  * ink of the tier band they sit in, so a spike reads how high it climbed. A
  * thin rail and name at the right edge mark each band, dashed rules its
  * thresholds. The best sample is ringed, the latest dotted in its tier; the
- * pointer reads the nearest sample in a cursor tooltip. It measures its width
- * and draws at that pixel size so the dots stay round.
+ * pointer reads the nearest sample in a cursor tooltip. With `price`, a price
+ * strip under the plot shares its time axis and the tooltip adds the price then.
+ * It measures its width and draws at that pixel size so the dots stay round.
  */
 export const RankHistoryChart = ({
     height,
+    price,
     scale,
     series,
 }: {
-    /** Drawing height in px. */
+    /** Drawing height in px, the price strip's included. */
     height: number;
+    /** Price to draw under the rank, or null for none. */
+    price: RankChartPrice | null;
     scale: RankScale;
     series: readonly RankPoint[];
 }) => {
+    const strip = price ? PRICE_STRIP_HEIGHT : 0;
     const { ref, width } = useElementWidth<HTMLDivElement>();
     const geometry = useMemo(
-        () => (width > 0 ? rankChartGeometry(series, { height, scale, width }) : null),
-        [series, height, scale, width]
+        () => (width > 0 ? rankChartGeometry(series, { height, scale, strip, width }) : null),
+        [series, height, scale, strip, width]
     );
     const [hovered, setHovered] = useState<number | null>(null);
     // A fragment-safe id prefix: React's ids carry punctuation `url(#…)` would need escaping.
@@ -58,7 +70,10 @@ export const RankHistoryChart = ({
     return (
         <div className="rank-chart" ref={ref}>
             {geometry ? (
-                <CursorTooltip content={shown ? <SampleTip point={shown} /> : null} triggerClassName="block">
+                <CursorTooltip
+                    content={shown ? <SampleTip point={shown} price={price} /> : null}
+                    triggerClassName="block"
+                >
                     <svg
                         aria-label={
                             latest ? `BSR history, latest ${formatBsr(latest.salesRank)}` : 'BSR history'
@@ -149,6 +164,16 @@ export const RankHistoryChart = ({
                                 {tick.label}
                             </text>
                         ))}
+                        {price ? (
+                            <RankChartPriceStrip
+                                bottom={height - RANK_CHART_INSET.bottom}
+                                left={geometry.plot.left}
+                                price={price}
+                                right={geometry.plot.right}
+                                span={geometry.span}
+                                top={geometry.plot.bottom + PRICE_STRIP_GAP}
+                            />
+                        ) : null}
                         <path className="rank-chart__line" d={geometry.line} />
                         {cursor ? (
                             <line
@@ -156,7 +181,7 @@ export const RankHistoryChart = ({
                                 x1={cursor.x}
                                 x2={cursor.x}
                                 y1={geometry.plot.top}
-                                y2={geometry.plot.bottom}
+                                y2={height - RANK_CHART_INSET.bottom}
                             />
                         ) : null}
                         {best ? (
@@ -183,13 +208,19 @@ export const RankHistoryChart = ({
     );
 };
 
-const SampleTip = ({ point }: { point: RankPoint }) => {
+const SampleTip = ({ point, price }: { point: RankPoint; price: RankChartPrice | null }) => {
     const tier = classifyBsr(point.salesRank);
     return (
         <span className={cn('flex flex-col', tierClassName(tier))}>
             <span className="font-mono font-semibold text-tier-fg">
                 {formatBsr(point.salesRank)}
             </span>
+            {price ? (
+                <PriceTip
+                    currencyCode={price.currencyCode}
+                    step={priceAt(price.steps, Date.parse(point.at))}
+                />
+            ) : null}
             <span className="text-muted">
                 {bsrTierDefinitions[tier].label} · {formatSampleDate(point.at)}
             </span>

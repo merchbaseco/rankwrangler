@@ -15,12 +15,13 @@ import { ProductSidebar } from './product-sidebar';
 import type { HistoryRange } from './rank-history-axis';
 import { RankHistoryWidget } from './rank-history-widget';
 import { useKeepaHistorySync } from './use-keepa-history-sync';
+import { usePriceHistory } from './use-price-history';
 import { usePriceTrend } from './use-price-trend';
 import { useProductDetail } from './use-product-detail';
 import { useProductFacets } from './use-product-facets';
 import { useProductKeywords } from './use-product-keywords';
 import { useRankHistory } from './use-rank-history';
-import { useRankScale } from './use-rank-scale';
+import { useRankChartOptions } from './use-rank-chart-options';
 
 /**
  * `/products/:asin` in the Grid language (mock A · Dossier): the product
@@ -50,7 +51,8 @@ export const ProductPage = () => {
 
 const ProductView = ({ identity }: { identity: ProductIdentity }) => {
     const [range, setRange] = useState<HistoryRange>('all');
-    const { scale, setScale } = useRankScale();
+    const chart = useRankChartOptions();
+    const price = usePriceHistory(identity);
     const detail = useProductDetail(identity);
     const facets = useProductFacets(identity);
     const keywords = useProductKeywords(identity);
@@ -58,9 +60,11 @@ const ProductView = ({ identity }: { identity: ProductIdentity }) => {
     // The KPI bands read the whole history; with the default range this is the chart's own query.
     const history = useRankHistory(identity, 'all');
     const product = detail.product;
-    const priceTrend = usePriceTrend(
-        identity,
-        product?.keepa?.currentNewPrice?.currencyCode ?? null
+    const currencyCode = product?.keepa?.currentNewPrice?.currencyCode ?? null;
+    const priceTrend = usePriceTrend(identity, currencyCode);
+    const chartPrice = useMemo(
+        () => ({ currencyCode, steps: price.steps }),
+        [currencyCode, price.steps]
     );
     const sync = useKeepaHistorySync({
         enabled: product?.amazonListingStatus === 'active',
@@ -108,12 +112,13 @@ const ProductView = ({ identity }: { identity: ProductIdentity }) => {
                 />
                 <RankHistoryWidget
                     category={product?.rootCategoryDisplayName ?? null}
-                    isLoading={rank.isLoading}
+                    isLoading={rank.isLoading || (chart.options.price && price.isLoading)}
                     isSyncing={sync.isSyncing}
+                    onOptionsChange={chart.setOptions}
                     onRangeChange={setRange}
-                    onScaleChange={setScale}
+                    options={chart.options}
+                    price={chartPrice}
                     range={range}
-                    scale={scale}
                     series={rank.series}
                     syncError={sync.error}
                 />
