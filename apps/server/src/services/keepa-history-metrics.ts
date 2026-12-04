@@ -15,6 +15,7 @@ export const keepaHistoryMetricKeys = [
     'priceAmazon',
     'priceNew',
     'priceNewFba',
+    'priceList',
 ] as const;
 
 export type KeepaHistoryMetricKey = (typeof keepaHistoryMetricKeys)[number];
@@ -26,6 +27,7 @@ export const keepaHistoryMetricColumns: Record<KeepaHistoryMetricKey, string> = 
     priceAmazon: 'price_amazon',
     priceNew: 'price_new',
     priceNewFba: 'price_new_fba',
+    priceList: 'price_list',
 };
 
 /** The category id a metric that is not category-scoped is stored under. */

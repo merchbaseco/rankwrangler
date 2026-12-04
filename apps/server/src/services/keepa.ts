@@ -308,8 +308,7 @@ export const getProductHistoryPoints = async ({
     limit,
 }: GetProductHistoryPointsParams) => {
     // Price metrics are not category-scoped; writers store them only under the -1 sentinel.
-    const isPriceMetric =
-        metric === 'priceAmazon' || metric === 'priceNew' || metric === 'priceNewFba';
+    const isPriceMetric = metric !== 'bsrMain' && metric !== 'bsrCategory';
     const [series, latestImportAt] = await Promise.all([
         readProductHistorySeries({
             marketplaceId,

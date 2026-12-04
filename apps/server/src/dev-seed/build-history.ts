@@ -1,5 +1,6 @@
 import { DAY_MS, HOUR_MS, shiftMs } from '@/dev-seed/time-offsets';
 import { seasonalRank, seasonFactor } from '@/dev-seed/seed-seasons';
+import { createSeededRandom } from '@/dev-seed/random';
 import type { BuilderContext, DevSeedPlan, PlanRows, SeedProduct } from '@/dev-seed/types';
 import {
     KEEPA_MAIN_CATEGORY_ID,
@@ -35,6 +36,9 @@ const SEASON_STEP_DAYS = 3;
 /** Calendar years of seasonal history before this one; the chart reads the last 52 weeks. */
 const SEASON_YEARS_BACK = 1;
 const PRICE_CHANGE_RATE = 0.12;
+// Of the price changes, the share that start or end a sale (a markdown under the list price).
+const SALE_RATE = 0.3;
+const SALE_DISCOUNT = 0.85;
 /** One Product carries a category series so `bsrCategory` has something to show. */
 const CATEGORY_SERIES_PRODUCTS = 1;
 
@@ -56,10 +60,15 @@ export const buildHistory = (
         const pointCount = Math.round((options.dayCount * 24) / HOURS_PER_RANK_POINT);
         const baseRank = product.rootCategoryBsr ?? 400_000;
         let rank = Math.max(1, Math.round(baseRank * random.between(1.05, 1.4)));
-        let price = product.currentNewPrice + random.int(-400, 400);
+        let listPrice = product.currentNewPrice + random.int(-400, 400);
+        let onSale = false;
+        // Sales draw from their own stream so the shared one, which later builders read, is
+        // consumed exactly as before.
+        const sales = createSeededRandom(`sales:${product.id}`);
         const rankPairs: [number, number][] = [];
         const categoryPairs: [number, number][] = [];
         const pricePairs: [number, number][] = [];
+        const listPricePairs: [number, number][] = [];
         const rankPoint = (observedAt: Date, value: number) => {
             rankPairs.push([dateToKeepaMinute(observedAt), value]);
         };
@@ -119,12 +128,19 @@ export const buildHistory = (
 
             if (step === pointCount || random.chance(PRICE_CHANGE_RATE)) {
                 const outOfStock = random.chance(0.04);
-                price = Math.max(999, price + random.int(-250, 250));
+                const change = random.int(-250, 250);
+                if (sales.chance(SALE_RATE)) {
+                    onSale = !onSale;
+                } else {
+                    listPrice = Math.max(999, listPrice + change);
+                }
+                const price = onSale ? Math.round(listPrice * SALE_DISCOUNT) : listPrice;
                 // A missing point is Keepa's "no offer", and the chart has to survive one.
                 pricePairs.push([
                     dateToKeepaMinute(observedAt),
                     outOfStock ? KEEPA_MISSING_VALUE : price,
                 ]);
+                listPricePairs.push([dateToKeepaMinute(observedAt), listPrice]);
             }
         }
 
@@ -143,6 +159,11 @@ export const buildHistory = (
                 keepaHistoryMetricColumns.priceNew,
                 KEEPA_MAIN_CATEGORY_ID,
                 pricePairs
+            ),
+            buildKeepaHistorySeries(
+                keepaHistoryMetricColumns.priceList,
+                KEEPA_MAIN_CATEGORY_ID,
+                listPricePairs
             ),
         ]) {
             if (!built) continue;

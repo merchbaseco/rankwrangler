@@ -16,6 +16,8 @@ const KEEPA_CSV_INDEX = {
     amazonPrice: 0,
     newPrice: 1,
     salesRank: 3,
+    // The price Amazon shows struck through; above the new price means the listing is on sale.
+    listPrice: 4,
     newFbaPrice: 10,
 } as const;
 
@@ -173,6 +175,7 @@ const parseKeepaHistorySeries = (product: KeepaProductPayload) => {
         parseKeepaInterleavedSeries('price_amazon', -1, csv[KEEPA_CSV_INDEX.amazonPrice]),
         parseKeepaInterleavedSeries('price_new', -1, csv[KEEPA_CSV_INDEX.newPrice]),
         parseKeepaInterleavedSeries('price_new_fba', -1, csv[KEEPA_CSV_INDEX.newFbaPrice]),
+        parseKeepaInterleavedSeries('price_list', -1, csv[KEEPA_CSV_INDEX.listPrice]),
     ];
     for (const [categoryIdKey, categorySeries] of Object.entries(product.salesRanks ?? {})) {
         const categoryId = Number(categoryIdKey);

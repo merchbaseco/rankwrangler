@@ -28,6 +28,7 @@ describe('normalizeKeepaProduct', () => {
                     [5_000_900, 2_099, 5_001_000, 1_999],
                     [],
                     [5_000_900, 60_000, 5_001_000, 54_321],
+                    [5_000_900, 2_099, 5_001_000, 2_099],
                 ],
             },
         });
@@ -69,6 +70,12 @@ describe('normalizeKeepaProduct', () => {
                 categoryId: -1,
                 keepaMinutes: [5_000_900, 5_001_000],
                 values: [2_099, 1_999],
+            },
+            {
+                metric: 'price_list',
+                categoryId: -1,
+                keepaMinutes: [5_000_900, 5_001_000],
+                values: [2_099, 2_099],
             },
         ]);
     });
