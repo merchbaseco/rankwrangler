@@ -20,6 +20,7 @@ import { useProductDetail } from './use-product-detail';
 import { useProductFacets } from './use-product-facets';
 import { useProductKeywords } from './use-product-keywords';
 import { useRankHistory } from './use-rank-history';
+import { useRankScale } from './use-rank-scale';
 
 /**
  * `/products/:asin` in the Grid language (mock A · Dossier): the product
@@ -49,6 +50,7 @@ export const ProductPage = () => {
 
 const ProductView = ({ identity }: { identity: ProductIdentity }) => {
     const [range, setRange] = useState<HistoryRange>('all');
+    const { scale, setScale } = useRankScale();
     const detail = useProductDetail(identity);
     const facets = useProductFacets(identity);
     const keywords = useProductKeywords(identity);
@@ -109,7 +111,9 @@ const ProductView = ({ identity }: { identity: ProductIdentity }) => {
                     isLoading={rank.isLoading}
                     isSyncing={sync.isSyncing}
                     onRangeChange={setRange}
+                    onScaleChange={setScale}
                     range={range}
+                    scale={scale}
                     series={rank.series}
                     syncError={sync.error}
                 />

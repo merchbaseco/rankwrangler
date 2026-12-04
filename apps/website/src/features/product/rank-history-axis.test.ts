@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { bandPixelHeight, MIN_BAND_LABEL_PX, tierBands, timeTicks } from './rank-history-axis';
+import { linearRankScale, tierBands, timeTicks } from './rank-history-axis';
 
 describe('rank history tier bands', () => {
     test('each band is clipped to its own rank range inside the domain', () => {
@@ -9,13 +9,6 @@ describe('rank history tier bands', () => {
             ['hot', 25_001, 30_000],
         ]);
     });
-
-    test('a sliver of a band is too short to label', () => {
-        const domain = [3000, 30_000] as const;
-        const [elite, hot] = tierBands(domain);
-        expect(elite && bandPixelHeight(elite, domain, 200)).toBeGreaterThan(MIN_BAND_LABEL_PX);
-        expect(hot && bandPixelHeight(hot, domain, 120)).toBeLessThan(MIN_BAND_LABEL_PX);
-    });
 });
 
 describe('rank history time ticks', () => {
@@ -24,5 +17,14 @@ describe('rank history time ticks', () => {
         const months = ticks.map(tick => new Date(tick).getUTCMonth());
         expect(ticks.length).toBeLessThanOrEqual(13);
         expect(new Set(months)).toEqual(new Set([0, 6]));
+    });
+});
+
+describe('rank history linear axis', () => {
+    test('runs from zero to a whole step above the worst rank', () => {
+        expect(linearRankScale([12_000, 180_000])).toEqual({
+            domain: [0, 200_000],
+            ticks: [0, 50_000, 100_000, 150_000, 200_000],
+        });
     });
 });

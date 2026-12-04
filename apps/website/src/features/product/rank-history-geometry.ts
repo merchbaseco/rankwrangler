@@ -1,12 +1,11 @@
 import type { BsrTier } from '@/features/bsr/bsr-tier';
 import type { RankPoint } from '@/features/bsr/sparkline-geometry';
 import {
-    bandPixelHeight,
     formatRankTick,
     formatTimeTick,
     MIN_BAND_LABEL_PX,
-    rankDomain,
-    rankTicks,
+    type RankScale,
+    rankAxis,
     tierBands,
     timeTicks,
 } from './rank-history-axis';
@@ -16,7 +15,7 @@ export interface RankChartGeometry {
     readonly line: string;
     /** The line closed down to the plot's floor, filled with each band's halftone. */
     readonly area: string;
-    /** Each tier's rank span on the plot, best tier first; `label` when it is tall enough. */
+    /** Each tier's rank span on the plot, best (lowest) first; `label` when it is tall enough. */
     readonly bands: readonly {
         readonly tier: BsrTier;
         readonly y: number;
@@ -47,13 +46,14 @@ export const RANK_CHART_INSET = { bottom: 26, left: 44, right: 68, top: 10 } as 
 const YEAR_SPAN_MS = 400 * 86_400_000;
 
 /**
- * Lays a rank history into a `width × height` drawing: rank on a reversed log
- * axis (a better rank climbs) over the tier bands of its padded domain, time
- * across. Returns null without a ranked sample; one sample draws flat across.
+ * Lays a rank history into a `width × height` drawing: rank rising from the
+ * floor (a worse rank climbs) on a linear axis from zero or a padded log axis,
+ * over the tier bands of that domain, time across. Returns null without a
+ * ranked sample; one sample draws flat across.
  */
 export const rankChartGeometry = (
     series: readonly RankPoint[],
-    { height, width }: { height: number; width: number }
+    { height, scale, width }: { height: number; scale: RankScale; width: number }
 ): RankChartGeometry | null => {
     const samples = series
         .filter(point => point.salesRank > 0)
@@ -64,7 +64,10 @@ export const rankChartGeometry = (
     if (!(first && last)) {
         return null;
     }
-    const domain = rankDomain(samples.map(point => point.rank));
+    const axis = rankAxis(
+        samples.map(point => point.rank),
+        scale
+    );
     const plot = {
         bottom: height - RANK_CHART_INSET.bottom,
         left: RANK_CHART_INSET.left,
@@ -72,9 +75,7 @@ export const rankChartGeometry = (
         top: RANK_CHART_INSET.top,
     };
     const plotHeight = plot.bottom - plot.top;
-    const logLow = Math.log(domain[0]);
-    const logSpan = Math.log(domain[1]) - logLow || 1;
-    const y = (rank: number) => plot.top + ((Math.log(rank) - logLow) / logSpan) * plotHeight;
+    const y = (rank: number) => plot.bottom - axis.fraction(rank) * plotHeight;
     const span = last.time - first.time;
     const x = (time: number) =>
         span > 0 ? plot.left + ((time - first.time) / span) * (plot.right - plot.left) : plot.left;
@@ -87,25 +88,23 @@ export const rankChartGeometry = (
             : samples.map(point => ({ x: x(point.time), y: y(point.rank) }));
     const line = `M${points.map(point => `${fixed(point.x)} ${fixed(point.y)}`).join(' L')}`;
     const end = points.at(-1) ?? { x: plot.right, y: plot.bottom };
-    const bands = tierBands(domain);
-    const ticks = rankTicks(domain);
+    const bands = tierBands(axis.domain).map(band => ({
+        height: y(band.y1) - y(band.y2),
+        tier: band.tier,
+        y: y(band.y2),
+    }));
     return {
         area: `${line} L${fixed(end.x)} ${plot.bottom} L${fixed(points[0]?.x ?? plot.left)} ${plot.bottom} Z`,
-        bands: bands.map(band => ({
-            height: y(band.y2) - y(band.y1),
-            label: bandPixelHeight(band, domain, plotHeight) >= MIN_BAND_LABEL_PX,
-            tier: band.tier,
-            y: y(band.y1),
-        })),
+        bands: bands.map(band => ({ ...band, label: band.height >= MIN_BAND_LABEL_PX })),
         best: samples.reduce(
             (best, point, index) => (point.rank < (samples[best]?.rank ?? Infinity) ? index : best),
             0
         ),
         cuts: bands
             .slice(0, -1)
-            .map(band => `M${plot.left} ${fixed(y(band.y2))} H${plot.right}`)
+            .map(band => `M${plot.left} ${fixed(band.y)} H${plot.right}`)
             .join(' '),
-        grid: ticks.map(tick => `M${plot.left} ${fixed(y(tick))} H${plot.right}`).join(' '),
+        grid: axis.ticks.map(tick => `M${plot.left} ${fixed(y(tick))} H${plot.right}`).join(' '),
         line,
         plot,
         points: samples.length === 1 ? points.slice(1) : points,
@@ -113,7 +112,7 @@ export const rankChartGeometry = (
             label: timeLabel(tick, span),
             x: x(tick),
         })),
-        yTicks: ticks.map(tick => ({ label: formatRankTick(tick), y: y(tick) })),
+        yTicks: axis.ticks.map(tick => ({ label: formatRankTick(tick), y: y(tick) })),
     };
 };
 

@@ -5,10 +5,11 @@ import { bsrTierDefinitions, classifyBsr, tierClassName } from '@/features/bsr/b
 import { nearestSampleIndex, type RankPoint } from '@/features/bsr/sparkline-geometry';
 import { useElementWidth } from '@/hooks/use-element-width';
 import { cn } from '@/lib/utils';
+import type { RankScale } from './rank-history-axis';
 import { rankChartGeometry } from './rank-history-geometry';
 
 /**
- * BSR over time on a reversed log axis (a better rank climbs), in the Grid
+ * BSR over time with the best rank at the floor (linear from zero or log), in the Grid
  * direction's halftone: the exact line over a dotted fill whose dots take the
  * ink of the tier band they sit in, so a spike reads how high it climbed. A
  * thin rail and name at the right edge mark each band, dashed rules its
@@ -18,16 +19,18 @@ import { rankChartGeometry } from './rank-history-geometry';
  */
 export const RankHistoryChart = ({
     height,
+    scale,
     series,
 }: {
     /** Drawing height in px. */
     height: number;
+    scale: RankScale;
     series: readonly RankPoint[];
 }) => {
     const { ref, width } = useElementWidth<HTMLDivElement>();
     const geometry = useMemo(
-        () => (width > 0 ? rankChartGeometry(series, { height, width }) : null),
-        [series, height, width]
+        () => (width > 0 ? rankChartGeometry(series, { height, scale, width }) : null),
+        [series, height, scale, width]
     );
     const [hovered, setHovered] = useState<number | null>(null);
     // A fragment-safe id prefix: React's ids carry punctuation `url(#…)` would need escaping.
