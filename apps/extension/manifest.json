@@ -1,64 +1,64 @@
 {
-	"manifest_version": 3,
-	"name": "RankWrangler",
-	"version": "1.0",
-	"description": "Get product rankings and metrics in Amazon search results.",
-	"key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj9z/DGS0R6L7u4KJAufm1awcR7RWZodr067paiMqCOqkU79IY3uO16l4Uj0z20tnL63kYNM7wIxjX3MKvaC8g9cIG2inDgnpN8NgknZ8nUGRA/VnRlQOA1FuObEDmOj6EaY/bgiplhuRvqQan2vStrsiBa+UbVjlLhjsFlICwcIdjgw1M0MfhdsG/3jTsgCPem/F3qDPhRy0gpgfizH16DGJX7j9Y2OkcIJrT2PsULv+DHkjxKogfCXjesKTXKN/eOWLCCx+Tx99MPUQTJJo5WRGYF7Cs62xFRnwQut3c2XxiXjh+Hf1bZ63PI6Xa9Thc4bE2vUv/rJ3seXvsfT0bwIDAQAB",
-	"permissions": [
-		"storage",
-		"tabs",
-		"alarms",
-		"scripting",
-		"identity"
-	],
-	"host_permissions": [
-		"*://*.amazon.com/*",
-		"https://rankwrangler-api.merchbase.co/*",
-		"https://thearcade.cloudflareaccess.com/*"
-	],
-	"icons": {
-		"32": "images/icon-32-safari.png",
-		"64": "images/icon-64.png",
-		"128": "images/icon-128.png",
-		"512": "images/icon-512.png"
-	},
-	"background": {
-		"service_worker": "background.js",
-		"type": "module"
-	},
-	"action": {
-		"default_popup": "popup.html"
-	},
-	"content_scripts": [
-		{
-			"matches": [
-				"https://www.amazon.com/s*"
-			],
-			"js": [
-				"content.js"
-			],
-			"run_at": "document_end"
-		},
-		{
-			"matches": [
-				"https://www.amazon.com/dp/*",
-				"https://www.amazon.com/*/dp/*",
-				"https://www.amazon.com/gp/product/*"
-			],
-			"js": [
-				"content.js"
-			],
-			"run_at": "document_end"
-		}
-	],
-	"web_accessible_resources": [
-		{
-			"resources": [
-				"images/logo.png"
-			],
-			"matches": [
-				"*://*.amazon.com/*"
-			]
-		}
-	]
+  "manifest_version": 3,
+  "name": "RankWrangler",
+  "version": "1.0",
+  "description": "Get product rankings and metrics in Amazon search results.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj9z/DGS0R6L7u4KJAufm1awcR7RWZodr067paiMqCOqkU79IY3uO16l4Uj0z20tnL63kYNM7wIxjX3MKvaC8g9cIG2inDgnpN8NgknZ8nUGRA/VnRlQOA1FuObEDmOj6EaY/bgiplhuRvqQan2vStrsiBa+UbVjlLhjsFlICwcIdjgw1M0MfhdsG/3jTsgCPem/F3qDPhRy0gpgfizH16DGJX7j9Y2OkcIJrT2PsULv+DHkjxKogfCXjesKTXKN/eOWLCCx+Tx99MPUQTJJo5WRGYF7Cs62xFRnwQut3c2XxiXjh+Hf1bZ63PI6Xa9Thc4bE2vUv/rJ3seXvsfT0bwIDAQAB",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms",
+    "scripting",
+    "identity",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "*://*.amazon.com/*",
+    "https://rankwrangler-api.merchbase.co/*",
+    "https://thearcade.cloudflareaccess.com/*"
+  ],
+  "icons": {
+    "32": "images/icon-32-safari.png",
+    "64": "images/icon-64.png",
+    "128": "images/icon-128.png",
+    "512": "images/icon-512.png"
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "oauth_origin",
+        "enabled": true,
+        "path": "oauth-origin-rules.json"
+      }
+    ]
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.amazon.com/s*"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    },
+    {
+      "matches": [
+        "https://www.amazon.com/dp/*",
+        "https://www.amazon.com/*/dp/*",
+        "https://www.amazon.com/gp/product/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["images/logo.png"],
+      "matches": ["*://*.amazon.com/*"]
+    }
+  ]
 }

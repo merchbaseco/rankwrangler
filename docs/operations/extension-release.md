@@ -46,9 +46,15 @@ configuration:
 https://hfoliiddbbblflnaakfggibiiphalbnc.chromiumapp.org/oauth/callback
 ```
 
+Cloudflare's registration, token, and revocation endpoints reject a
+`chrome-extension://` Origin ("Origin not allowed") and accept requests without
+one. The build emits `oauth-origin-rules.json`, a `declarativeNetRequest` rule
+that removes Origin from this extension's own requests to
+`/cdn-cgi/access/oauth/` on the issuer.
+
 The API must accept the exact extension origin in its browser Origin/CORS
 boundary. This permission does not replace signed assertion verification.
-The manifest uses `identity` for the OAuth browser flow, `storage` and `alarms`
+The manifest uses `identity` for the OAuth browser flow, `declarativeNetRequestWithHostAccess` for that Origin rule, `storage` and `alarms`
 for credential lifecycle, and existing Amazon/debug permissions.
 
 ## Live verification

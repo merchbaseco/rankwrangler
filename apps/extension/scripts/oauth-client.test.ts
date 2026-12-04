@@ -41,8 +41,11 @@ const fixture = (
 			changeCallback?.(callback);
 			return Promise.resolve(callback.toString());
 		},
-		fetch: (input, init = {}) =>
-			Promise.resolve(
+		fetch(this: unknown, input, init = {}) {
+			if (this !== undefined) {
+				throw new TypeError("Illegal invocation");
+			}
+			return Promise.resolve(
 				(() => {
 					const url = String(input);
 					requests.push({ url, init });
@@ -92,7 +95,8 @@ const fixture = (
 					}
 					throw new Error("Unexpected network target");
 				})()
-			),
+			);
+		},
 	});
 	return {
 		auth,

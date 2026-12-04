@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 import {
 	createChromeManifest,
+	createOAuthOriginRules,
+	OAUTH_ORIGIN_RULES_FILE,
 	resolveChromeAuthBuildConfig,
 	type ChromeBuildEnvironment,
 	type ChromeBuildTarget,
@@ -42,6 +44,13 @@ export const createChromeManifestPlugin = ({
 				source: `${JSON.stringify(manifest, null, 2)}\n`,
 				type: "asset",
 			});
+			if (target === "chrome") {
+				this.emitFile({
+					fileName: OAUTH_ORIGIN_RULES_FILE,
+					source: `${JSON.stringify(createOAuthOriginRules(config), null, 2)}\n`,
+					type: "asset",
+				});
+			}
 		},
 	};
 };

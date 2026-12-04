@@ -62,8 +62,11 @@ export const createChromeOAuthProvider = (
 		throw new Error("Invalid extension sign-in configuration.");
 	}
 	const now = options.now ?? Date.now;
+	// Called unbound: browsers throw "Illegal invocation" when native fetch runs
+	// as a method of another object.
+	const { fetch: send } = options;
 	const request = (url: string, init: RequestInit = {}) =>
-		options.fetch(url, {
+		send(url, {
 			...init,
 			redirect: "manual",
 			signal: AbortSignal.timeout(15_000),

@@ -62,16 +62,43 @@ export const createChromeManifest = ({
 		return { ...manifest, key: config.publicKey };
 	}
 
-	const { key: _chromeKey, ...safariManifest } = manifest;
+	const {
+		key: _chromeKey,
+		declarative_net_request: _oauthOriginRules,
+		...safariManifest
+	} = manifest;
 	return {
 		...safariManifest,
 		permissions: Array.isArray(safariManifest.permissions)
 			? safariManifest.permissions.filter(
-					(permission: unknown) => permission !== "identity"
+					(permission: unknown) =>
+						permission !== "identity" &&
+						permission !== "declarativeNetRequestWithHostAccess"
 				)
 			: safariManifest.permissions,
 	};
 };
+
+export const OAUTH_ORIGIN_RULES_FILE = "oauth-origin-rules.json";
+
+// Cloudflare Managed OAuth rejects registration, token, and revocation requests
+// whose Origin is chrome-extension:// ("Origin not allowed") and accepts them
+// without one, so the extension drops Origin from its own OAuth requests.
+export const createOAuthOriginRules = (config: ChromeAuthBuildConfig) => [
+	{
+		id: 1,
+		priority: 1,
+		action: {
+			type: "modifyHeaders",
+			requestHeaders: [{ header: "origin", operation: "remove" }],
+		},
+		condition: {
+			urlFilter: `|${config.issuer}/cdn-cgi/access/oauth/`,
+			initiatorDomains: [config.extensionId],
+			resourceTypes: ["xmlhttprequest"],
+		},
+	},
+];
 
 export const deriveChromeExtensionId = (publicKey: string): string => {
 	const digest = createHash("sha256")

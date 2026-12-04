@@ -4,6 +4,7 @@ import {
 	CHROME_EXTENSION_ID,
 	CHROME_EXTENSION_PUBLIC_KEY,
 	createChromeManifest,
+	createOAuthOriginRules,
 	deriveChromeExtensionId,
 	resolveChromeAuthBuildConfig,
 } from "./chrome-extension-config";
@@ -31,4 +32,37 @@ test("refuses a different authority instead of delivering renewable credentials 
 			requireProduction: true,
 		})
 	).toThrow("configuration");
+});
+test("drops Origin only from this extension's Cloudflare OAuth requests", () => {
+	const config = resolveChromeAuthBuildConfig({
+		env: {},
+		requireProduction: true,
+	});
+	expect(createOAuthOriginRules(config)).toEqual([
+		expect.objectContaining({
+			action: {
+				type: "modifyHeaders",
+				requestHeaders: [{ header: "origin", operation: "remove" }],
+			},
+			condition: {
+				urlFilter: `|${ACCESS_ISSUER}/cdn-cgi/access/oauth/`,
+				initiatorDomains: [CHROME_EXTENSION_ID],
+				resourceTypes: ["xmlhttprequest"],
+			},
+		}),
+	]);
+	const safari = createChromeManifest({
+		manifest: {
+			permissions: [
+				"storage",
+				"identity",
+				"declarativeNetRequestWithHostAccess",
+			],
+			declarative_net_request: { rule_resources: [] },
+		},
+		config,
+		target: "safari",
+	});
+	expect(safari.permissions).toEqual(["storage"]);
+	expect(safari).not.toHaveProperty("declarative_net_request");
 });
