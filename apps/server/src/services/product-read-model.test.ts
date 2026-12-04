@@ -95,6 +95,40 @@ describe('public Product read model', () => {
         expect(timeoutMs).toBeLessThanOrEqual(PRODUCT_ENRICHMENT_DEADLINE_MS);
     });
 
+    it('enriches a variant ASIN on its stored family', async () => {
+        const family = {
+            ...createProductInfo(),
+            isMerchListing: true,
+            thumbnail: { status: 'available' as const, url: 'https://m.media-amazon.com/a.jpg' },
+        };
+        const getProductShortName = mock(async () => 'Garden Shirt');
+        const getProductCutoutThumbnail = mock(
+            async () => 'https://images.rankwrangler.merchbase.co/a.webp'
+        );
+
+        const result = await getProductReadModel(
+            {
+                marketplaceId: family.marketplaceId,
+                asin: 'B0VARIANT1',
+                ownerMerchbaseUserId: 'mbu_test',
+                include: ['shortName', 'cutoutThumbnail'],
+            },
+            {
+                getRequiredProduct: mock(async () => family),
+                getProductHistorySurface: mock(async () => ({}) as never),
+                getProductShortName,
+                getProductCutoutThumbnail,
+                readSalesCurve: noCurve,
+            }
+        );
+
+        expect(result.asin).toBe(family.asin);
+        expect(result.listing.shortName).toBe('Garden Shirt');
+        expect(result.listing.cutoutThumbnail).toMatchObject({ status: 'available' });
+        expect(getProductShortName.mock.calls[0]?.[0]).toMatchObject({ asin: family.asin });
+        expect(getProductCutoutThumbnail.mock.calls[0]?.[0]).toMatchObject({ asin: family.asin });
+    });
+
     it('hydrates a cutout independently of Merch classification and market data', async () => {
         const product = {
             ...createProductInfo(),

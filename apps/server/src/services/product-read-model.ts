@@ -90,6 +90,8 @@ export const getProductReadModel = async (
         ...identity,
         signal: input.signal,
     });
+    // A variant ASIN resolves to its stored family; enrichment and history live on the family.
+    const family = { marketplaceId: initial.marketplaceId, asin: initial.asin };
 
     const includes = input.include ?? ['marketData'];
     // One budget covers both enrichment waits, including a regeneration after a source change.
@@ -99,7 +101,7 @@ export const getProductReadModel = async (
     const shortNamePromise =
         includes.includes('shortName') && initial.isMerchListing === true
             ? deps.getProductShortName({
-                  ...identity,
+                  ...family,
                   title: initial.title,
                   thumbnail: initial.thumbnail,
                   signal: input.signal,
@@ -108,7 +110,7 @@ export const getProductReadModel = async (
             : Promise.resolve(null);
     const cutoutPromise = includes.includes('cutoutThumbnail')
         ? deps.getProductCutoutThumbnail({
-              ...identity,
+              ...family,
               thumbnail: initial.thumbnail,
               signal: input.signal,
               timeoutMs: enrichmentTimeoutMs(),
@@ -118,7 +120,7 @@ export const getProductReadModel = async (
     const [, initialShortName, initialCutout, { curve }] = await Promise.all([
         includes.includes('marketData')
             ? deps.getProductHistorySurface({
-                  ...identity,
+                  ...family,
                   metrics: ['bsr', 'price'],
                   limit: 1,
                   days: 30,
@@ -131,7 +133,7 @@ export const getProductReadModel = async (
             : Promise.resolve(null),
         shortNamePromise,
         cutoutPromise,
-        deps.readSalesCurve(identity.marketplaceId),
+        deps.readSalesCurve(family.marketplaceId),
     ]);
 
     const current = await deps.getRequiredProduct({
@@ -151,7 +153,7 @@ export const getProductReadModel = async (
             initial.isMerchListing === true && current.title === initial.title && sourceUnchanged
                 ? initialShortName
                 : await deps.getProductShortName({
-                      ...identity,
+                      ...family,
                       title: current.title,
                       thumbnail: current.thumbnail,
                       signal: input.signal,
@@ -163,7 +165,7 @@ export const getProductReadModel = async (
         const cutoutUrl = sourceUnchanged
             ? initialCutout
             : await deps.getProductCutoutThumbnail({
-                  ...identity,
+                  ...family,
                   thumbnail: current.thumbnail,
                   signal: input.signal,
                   timeoutMs: enrichmentTimeoutMs(),
