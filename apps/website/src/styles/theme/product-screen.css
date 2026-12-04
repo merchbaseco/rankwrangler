@@ -228,19 +228,8 @@
         stroke-width: 1;
     }
 
-    /* Each tier's band, a faint wash behind everything so the line reads against where it sits. */
-    .rank-chart__band {
-        fill: var(--tier-bg);
-        opacity: 0.45;
-    }
-
-    /* One neutral halftone under the line: it shows the shape, the line's ink shows the tier. */
-    .rank-chart__dots {
-        --band-ink: var(--muted);
-    }
-
     .rank-chart__fill {
-        opacity: 0.45;
+        opacity: 0.85;
     }
 
     /* Each band's 3px rail at the plot's right edge, and its name in the tier ink. */
@@ -262,13 +251,13 @@
         font-variant-numeric: tabular-nums;
     }
 
-    /* The exact series over the fill, drawn once per band and clipped to it, in that tier's ink. */
+    /* The exact series in ink over the fill (Grid J's halftone line, at chart size). */
     .rank-chart__line {
         fill: none;
-        stroke: var(--tier-fg);
+        stroke: var(--foreground);
         stroke-linecap: round;
         stroke-linejoin: round;
-        stroke-width: 1.5;
+        stroke-width: 1.25;
     }
 
     /* Price over the rank on its own axis: the price paid as a step line, the set price dashed

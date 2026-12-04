@@ -15,10 +15,10 @@ const PRICE_AXIS_WIDTH = 48;
 
 /**
  * BSR over time with the best rank at the floor (fixed tier bands or fit), in the Grid
- * direction's halftone: faint tier bands behind one neutral dotted fill, and
- * the exact line inked in the tier it is in at each moment, so color says
- * where the rank was and never paints a tier it did not reach. A thin rail and
- * name at the right edge mark each band, dashed rules its thresholds. The best sample is ringed, the latest dotted in its tier; the
+ * direction's halftone: the exact line over a dotted fill whose dots take the
+ * ink of the tier the rank was in at that moment, so color says where the
+ * rank was and never paints a tier it did not reach. A thin rail and name at
+ * the right edge mark each band, dashed rules its thresholds. The best sample is ringed, the latest dotted in its tier; the
  * pointer reads the nearest sample in a cursor tooltip. With `price`, the price
  * draws over the plot on its own right-hand axis and the tooltip adds the price then.
  * It measures its width and draws at that pixel size so the dots stay round.
@@ -62,6 +62,7 @@ export const RankHistoryChart = ({
         );
     };
 
+    const runTiers = [...new Set(geometry?.runs.map(run => run.tier))];
     const cursor = hovered === null ? null : geometry?.points[hovered];
     const best = geometry?.points[geometry.best];
     const end = geometry?.points.at(-1);
@@ -84,42 +85,44 @@ export const RankHistoryChart = ({
                         width={width}
                     >
                         <defs>
-                            <pattern
-                                className="rank-chart__dots"
-                                height={3}
-                                id={`${id}-dots`}
-                                patternUnits="userSpaceOnUse"
-                                width={3}
-                            >
-                                <circle className="halftone-spark__dot" cx={1.5} cy={1.5} />
-                            </pattern>
-                            {geometry.bands.map(band => (
-                                <clipPath id={`${id}-band-${band.tier}`} key={band.tier}>
-                                    <rect
-                                        height={band.height}
-                                        width={geometry.plot.right - geometry.plot.left}
-                                        x={geometry.plot.left}
-                                        y={band.y}
-                                    />
+                            {runTiers.map(tier => (
+                                <pattern
+                                    className={tierClassName(tier)}
+                                    height={3}
+                                    id={`${id}-dots-${tier}`}
+                                    key={tier}
+                                    patternUnits="userSpaceOnUse"
+                                    width={3}
+                                >
+                                    <circle className="halftone-spark__dot" cx={1.5} cy={1.5} />
+                                </pattern>
+                            ))}
+                            {runTiers.map(tier => (
+                                <clipPath id={`${id}-runs-${tier}`} key={tier}>
+                                    {geometry.runs
+                                        .filter(run => run.tier === tier)
+                                        .map(run => (
+                                            <rect
+                                                height={geometry.plot.bottom - geometry.plot.top}
+                                                key={run.x0}
+                                                width={Math.max(0, run.x1 - run.x0)}
+                                                x={run.x0}
+                                                y={geometry.plot.top}
+                                            />
+                                        ))}
                                 </clipPath>
                             ))}
                         </defs>
-                        {geometry.bands.map(band => (
-                            <rect
-                                className={cn('rank-chart__band', tierClassName(band.tier))}
-                                height={band.height}
-                                key={band.tier}
-                                width={geometry.plot.right - geometry.plot.left}
-                                x={geometry.plot.left}
-                                y={band.y}
+                        <path className="rank-chart__grid" d={geometry.grid} />
+                        {runTiers.map(tier => (
+                            <path
+                                className="rank-chart__fill"
+                                clipPath={`url(#${id}-runs-${tier})`}
+                                d={geometry.area}
+                                fill={`url(#${id}-dots-${tier})`}
+                                key={tier}
                             />
                         ))}
-                        <path className="rank-chart__grid" d={geometry.grid} />
-                        <path
-                            className="rank-chart__fill"
-                            d={geometry.area}
-                            fill={`url(#${id}-dots)`}
-                        />
                         <path className="rank-chart__cut" d={geometry.cuts} />
                         {geometry.bands.map(band => (
                             <g className={tierClassName(band.tier)} key={band.tier}>
@@ -165,14 +168,7 @@ export const RankHistoryChart = ({
                                 {tick.label}
                             </text>
                         ))}
-                        {geometry.bands.map(band => (
-                            <path
-                                className={cn('rank-chart__line', tierClassName(band.tier))}
-                                clipPath={`url(#${id}-band-${band.tier})`}
-                                d={geometry.line}
-                                key={band.tier}
-                            />
-                        ))}
+                        <path className="rank-chart__line" d={geometry.line} />
                         {price ? (
                             <RankChartPriceLayer
                                 plot={geometry.plot}
