@@ -113,7 +113,7 @@ export const createChromeOAuthProvider = (
 				})
 				.parse(await json(location));
 			if (
-				protectedResource.resource !== options.resource ||
+				new URL(protectedResource.resource).href !== resource.href ||
 				!protectedResource.authorization_servers.includes(options.issuer)
 			) {
 				throw new Error("Invalid extension sign-in discovery.");

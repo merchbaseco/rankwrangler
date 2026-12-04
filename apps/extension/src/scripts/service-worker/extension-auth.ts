@@ -13,7 +13,7 @@ const safariOAuthConfiguration = {
 		"https://thearcade.cloudflareaccess.com",
 	resource:
 		import.meta.env.VITE_RANKWRANGLER_SAFARI_OAUTH_RESOURCE?.trim() ??
-		"https://rankwrangler-api.merchbase.co/",
+		"https://rankwrangler-api.merchbase.co",
 	redirectURI:
 		import.meta.env.VITE_RANKWRANGLER_SAFARI_OAUTH_REDIRECT_URI?.trim() ??
 		"https://rankwrangler.merchbase.co/oauth/safari/callback",
@@ -35,7 +35,7 @@ const chromeAuth =
 	extensionAuthMode === "chrome"
 		? createChromeOAuth({
 				issuer: safariOAuthConfiguration.issuer,
-				resource: "https://rankwrangler-api.merchbase.co/",
+				resource: "https://rankwrangler-api.merchbase.co",
 				redirectUri: browser.identity.getRedirectURL("oauth/callback"),
 				fetch,
 				launch: (url) =>

@@ -4,7 +4,7 @@ import Security
 
 struct OAuthConfiguration: Equatable {
     static let trustedIssuer = URL(string: "https://thearcade.cloudflareaccess.com")!
-    static let protectedResource = URL(string: "https://rankwrangler-api.merchbase.co/")!
+    static let protectedResource = URL(string: "https://rankwrangler-api.merchbase.co")!
     static let callbackURI = URL(string: "https://rankwrangler.merchbase.co/oauth/safari/callback")!
 
     let issuer: URL

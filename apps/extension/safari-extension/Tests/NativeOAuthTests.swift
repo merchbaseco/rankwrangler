@@ -91,7 +91,7 @@ private actor DelayedRefreshClient: OAuthTokenClient {
         StubProtocol.respond = { request in
             calls.increment()
             let path = request.url!.path
-            if path == "/" {
+            if path.isEmpty || path == "/" {
                 return (401, ["WWW-Authenticate": "Bearer resource_metadata=\"https://rankwrangler-api.merchbase.co/.well-known/resource\""], Data())
             }
             if path == "/.well-known/resource" {

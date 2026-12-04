@@ -2,10 +2,13 @@ import { expect, test } from "bun:test";
 import { createChromeOAuth } from "../src/scripts/service-worker/oauth-client";
 
 const issuer = "https://example.cloudflareaccess.com";
-const resource = "https://rankwrangler-api.merchbase.co/";
+const resource = "https://rankwrangler-api.merchbase.co";
 const redirectUri =
 	"https://hfoliiddbbblflnaakfggibiiphalbnc.chromiumapp.org/oauth/callback";
-const fixture = (changeCallback?: (url: URL) => void) => {
+const fixture = (
+	changeCallback?: (url: URL) => void,
+	advertisedResource = resource
+) => {
 	let stored: unknown = null;
 	let nextRead: Promise<unknown> | null = null;
 	let exchanges = 0;
@@ -47,12 +50,17 @@ const fixture = (changeCallback?: (url: URL) => void) => {
 						return new Response(null, {
 							status: 401,
 							headers: {
-								"www-authenticate": `Bearer resource_metadata="${resource}.well-known/oauth-protected-resource"`,
+								"www-authenticate": `Bearer resource_metadata="${resource}/.well-known/cloudflare-access-protected-resource/"`,
 							},
 						});
 					}
-					if (url.endsWith("/.well-known/oauth-protected-resource")) {
-						return Response.json({ resource, authorization_servers: [issuer] });
+					if (
+						url.endsWith("/.well-known/cloudflare-access-protected-resource/")
+					) {
+						return Response.json({
+							resource: advertisedResource,
+							authorization_servers: [issuer],
+						});
 					}
 					if (url.endsWith("/.well-known/oauth-authorization-server")) {
 						return Response.json({
@@ -139,6 +147,20 @@ for (const [name, change] of [
 		expect(read()).toBeNull();
 	});
 }
+test("discovery accepts the advertised resource with or without a trailing slash", async () => {
+	for (const advertised of [resource, `${resource}/`]) {
+		const { auth } = fixture(undefined, advertised);
+		await auth.signIn();
+		expect(await auth.getAccessToken()).toBe("opaque-access-1");
+	}
+});
+test("discovery rejects a different advertised resource", async () => {
+	const { auth, requests } = fixture(undefined, `${resource}/other`);
+	await expect(auth.signIn()).rejects.toThrow(
+		"Extension sign-in was not completed."
+	);
+	expect(requests.some((x) => x.url.endsWith("/register"))).toBe(false);
+});
 test("restoration rejects a different issuer before sending its secret", async () => {
 	const { auth, requests, set, read } = fixture();
 	set({
