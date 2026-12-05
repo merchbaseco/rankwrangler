@@ -1,0 +1,70 @@
+name: Release Integrity
+
+on:
+    pull_request:
+    push:
+        branches:
+            - main
+        tags:
+            - 'v*'
+    workflow_dispatch:
+
+jobs:
+    release-integrity:
+        name: Release Metadata + CLI Build
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: read
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: '1.4.4'
+
+            - name: Install dependencies
+              env:
+                  MERCHBASE_GITHUB_NPM_TOKEN: ${{ github.token }}
+                  # The workspace install resolves the website's licensed scope.
+                  CI_OP_TOKEN: ${{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}
+              run: |
+                set -euo pipefail
+                MERCHBASE_HUGEICONS_LICENSE_KEY="$(
+                  RANKWRANGLER_RESOLVE_INSTALL_TOKENS=true \
+                  bunx varlock@1.16.1 printenv MERCHBASE_HUGEICONS_LICENSE_KEY
+                )"
+                if [ -z "${MERCHBASE_HUGEICONS_LICENSE_KEY}" ]; then
+                  echo "MERCHBASE_HUGEICONS_LICENSE_KEY did not resolve; the licensed @hugeicons-pro packages cannot be installed." >&2
+                  exit 1
+                fi
+                export MERCHBASE_HUGEICONS_LICENSE_KEY
+                bun install --frozen-lockfile
+
+            - name: Validate release metadata
+              run: bun run release:check
+
+            - name: Build CLI artifact
+              run: bun run cli:build
+
+    github-release:
+        name: GitHub Release Notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        needs: release-integrity
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Build GitHub release notes from CHANGELOG
+              run: node scripts/release/extract-release-notes-from-changelog.mjs --tag "${{ github.ref_name }}" --output .github-release-notes.md
+
+            - name: Create GitHub release
+              uses: softprops/action-gh-release@v2
+              with:
+                  body_path: .github-release-notes.md
+                  tag_name: ${{ github.ref_name }}
