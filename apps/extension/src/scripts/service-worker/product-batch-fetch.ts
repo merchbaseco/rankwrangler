@@ -35,7 +35,16 @@ export const fetchProductBatch = async (
 				})
 			);
 			const fetchedAt = Date.now();
-			const products = response.map((item) => toProduct(item, fetchedAt));
+			const products = response
+				.filter(isResolved)
+				.map((item) => toProduct(item, fetchedAt));
+			Object.assign(
+				results,
+				failAll(
+					response.filter((item) => !isResolved(item)),
+					"pending"
+				)
+			);
 			await writeStoredProducts(products, fetchedAt).catch((error: unknown) =>
 				log.warn("Failed to cache Products", { error })
 			);
@@ -58,7 +67,7 @@ const basicProductsSchema = z.array(
 	z.object({
 		asin: z.string(),
 		marketplaceId: z.string(),
-		amazonListingStatus: z.enum(["active", "deleted"]),
+		amazonListingStatus: z.enum(["active", "deleted", "pending"]),
 		imageUrl: z.string().nullable(),
 		firstAvailableAt: z.string().nullable(),
 		category: z.object({ name: z.string().nullable() }).nullable(),
@@ -67,8 +76,14 @@ const basicProductsSchema = z.array(
 );
 
 type BasicProduct = z.infer<typeof basicProductsSchema>[number];
+type ResolvedProduct = BasicProduct & {
+	amazonListingStatus: "active" | "deleted";
+};
 
-const toProduct = (item: BasicProduct, fetchedAt: number): Product => ({
+const isResolved = (item: BasicProduct): item is ResolvedProduct =>
+	item.amazonListingStatus !== "pending";
+
+const toProduct = (item: ResolvedProduct, fetchedAt: number): Product => ({
 	asin: item.asin,
 	marketplaceId: item.marketplaceId,
 	amazonListingStatus: item.amazonListingStatus,
@@ -128,7 +143,14 @@ const failureMessages: Record<ProductFailureReason, string> = {
 	quota: "Daily RankWrangler limit reached.",
 	unavailable: "RankWrangler is temporarily unavailable.",
 	offline: "Can't reach RankWrangler.",
+	pending: "RankWrangler is looking this Product up.",
 };
+
+const RETRYABLE_REASONS = new Set<ProductFailureReason>([
+	"unavailable",
+	"offline",
+	"pending",
+]);
 
 const failAll = (
 	identities: readonly ProductIdentifier[],
@@ -140,7 +162,7 @@ const failAll = (
 			{
 				ok: false,
 				reason,
-				retryable: reason === "unavailable" || reason === "offline",
+				retryable: RETRYABLE_REASONS.has(reason),
 				message: failureMessages[reason],
 			} satisfies ProductResult,
 		])

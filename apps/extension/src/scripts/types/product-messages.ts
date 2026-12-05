@@ -12,7 +12,9 @@ export type ProductFailureReason =
 	| "unauthorized"
 	| "quota"
 	| "unavailable"
-	| "offline";
+	| "offline"
+	/** RankWrangler had never seen this Product and is looking it up; ask again shortly. */
+	| "pending";
 
 export interface ProductFailure {
 	ok: false;
