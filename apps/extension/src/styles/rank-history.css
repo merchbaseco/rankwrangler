@@ -1,28 +1,26 @@
 /*
- * Rank history (content/components/product-history-*.tsx): the website's rank chart and its
- * section look, in the website's light "warm paper" palette (apps/website palette.css). The
- * `--rw-*` names stay apart from this file's own `--muted`/`--accent`, which mean other things.
+ * Rank history (content/components/product-history-*.tsx): the shared rank chart dressed like
+ * the in-page BSR cards (product-display-content.tsx) so it sits natively on Amazon: white
+ * cards, gray-200 rules, gray-800 ink, the cards' Geist Mono, Amazon's link teal for price.
+ * The `--rw-*` names stay apart from index.css's own `--muted`/`--accent`.
  */
 :root,
 :host {
-	--rw-ink: #1f1f1d;
-	--rw-muted: #6b6a65;
-	--rw-surface: #fcfcfa;
+	--rw-ink: #1f2937;
+	--rw-muted: #6b7280;
+	--rw-surface: #ffffff;
 	--rw-raised: #ffffff;
-	--rw-well: #f1f0eb;
-	--rw-control: #e6e5df;
-	--rw-border: #dadad5;
-	--rw-separator: #e7e7e3;
-	--rw-accent: #3a6df0;
-	--rw-danger: #b8431c;
-	--rw-font-sans:
-		"Onest Variable", "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
-	--rw-font-mono:
-		"Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo,
-		monospace;
+	--rw-well: #f3f4f6;
+	--rw-control: #f3f4f6;
+	--rw-border: #e5e7eb;
+	--rw-separator: #f3f4f6;
+	--rw-accent: #007185;
+	--rw-danger: #b12704;
+	--rw-font-sans: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	--rw-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 	--rw-overlay-shadow:
-		0 0 0 1px var(--rw-border), 0 1px 2px rgba(30, 28, 24, 0.06),
-		0 18px 34px -18px rgba(30, 28, 24, 0.38);
+		0 0 0 1px var(--rw-border), 0 2px 5px rgba(15, 17, 17, 0.12),
+		0 12px 28px -12px rgba(15, 17, 17, 0.25);
 
 	--rank-chart-ink: var(--rw-ink);
 	--rank-chart-muted: var(--rw-muted);
@@ -37,7 +35,7 @@
 	);
 	--rank-chart-font: var(--rw-font-mono);
 	--rank-chart-font-size: 11px;
-	--rank-chart-dot: 1px;
+	--rank-chart-wash: rgba(31, 41, 55, 0.07);
 
 	--tier-elite-sw: #7b57ef;
 	--tier-hot-sw: #ee6a3c;

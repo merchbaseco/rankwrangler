@@ -15,7 +15,8 @@ const TIP_EDGE = 30;
 /**
  * The rank chart in the state its history is in: a quiet block while it
  * loads, the error with a retry, an empty note when the window holds too
- * little to draw, else the website's halftone chart with a tip that follows
+ * little to draw, else the shared rank chart with a gray wash under the line (Amazon's
+ * pages read the website's dot grid as noise) and a tip that follows
  * the hovered sample. Every state keeps the frame's height, so nothing moves.
  */
 export const ProductHistoryChart = ({
@@ -74,6 +75,7 @@ export const ProductHistoryChart = ({
 	return (
 		<RankHistoryChart
 			compact={compact}
+			fill="wash"
 			height={height}
 			price={price}
 			scale={scale}

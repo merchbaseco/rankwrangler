@@ -20,7 +20,7 @@ const COMPACT_CHART_HEIGHT = 168;
 /**
  * Rank history as the website's Product page shows it: a bar with the title,
  * the latest rank in its tier and the category, the 30d/90d/1y/All range and
- * the chart options, over the halftone chart. `compact` is the detail-page
+ * the chart options, over the gray-wash chart. `compact` is the detail-page
  * badge's version: one row in the badge's own type over a smaller chart
  * without tier names or price.
  */

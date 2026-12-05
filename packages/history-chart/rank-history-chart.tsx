@@ -33,6 +33,12 @@ export type RankChartTooltip = (props: RankChartTooltipProps) => ReactNode;
 /** Room right of the plot for the price axis's labels (`$22`, `$17.50`), before the tier rail. */
 const PRICE_AXIS_WIDTH = 48;
 
+/**
+ * The area under the line: the website's tier-inked `halftone` dots, or one neutral `wash`,
+ * which reads quieter at small sizes and on other sites' pages (the extension on Amazon).
+ */
+export type RankChartFill = 'halftone' | 'wash';
+
 /** A narrow chart's room: the rail without tier names, short rank labels, tighter dates. */
 const COMPACT_INSET: RankChartInset = { bottom: 22, left: 38, right: 14, top: 8 };
 
@@ -42,7 +48,8 @@ const TIME_TICK_PX = 48;
 /**
  * BSR over time with the best rank at the floor (fixed tier bands or fit), in the Grid
  * direction's halftone: the exact line over a dotted fill whose dots take the
- * ink of the tier band they sit in, so a spike reads how high it climbed. A
+ * ink of the tier band they sit in, so a spike reads how high it climbed (`fill="wash"`
+ * swaps the dots for one neutral wash). A
  * thin rail and name at the right edge mark each band, dashed rules its
  * thresholds. The best sample is ringed, the latest dotted in its tier; the
  * pointer reads the nearest sample through the host's `tooltip`. With `price`, the price
@@ -52,6 +59,7 @@ const TIME_TICK_PX = 48;
  */
 export const RankHistoryChart = ({
     compact = false,
+    fill = 'halftone',
     height,
     price,
     scale,
@@ -59,6 +67,7 @@ export const RankHistoryChart = ({
     tooltip,
 }: {
     compact?: boolean;
+    fill?: RankChartFill;
     /** Drawing height in px. */
     height: number;
     /** Price to draw over the rank, or null for none. */
@@ -144,15 +153,19 @@ export const RankHistoryChart = ({
                 ))}
             </defs>
             <path className="rank-chart__grid" d={geometry.grid} />
-            {geometry.bands.map(band => (
-                <path
-                    className="rank-chart__fill"
-                    clipPath={`url(#${id}-band-${band.tier})`}
-                    d={geometry.area}
-                    fill={`url(#${id}-dots-${band.tier})`}
-                    key={band.tier}
-                />
-            ))}
+            {fill === 'halftone' ? (
+                geometry.bands.map(band => (
+                    <path
+                        className="rank-chart__fill rank-chart__fill--halftone"
+                        clipPath={`url(#${id}-band-${band.tier})`}
+                        d={geometry.area}
+                        fill={`url(#${id}-dots-${band.tier})`}
+                        key={band.tier}
+                    />
+                ))
+            ) : (
+                <path className="rank-chart__fill rank-chart__fill--wash" d={geometry.area} />
+            )}
             <path className="rank-chart__cut" d={geometry.cuts} />
             {geometry.bands.map(band => (
                 <g className={tierClassName(band.tier)} key={band.tier}>

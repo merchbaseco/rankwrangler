@@ -14,6 +14,7 @@
  *   --rank-chart-font        tick, tier-name and figure typeface (a monospace)
  *   --rank-chart-font-size   tick and tier-name size
  *   --rank-chart-dot         the halftone dot's radius in a 3px pattern cell
+ *   --rank-chart-wash        the `wash` fill under the line
  *
  * and scopes `.tier-elite` … `.tier-slow` that point `--tier-fg` (ink), `--tier-sw` (swatch)
  * and `--band-ink` (halftone dots) at the tier's palette.
@@ -42,8 +43,12 @@
     stroke-width: 1;
 }
 
-.rank-chart__fill {
+.rank-chart__fill--halftone {
     opacity: 0.85;
+}
+
+.rank-chart__fill--wash {
+    fill: var(--rank-chart-wash);
 }
 
 /* The fill's dot: its radius is also an SVG attribute for engines without the `r` property. */
