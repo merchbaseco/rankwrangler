@@ -14,14 +14,14 @@ describe("extension preview runtime", () => {
 			data: {
 				asin: "B0D2YQ9ABC",
 				marketplaceId: "ATVPDKIKX0DER",
-				metric: "bsrMain",
-				collecting: false,
-				syncTriggered: false,
+				categoryName: "Clothing, Shoes & Jewelry",
 			},
 		});
-		expect(response.data.points.length).toBeGreaterThan(1);
-		expect(
-			Date.now() - Date.parse(response.data.points.at(-1)?.observedAt ?? "")
-		).toBeLessThan(2 * 24 * 60 * 60 * 1000);
+		const days = response.data.salesRank as [string, number | null][];
+		expect(days.length).toBeGreaterThan(30);
+		expect(Date.now() - Date.parse(days.at(-1)?.[0] ?? "")).toBeLessThan(
+			2 * 24 * 60 * 60 * 1000
+		);
+		expect(response.data.price?.currencyCode).toBe("USD");
 	});
 });

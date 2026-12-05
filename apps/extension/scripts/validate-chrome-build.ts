@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { loadEnv } from "vite";
 import {
-	resolveChromeAuthBuildConfig,
 	type ChromeBuildEnvironment,
+	resolveChromeAuthBuildConfig,
 } from "./chrome-extension-config";
 
 const repoRoot = path.resolve(import.meta.dir, "../../..");

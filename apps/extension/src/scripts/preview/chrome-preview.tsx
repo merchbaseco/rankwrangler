@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { ProductDisplay } from "@/scripts/content/components/product-display";
 import Options from "@/scripts/options/options";
 import type { Product } from "@/scripts/types/product";
+import { HistoryPreview } from "./history-preview";
 
 const SEARCH_PRODUCT: Product = {
 	asin: "B0D2YQ9ABC",
@@ -83,6 +84,7 @@ export const ChromePreview = () => {
 						</div>
 					</div>
 				</section>
+				<HistoryPreview />
 			</div>
 		</div>
 	);

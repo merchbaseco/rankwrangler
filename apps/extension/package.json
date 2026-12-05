@@ -20,6 +20,7 @@
         "build:chrome": "node scripts/build-chrome.js",
         "validate:chrome": "bun scripts/validate-chrome-build.ts",
         "test:auth": "bun test scripts/chrome-extension-config.test.ts scripts/oauth-client.test.ts scripts/search-keyword.test.ts",
+        "test": "bun test scripts/",
         "preview": "vite preview",
         "lint": "biome check src/",
         "lint:fix": "biome check --write --unsafe src/",
@@ -53,7 +54,6 @@
         "vite": "7.3.3",
         "vite-plugin-singlefile": "2.3.0",
         "vite-plugin-static-copy": "3.2.0",
-        "webext-bridge": "6.0.1",
         "webextension-polyfill": "0.10.0",
         "webextension-polyfill-ts": "0.26.0"
     },
@@ -68,11 +68,7 @@
         "clsx": "2.1.1",
         "consola": "3.4.2",
         "dexie": "4.3.0",
-        "limiter": "3.0.0",
         "lucide-react": "0.560.0",
-        "recharts": "3.7.0",
-        "react-day-picker": "9.13.2",
-        "p-limit": "5.0.0",
         "tailwind-merge": "3.4.0",
         "zod": "4.6.6"
     },

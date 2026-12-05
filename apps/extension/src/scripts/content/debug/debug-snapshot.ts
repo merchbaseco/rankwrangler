@@ -1,7 +1,6 @@
 import { browser } from "webextension-polyfill-ts";
-import { ProductCache } from "@/scripts/db/product-cache";
-import { ProductRequestTracker } from "@/scripts/db/product-request-tracker";
-import type { Product, ProductIdentifier } from "@/scripts/types/product";
+import type { ProductIdentifier } from "@/scripts/types/product";
+import { getProductStoreStats } from "../hooks/use-product-store-stats";
 import { getPageSummary } from "./debug-snapshot-page";
 import { sanitizeUnknown, truncateString } from "./debug-snapshot-utils";
 
@@ -22,7 +21,6 @@ const createRequestId = (): string => {
 
 const pageSessionId = createSessionId();
 const productRequestEvents: ProductRequestEvent[] = [];
-const cacheLookupEvents: CacheLookupEvent[] = [];
 
 export interface DebugWidgetStats {
 	debugMode: boolean;
@@ -63,24 +61,6 @@ interface ProductRequestCompletion {
 	errorMessage?: string;
 }
 
-type CacheLookupResult = "hit" | "miss";
-
-interface CacheLookupEvent {
-	asin: string;
-	marketplaceId: string;
-	result: CacheLookupResult;
-	timestamp: string;
-	pageUrl: string;
-	pagePath: string;
-	productSummary?: {
-		hasRankData: boolean;
-		metadataSuccess: boolean;
-		freshnessStale: boolean;
-		freshnessUpdatedAt: string | null;
-		thumbnailStatus: "pending" | "available" | "unavailable" | null;
-	};
-}
-
 const pushBounded = <T>(target: T[], value: T, max: number): void => {
 	target.push(value);
 	if (target.length > max) {
@@ -98,19 +78,6 @@ const getProductRequestSummary = () => {
 		recentEvents: productRequestEvents.slice(-MAX_PAGE_EVENT_EXPORT),
 		recentCurrentPathEvents: currentPathEvents.slice(-MAX_PAGE_EVENT_EXPORT),
 		totalBufferedEvents: productRequestEvents.length,
-	};
-};
-
-const getCacheLookupSummary = () => {
-	const currentPath = window.location.pathname;
-	const currentPathEvents = cacheLookupEvents.filter(
-		(event) => event.pagePath === currentPath
-	);
-
-	return {
-		recentEvents: cacheLookupEvents.slice(-MAX_PAGE_EVENT_EXPORT),
-		recentCurrentPathEvents: currentPathEvents.slice(-MAX_PAGE_EVENT_EXPORT),
-		totalBufferedEvents: cacheLookupEvents.length,
 	};
 };
 
@@ -159,38 +126,6 @@ export const finishProductRequestTrace = (
 	);
 };
 
-export const recordCacheLookup = (
-	productIdentifier: ProductIdentifier,
-	result: CacheLookupResult,
-	cachedProduct?: Product
-): void => {
-	const hasRankData =
-		typeof cachedProduct?.rootCategoryBsr === "number" &&
-		Boolean(cachedProduct?.rootCategoryDisplayName);
-
-	pushBounded(
-		cacheLookupEvents,
-		{
-			asin: productIdentifier.asin,
-			marketplaceId: productIdentifier.marketplaceId,
-			result,
-			timestamp: new Date().toISOString(),
-			pageUrl: window.location.href,
-			pagePath: window.location.pathname,
-			productSummary: cachedProduct
-				? {
-						hasRankData,
-						metadataSuccess: Boolean(cachedProduct.metadata.success),
-						freshnessStale: cachedProduct.freshness.stale,
-						freshnessUpdatedAt: cachedProduct.freshness.updatedAt,
-						thumbnailStatus: cachedProduct.metadata.thumbnailStatus ?? null,
-					}
-				: undefined,
-		},
-		MAX_EVENTS
-	);
-};
-
 const copyToClipboard = async (text: string): Promise<void> => {
 	if (navigator.clipboard?.writeText) {
 		await navigator.clipboard.writeText(text);
@@ -221,19 +156,12 @@ export const buildDebugDump = async (
 	stats: DebugWidgetStats
 ): Promise<string> => {
 	const now = new Date();
-	const [
-		storageState,
-		cacheSize,
-		queueCount,
-		requestsInProgress,
-		cacheEntries,
-	] = await Promise.all([
-		browser.storage.local.get(["debugMode", "reactRootsCount"]),
-		ProductCache.getCacheSize(),
-		ProductRequestTracker.getRequestsInProgressCount(),
-		ProductRequestTracker.getRequestsInProgress(50),
-		ProductCache.getCacheEntries(50),
+	const [storageState, storeStats] = await Promise.all([
+		browser.storage.local.get(["debugMode"]),
+		getProductStoreStats().catch(() => null),
 	]);
+	const cacheSize = storeStats?.cacheSize ?? null;
+	const queueCount = storeStats?.inFlight ?? null;
 
 	const payload = {
 		schemaVersion: 1,
@@ -251,10 +179,6 @@ export const buildDebugDump = async (
 			queueCountFromWidget: stats.queueCount,
 			queueCountLive: queueCount,
 			reactRootsCountFromWidget: stats.reactRootsCount,
-			reactRootsStorageState:
-				typeof storageState.reactRootsCount === "object"
-					? sanitizeUnknown(storageState.reactRootsCount)
-					: null,
 			browserLocale: navigator.language,
 			timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 			userAgent: navigator.userAgent,
@@ -264,11 +188,9 @@ export const buildDebugDump = async (
 		page: getPageSummary(),
 		requests: {
 			productFetch: getProductRequestSummary(),
-			inProgress: requestsInProgress,
 		},
 		cache: {
-			lookups: getCacheLookupSummary(),
-			entries: cacheEntries,
+			entries: storeStats?.entries ?? [],
 		},
 	};
 

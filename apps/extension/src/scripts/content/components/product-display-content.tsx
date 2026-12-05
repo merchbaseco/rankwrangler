@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Product } from "@/scripts/types/product";
-import { ProductHistoryPopover } from "./product-history-popover";
 import { ProductHistorySection } from "./product-history-section";
+import { ProductHistoryTrigger } from "./product-history-trigger";
 
 const TRAILING_ZEROES_REGEX = /\.?0+$/;
 
@@ -186,10 +186,7 @@ const ProductMetadataRow = ({
 				})}
 		</span>
 		{mode === "search" ? (
-			<ProductHistoryPopover
-				globalHost={true}
-				productIdentifier={productIdentifier}
-			/>
+			<ProductHistoryTrigger productIdentifier={productIdentifier} />
 		) : null}
 		<button
 			className="cursor-pointer rounded bg-gray-100 px-1.5 py-0.5 text-gray-600 text-xs transition-all duration-200 hover:bg-gray-200 hover:text-gray-800"

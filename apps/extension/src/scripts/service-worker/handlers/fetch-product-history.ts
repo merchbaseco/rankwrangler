@@ -2,14 +2,31 @@ import {
 	createRankWranglerClient,
 	DEFAULT_API_BASE_URL,
 } from "@rankwrangler/http-client";
+import type { FetchProductHistoryMessage } from "@/scripts/content/types";
 import type {
-	FetchProductHistoryMessage,
+	ProductHistoryDay,
 	ProductHistoryResponse,
-} from "@/scripts/content/types";
+} from "@/scripts/types/product-history";
 import { log } from "../../../utils/logger";
 import { getExtensionToken } from "../extension-auth";
+import { readHistoryCached } from "../history-cache";
 
-export async function handleFetchProductHistory(
+/**
+ * Everything stored, as far back as the public history reaches (its `days`
+ * ceiling), one reading per day. One request serves every chart window, so
+ * switching 30d/90d/1y/All spends no credit and draws at once.
+ */
+const HISTORY_DAYS = 3650;
+
+export const handleFetchProductHistory = (
+	message: FetchProductHistoryMessage
+): Promise<ProductHistoryResponse> =>
+	readHistoryCached(
+		{ asin: message.asin, marketplaceId: message.marketplaceId },
+		() => fetchProductHistory(message)
+	);
+
+async function fetchProductHistory(
 	message: FetchProductHistoryMessage
 ): Promise<ProductHistoryResponse> {
 	try {
@@ -36,35 +53,23 @@ export async function handleFetchProductHistory(
 		const response = (await apiClient.product.history.mutate({
 			asin: message.asin,
 			marketplaceId: message.marketplaceId,
-			limit: 5000,
-			days: 365,
-			metrics: ["salesRank"],
+			bucket: "day",
+			days: HISTORY_DAYS,
+			metrics: ["salesRank", "price"],
 		})) as PublicProductHistoryResponse;
-		const salesRank = response.series.salesRank;
-		const categoryId = salesRank?.category?.id ?? 0;
-		const categoryName = salesRank?.category?.name ?? null;
+		const { price, salesRank } = response.series;
 
 		return {
 			success: true,
 			data: {
 				marketplaceId: response.marketplaceId,
 				asin: response.asin,
-				metric: categoryName ? "bsrCategory" : "bsrMain",
-				latestImportAt: null,
-				categoryNames: categoryName
-					? { [String(categoryId)]: categoryName }
-					: {},
-				points:
-					salesRank?.points.map(([observedAt, value]) => ({
-						categoryId,
-						categoryName,
-						observedAt,
-						keepaMinutes: Math.floor(Date.parse(observedAt) / 60_000),
-						value,
-						isMissing: value === null,
-					})) ?? [],
-				collecting: false,
-				syncTriggered: false,
+				categoryName: salesRank?.category?.name ?? null,
+				salesRank: salesRank?.points ?? [],
+				price:
+					price && price.points.length > 0
+						? { currencyCode: price.currencyCode, days: price.points }
+						: null,
 			},
 		};
 	} catch (error) {
@@ -102,7 +107,11 @@ interface PublicProductHistoryResponse {
 	series: {
 		salesRank?: {
 			category: { id: number; name: string | null } | null;
-			points: [string, number | null][];
+			points: ProductHistoryDay[];
+		};
+		price?: {
+			currencyCode: string;
+			points: ProductHistoryDay[];
 		};
 	};
 }

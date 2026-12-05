@@ -1,3 +1,5 @@
+import { mockProductHistoryResponse } from "./mock-product-history";
+
 type MessageListener = (
 	message: unknown,
 	sender: unknown
@@ -40,25 +42,7 @@ export const browser = {
 	runtime: {
 		sendMessage(message: unknown) {
 			if (isFetchProductHistoryMessage(message)) {
-				return Promise.resolve({
-					success: true,
-					data: {
-						marketplaceId: message.marketplaceId,
-						asin: message.asin,
-						metric: "bsrMain",
-						latestImportAt: createDaysAgoIso(1),
-						categoryNames: { "0": "Kitchen & Dining" },
-						points: [
-							createHistoryPoint(createDaysAgoIso(65), 72_410),
-							createHistoryPoint(createDaysAgoIso(48), 64_220),
-							createHistoryPoint(createDaysAgoIso(31), 58_970),
-							createHistoryPoint(createDaysAgoIso(14), 61_305),
-							createHistoryPoint(createDaysAgoIso(1), 53_841),
-						],
-						collecting: false,
-						syncTriggered: false,
-					},
-				});
+				return mockProductHistoryResponse(message.asin, message.marketplaceId);
 			}
 			return Promise.resolve(null);
 		},
@@ -106,15 +90,3 @@ const isFetchProductHistoryMessage = (
 	typeof message.asin === "string" &&
 	"marketplaceId" in message &&
 	typeof message.marketplaceId === "string";
-
-const createHistoryPoint = (observedAt: string, value: number) => ({
-	categoryId: 0,
-	categoryName: "Kitchen & Dining",
-	observedAt,
-	keepaMinutes: 0,
-	value,
-	isMissing: false,
-});
-
-const createDaysAgoIso = (days: number) =>
-	new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();

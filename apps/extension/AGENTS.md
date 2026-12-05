@@ -61,13 +61,24 @@ bun run --filter rankwrangler-extension build
 - Mutation observers in `src/scripts/content/app.tsx` watch Amazon result pages.
 - `SearchInjector` (in `content/services/search-injector.ts`) manages element mounting and cleanup.
 - Each badge renders in a shadow root to isolate styles from Amazon’s CSS.
-- IndexedDB caches product data (`db/product-cache.ts`) and request throttling uses `limiter`.
 - Navigation handler listens for `pagehide/pageshow` to reset state across back/forward cache.
 
-### Performance
-- FIFO processing prioritises visible listings.
-- Skeleton placeholders avoid layout shifts.
-- Request rate limited to 20/s to respect API constraints.
+### Product data and credits
+- The service worker owns Product data (`service-worker/products.ts`): a cache in the extension's
+  own IndexedDB (`db/index.ts`, `service-worker/product-store.ts`) shared by every tab. Entries
+  under 6 hours old are served without a request; up to 48 hours they are served at once while
+  one background request refreshes them; older or missing Products are fetched. A failed fetch
+  falls back to an expired entry.
+- Fetches go through `product.getMany` (up to 200 per call), which returns stored listing data
+  and the last-known rank without waiting on a Keepa refresh. Each Product in flight is requested
+  once, however many badges or tabs ask for it.
+- Search badges ask for their Product about a screen before scrolling into view
+  (`content/hooks/use-badge-product.ts`); badges that appear together share one message
+  (`api/product-loader.ts`). Retryable failures retry three times with backoff; sign-in, access,
+  and daily-limit failures do not retry.
+- Each keyword is reported to RankWrangler once per browser session.
+- Every badge shadow root adopts one shared constructed stylesheet
+  (`content/services/shadow-styles.ts`).
 
 ## Safari Wrapper
 

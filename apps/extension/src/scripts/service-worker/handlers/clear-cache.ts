@@ -1,26 +1,21 @@
 import { browser } from "webextension-polyfill-ts";
-import { ProductCache } from "@/scripts/db/product-cache";
-import { ProductRequestTracker } from "@/scripts/db/product-request-tracker";
 import { log } from "../../../utils/logger";
 import type {
 	CacheClearedNotification,
 	ClearCacheMessage,
 	ClearCacheResponse,
 } from "../../content/types";
+import { clearCachedHistories } from "../history-cache";
+import { clearStoredProducts, countStoredProducts } from "../product-store";
+import { products } from "../products";
 
 export async function handleClearCache(
 	_message: ClearCacheMessage
 ): Promise<ClearCacheResponse> {
 	try {
-		await Promise.all([
-			ProductCache.clearCache(),
-			ProductRequestTracker.clearAllRequests(),
-		]);
-
-		const [cacheSize, queueCount] = await Promise.all([
-			ProductCache.getCacheSize(),
-			ProductRequestTracker.getRequestsInProgressCount(),
-		]);
+		await Promise.all([clearStoredProducts(), clearCachedHistories()]);
+		const cacheSize = await countStoredProducts();
+		const queueCount = products.inFlightCount();
 
 		await notifyTabsCacheCleared({
 			type: "cacheCleared",

@@ -6,7 +6,7 @@ import {
 } from "../services/product-history-popover-events";
 import { ProductHistorySection } from "./product-history-section";
 
-const TARGET_POPUP_WIDTH = 920;
+const TARGET_POPUP_WIDTH = 840;
 const POPUP_GAP = 8;
 const VIEWPORT_MARGIN = 8;
 
@@ -102,7 +102,7 @@ export const GlobalProductHistoryPopover = () => {
 
 	return (
 		<div
-			className="fixed z-[2147483647] max-h-[calc(100vh-24px)] overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg"
+			className="fixed z-[2147483647] max-h-[calc(100vh-24px)] overflow-auto rounded-[10px] bg-rw-surface shadow-rw-overlay"
 			ref={panelRef}
 			style={{
 				left: `${popoverState.position.left}px`,
@@ -111,10 +111,9 @@ export const GlobalProductHistoryPopover = () => {
 			}}
 		>
 			<ProductHistorySection
-				compact={false}
 				enabled={isOpen}
+				key={`${popoverState.productIdentifier.marketplaceId}:${popoverState.productIdentifier.asin}`}
 				productIdentifier={popoverState.productIdentifier}
-				showLastSync={false}
 			/>
 		</div>
 	);

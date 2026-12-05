@@ -1,5 +1,6 @@
-import { describe, it, expect } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import { readAmazonSearchKeyword } from "../src/scripts/content/utils/search-keyword";
+
 describe("Amazon extension keyword context", () => {
 	it("captures real US keyword searches without treating product pages or other domains as searches", () => {
 		expect(

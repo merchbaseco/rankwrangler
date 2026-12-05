@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 import {
+	type ChromeBuildEnvironment,
+	type ChromeBuildTarget,
 	createChromeManifest,
 	createOAuthOriginRules,
 	OAUTH_ORIGIN_RULES_FILE,
 	resolveChromeAuthBuildConfig,
-	type ChromeBuildEnvironment,
-	type ChromeBuildTarget,
 } from "./chrome-extension-config";
 
 export const createChromeManifestPlugin = ({

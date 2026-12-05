@@ -1,4 +1,3 @@
-import { readAmazonSearchKeyword } from "./utils/search-keyword";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { browser } from "webextension-polyfill-ts";
@@ -9,6 +8,7 @@ import { GlobalProductHistoryPopover } from "./components/global-product-history
 import { productDetailInjector } from "./services/product-detail-injector";
 import { queryClient } from "./services/query-client";
 import { searchInjector } from "./services/search-injector";
+import { readAmazonSearchKeyword } from "./utils/search-keyword";
 import {
 	getSearchProductsFromMutationNode,
 	isValidAsin,
@@ -101,10 +101,11 @@ const App = () => {
 	useEffect(() => {
 		log.info("Content script App component mounted");
 		const term = readAmazonSearchKeyword(window.location.href);
-		if (term && term.length <= 200)
+		if (term && term.length <= 200) {
 			browser.runtime
 				.sendMessage({ type: "recordKeywordSearch", term })
 				.catch(() => log.warn("Could not record Amazon keyword search"));
+		}
 
 		// Load initial debug mode state
 		browser.storage.local

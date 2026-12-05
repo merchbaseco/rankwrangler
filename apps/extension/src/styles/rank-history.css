@@ -1,0 +1,88 @@
+/*
+ * Rank history (content/components/product-history-*.tsx): the website's rank chart and its
+ * section look, in the website's light "warm paper" palette (apps/website palette.css). The
+ * `--rw-*` names stay apart from this file's own `--muted`/`--accent`, which mean other things.
+ */
+:root,
+:host {
+	--rw-ink: #1f1f1d;
+	--rw-muted: #6b6a65;
+	--rw-surface: #fcfcfa;
+	--rw-raised: #ffffff;
+	--rw-well: #f1f0eb;
+	--rw-control: #e6e5df;
+	--rw-border: #dadad5;
+	--rw-separator: #e7e7e3;
+	--rw-accent: #3a6df0;
+	--rw-danger: #b8431c;
+	--rw-font-sans:
+		"Onest Variable", "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+	--rw-font-mono:
+		"Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo,
+		monospace;
+	--rw-overlay-shadow:
+		0 0 0 1px var(--rw-border), 0 1px 2px rgba(30, 28, 24, 0.06),
+		0 18px 34px -18px rgba(30, 28, 24, 0.38);
+
+	--rank-chart-ink: var(--rw-ink);
+	--rank-chart-muted: var(--rw-muted);
+	--rank-chart-grid: var(--rw-separator);
+	--rank-chart-cut: var(--rw-border);
+	--rank-chart-surface: var(--rw-surface);
+	--rank-chart-price: var(--rw-accent);
+	--rank-chart-price-soft: color-mix(
+		in oklab,
+		var(--rw-accent) 15%,
+		transparent
+	);
+	--rank-chart-font: var(--rw-font-mono);
+	--rank-chart-font-size: 11px;
+	--rank-chart-dot: 1px;
+
+	--tier-elite-sw: #7b57ef;
+	--tier-hot-sw: #ee6a3c;
+	--tier-strong-sw: #f0b13d;
+	--tier-steady-sw: #53b99b;
+	--tier-slow-sw: #d3d2cc;
+	--tier-elite-fg: #6a45dc;
+	--tier-hot-fg: #cf4f25;
+	--tier-strong-fg: #9a6512;
+	--tier-steady-fg: #2a7f69;
+	--tier-slow-fg: #75746e;
+	--tier-elite-ht: #5b37cc;
+	--tier-hot-ht: #b9411a;
+	--tier-strong-ht: #8a580b;
+	--tier-steady-ht: #1d6b56;
+	--tier-slow-ht: #696862;
+}
+
+/* Tier scope: one hook class per tier points the chart's `--tier-*` at its palette. */
+.tier-elite {
+	--tier-fg: var(--tier-elite-fg);
+	--tier-sw: var(--tier-elite-sw);
+	--band-ink: var(--tier-elite-ht);
+}
+
+.tier-hot {
+	--tier-fg: var(--tier-hot-fg);
+	--tier-sw: var(--tier-hot-sw);
+	--band-ink: var(--tier-hot-ht);
+}
+
+.tier-strong {
+	--tier-fg: var(--tier-strong-fg);
+	--tier-sw: var(--tier-strong-sw);
+	--band-ink: var(--tier-strong-ht);
+}
+
+.tier-steady {
+	--tier-fg: var(--tier-steady-fg);
+	--tier-sw: var(--tier-steady-sw);
+	--band-ink: var(--tier-steady-ht);
+}
+
+.tier-slow {
+	--tier-fg: var(--tier-slow-fg);
+	--tier-sw: var(--tier-slow-sw);
+	--band-ink: var(--tier-slow-ht);
+}

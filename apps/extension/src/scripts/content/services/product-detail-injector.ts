@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { US_MARKETPLACE_ID } from "@/scripts/types/marketplace";
-import styles from "@/styles/index.css?inline";
 import { log } from "../../../utils/logger";
 import { CachedProductDisplay } from "../components/cached-product-display";
 import { reactRenderer } from "./react-renderer";
+import { adoptExtensionStyles } from "./shadow-styles";
 
 interface BsrBadge {
 	element: HTMLElement;
@@ -123,13 +123,8 @@ class ProductDetailInjector {
 		badge.style.marginTop = "16px";
 		badge.style.marginBottom = "16px";
 
-		// Create shadow root and inject styles
 		const shadowRoot = badge.attachShadow({ mode: "open" });
-
-		// Inject styles into shadow root
-		const styleElement = document.createElement("style");
-		styleElement.textContent = styles.toString();
-		shadowRoot.appendChild(styleElement);
+		adoptExtensionStyles(shadowRoot);
 
 		// Render cached product display component into shadow root
 		const cachedProductDisplayComponent = createElement(CachedProductDisplay, {
