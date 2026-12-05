@@ -1,7 +1,7 @@
 ---
 summary: Defines public tRPC authentication, caller-synchronous retrieval, and provider-neutral response shapes.
 read_when:
-  - calling RankWrangler without the CLI or typed npm client
+  - calling RankWrangler without the CLI or typed client
   - changing public authentication, Product inputs, retrieval output, or API transport
 ---
 

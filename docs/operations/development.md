@@ -185,15 +185,6 @@ production database. CI runs the same script on the same private-cluster path a
 checkout does; it only has to put the runner image's PostgreSQL binaries on
 PATH first.
 
-The `Published package version bump` job is the same kind of exception. It
-calls the shared `merchbaseco/workflows` reusable workflow
-`published-package-bump.yml` (no `bun install`, `contents: read` only) and
-fails a PR that changes a file inside `packages/http-client` or `packages/cli`
-that actually ships without bumping that package's version, so the failure
-shows up before merge instead of after a publish. Locally,
-`bun run release:check-published-bump` runs the repo's own equivalent check,
-`scripts/release/check-published-package-bump.mjs`.
-
 This shape is fleet-wide, not a RankWrangler quirk: Quality answers one question
 per push — is the contract intact and does the fast stuff pass? — in under about
 sixty seconds, with installs capped at `timeout-minutes: 5` and a concurrency

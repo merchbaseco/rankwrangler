@@ -2,9 +2,10 @@
 
 Official agent-oriented CLI for RankWrangler.
 
-```bash
-npm install -g @rankwrangler/cli
+Not published to npm. Build it from a RankWrangler checkout with `bun run cli:build` and run
+`node packages/cli/dist/index.js` as `rw`.
 
+```bash
 rw auth set ak_...
 rw product get B0DV53VS61
 rw product get B0DV53VS61 --shortName

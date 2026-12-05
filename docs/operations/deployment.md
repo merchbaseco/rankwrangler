@@ -45,15 +45,13 @@ built outside that script report `dev`.
   applying migrations. The new container starts only after migration verification. A migration
   failure leaves the server stopped. Inspect the applied schema before restarting any old image.
 - It polls `/health/live` for up to 600 seconds until that URL returns `"status":"ok"` and `"revision"` of the deployed SHA. A stale `/api/health` report does not fail the deploy.
-- It publishes `@rankwrangler/http-client` and `@rankwrangler/cli` from a GitHub-hosted runner when that version is not on npm, so provenance is allowed, then pushes `vX.Y.Z` if the tag is missing.
-- A later job fails when a published package changed since its tag without a version bump. That job does not fail the deploy.
 
 ### Source to runtime
 
 | Stage | Owner |
 | --- | --- |
 | Declaration | `.env.schema` — canonical names, types, sensitivity, per-lifecycle `op()` references |
-| Secret store | 1Password `Production` vault (`Development` for local, `Tooling` for publishing) |
+| Secret store | 1Password `Production` vault (`Development` for local) |
 | Resolution | `scripts/deploy-with-varlock.ts`, pinned to `VARLOCK_ENV=production` |
 | Delivery | `varlock run -- docker compose …`; Compose interpolates `${VAR}` from process environment |
 | Runtime | The environment Docker bakes into each container at `up` time |

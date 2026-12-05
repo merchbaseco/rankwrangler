@@ -29,9 +29,9 @@ Use this document when assisting with the browser extension + Safari wrapper rep
 
 > Run commands from `apps/extension`, or from the repo root using `bun --filter rankwrangler-extension`.
 
-## Build Prerequisites (NPM Dependency)
+## Build Prerequisites (Workspace Dependency)
 
-- `rankwrangler-extension` installs `@rankwrangler/http-client` from npm.
+- `rankwrangler-extension` uses `@rankwrangler/http-client` from the `packages/http-client` workspace.
 - In fresh clones/workspaces, install dependencies before extension type-check/build:
 
 ```bash
