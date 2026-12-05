@@ -1,7 +1,7 @@
 import { ToggleButton } from '@heroui/react';
 import type { CSSProperties } from 'react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatCount } from '@/features/bsr/bsr-format';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { mixShares } from '@/features/bsr/mix-geometry';
 import { cn } from '@/lib/utils';
 

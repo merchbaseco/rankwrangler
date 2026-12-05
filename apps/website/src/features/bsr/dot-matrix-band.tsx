@@ -1,6 +1,6 @@
 import { type PointerEvent, type ReactNode, useMemo, useState } from 'react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { useElementWidth } from '@/hooks/use-element-width';
+import { useElementWidth } from '@rankwrangler/history-chart/use-element-width';
 import { useTheme } from '@/hooks/use-theme';
 import { cn } from '@/lib/utils';
 import { bandValueIndex, dotMatrixGeometry } from './dot-matrix-geometry';

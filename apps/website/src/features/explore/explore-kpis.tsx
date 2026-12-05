@@ -1,6 +1,6 @@
 import { KPIGroup } from '@heroui-pro/react';
 import { useMemo } from 'react';
-import { type BsrTier, bsrTierDefinitions, bsrTiers, tierClassName } from '@/features/bsr/bsr-tier';
+import { type BsrTier, bsrTierDefinitions, bsrTiers, tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { DotMatrixBand } from '@/features/bsr/dot-matrix-band';
 import { bandLevels, bandMeter } from '@/features/bsr/dot-matrix-geometry';
 import { ActiveFiltersCell, MixSummary } from '@/features/grid/active-filters';

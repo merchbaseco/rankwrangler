@@ -1,6 +1,6 @@
 import { Input, Label, TextField } from '@heroui/react';
 import { useCallback } from 'react';
-import { bsrTierDefinitions, bsrTiers, tierClassName } from '@/features/bsr/bsr-tier';
+import { bsrTierDefinitions, bsrTiers, tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { FilterChecks, FilterRadios, FilterSelect } from '@/features/grid/filter-controls';
 import { useSearchDraft } from '@/features/shell/use-search-draft';
 import {

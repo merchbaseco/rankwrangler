@@ -146,7 +146,7 @@ dashboard-only:
   ≤1,000,000, `slow` above). Each tier is its own inclusive range ORed together, so Elite + Steady
   does not match the tiers between. An unranked Product is `slow`, so the five tiers partition
   the result. Thresholds live once in `apps/server/src/services/bsr-tiers.ts`, mirroring
-  `apps/website/src/features/bsr/bsr-tier.ts`.
+  `packages/history-chart/bsr-tier.ts` (the website and extension share it).
 - `published`: `last60d` or `lastYear` keeps Products first available on or after the start of
   the UTC day 59 or 364 days ago (60 or 365 calendar days, today included); undated Products only
   match `any`.

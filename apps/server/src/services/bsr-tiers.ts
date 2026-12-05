@@ -1,6 +1,6 @@
 /**
  * BSR tiers: the server copy of the website's rank classification
- * (`apps/website/src/features/bsr/bsr-tier.ts`). Thresholds are inclusive upper bounds on the
+ * (`packages/history-chart/bsr-tier.ts`). Thresholds are inclusive upper bounds on the
  * main-category BSR. A missing or non-positive rank is `slow`, so the five tiers partition every
  * Product and their counts sum to the result total.
  */

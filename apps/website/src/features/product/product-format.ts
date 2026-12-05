@@ -1,4 +1,4 @@
-import { formatPrice } from '@/features/bsr/bsr-format';
+import { formatPrice } from '@rankwrangler/history-chart/bsr-format';
 
 /** `5m`, `2h`, `3d`, `6w` since an ISO timestamp; `now` under a minute. */
 export const formatAgo = (iso: string, now = Date.now()): string => {

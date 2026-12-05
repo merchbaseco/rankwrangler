@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { formatAgo, priceTrendLabel, rankChangeVsAverage } from './product-format';
-import { rankDomain, rankTicks, tierBands, timeTicks } from './rank-history-axis';
+import { rankDomain, rankTicks, tierBands, timeTicks } from '@rankwrangler/history-chart/rank-history-axis';
 
 const now = Date.parse('2026-10-27T12:00:00.000Z');
 

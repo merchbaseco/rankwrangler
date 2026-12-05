@@ -1,12 +1,12 @@
 import { Chip, Meter, ProgressCircle } from '@heroui/react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatBsr, formatCount } from '@/features/bsr/bsr-format';
+import { formatBsr, formatCount } from '@rankwrangler/history-chart/bsr-format';
 import {
     bsrTierDefinitions,
     classifyBsr,
     rankStrength,
     tierClassName,
-} from '@/features/bsr/bsr-tier';
+} from '@rankwrangler/history-chart/bsr-tier';
 import { SHELF_SIZE } from '@/features/bsr/top-ten-shelf';
 import { WeekDots } from '@/features/bsr/week-dots';
 import { useDensity } from '@/hooks/use-density';

@@ -1,4 +1,4 @@
-import { tierClassName } from '@/features/bsr/bsr-tier';
+import { tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { FilterChecks, FilterSelect } from '@/features/grid/filter-controls';
 import {
     type KeywordFilters,

@@ -1,4 +1,4 @@
-import { type BsrTier, bsrTiers } from '@/features/bsr/bsr-tier';
+import { type BsrTier, bsrTiers } from '@rankwrangler/history-chart/bsr-tier';
 
 /**
  * Everything that narrows and pages the Explore grid, as it lives in the URL

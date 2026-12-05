@@ -1,8 +1,8 @@
 import { Meter } from '@heroui/react';
 import { TrendChip } from '@heroui-pro/react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatBsr, formatCount, formatPrice } from '@/features/bsr/bsr-format';
-import { tierClassName } from '@/features/bsr/bsr-tier';
+import { formatBsr, formatCount, formatPrice } from '@rankwrangler/history-chart/bsr-format';
+import { tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { HalftoneSparkline } from '@/features/bsr/halftone-sparkline';
 import { trendOf } from '@/features/bsr/trend';
 import { nicheValueLabel } from '@/features/niche/niche-facet';

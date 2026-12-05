@@ -9,7 +9,7 @@ import {
 } from '@heroui/react';
 import { SlidersHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '@/components/ui/icon';
-import { isRankScale, rankScaleLabels, rankScales } from './rank-history-axis';
+import { isRankScale, rankScaleLabels, rankScales } from '@rankwrangler/history-chart/rank-history-axis';
 import type { RankChartOptions } from './use-rank-chart-options';
 
 /**

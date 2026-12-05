@@ -12,7 +12,7 @@ import { ProductListing } from './product-listing';
 import { ProductLists } from './product-lists';
 import { ProductSearch } from './product-search';
 import { ProductSidebar } from './product-sidebar';
-import type { HistoryRange } from './rank-history-axis';
+import type { HistoryRange } from '@rankwrangler/history-chart/rank-history-axis';
 import { RankHistoryWidget } from './rank-history-widget';
 import { useKeepaHistorySync } from './use-keepa-history-sync';
 import { usePriceHistory } from './use-price-history';

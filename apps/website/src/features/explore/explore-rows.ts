@@ -1,6 +1,6 @@
-import { daysSince, formatCompact, formatCount } from '@/features/bsr/bsr-format';
-import { type BsrTier, classifyBsr } from '@/features/bsr/bsr-tier';
-import type { RankPoint } from '@/features/bsr/sparkline-geometry';
+import { daysSince, formatCompact, formatCount } from '@rankwrangler/history-chart/bsr-format';
+import { type BsrTier, classifyBsr } from '@rankwrangler/history-chart/bsr-tier';
+import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 import type { ExploreProduct } from './use-explore-products';
 
 /** A `product.search` item with the figures the grid derives from it. */

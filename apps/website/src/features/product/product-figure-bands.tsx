@@ -1,18 +1,18 @@
 import { useMemo } from 'react';
-import { formatBsr, formatShortDate } from '@/features/bsr/bsr-format';
+import { formatBsr, formatShortDate } from '@rankwrangler/history-chart/bsr-format';
 import {
     type BsrTier,
     bsrTierDefinitions,
     classifyBsr,
     rankStrength,
     tierClassName,
-} from '@/features/bsr/bsr-tier';
+} from '@rankwrangler/history-chart/bsr-tier';
 import { DotMatrixBand } from '@/features/bsr/dot-matrix-band';
 import { bandLevels } from '@/features/bsr/dot-matrix-geometry';
 import { HalftoneSparkline } from '@/features/bsr/halftone-sparkline';
-import type { RankPoint } from '@/features/bsr/sparkline-geometry';
+import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 import { heatDisplay, isRatedHeat } from '@/features/keywords/keyword-model';
-import { useElementWidth } from '@/hooks/use-element-width';
+import { useElementWidth } from '@rankwrangler/history-chart/use-element-width';
 import type { ProductKeyword } from './use-product-keywords';
 
 /** The last 30 days of rank as the row halftone, at the cell's full width. */

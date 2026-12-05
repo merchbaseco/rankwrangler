@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isRankScale, type RankScale } from './rank-history-axis';
+import { isRankScale, type RankScale } from '@rankwrangler/history-chart/rank-history-axis';
 
 /** What the rank chart draws: its axis scale and the overlays it shows. */
 export interface RankChartOptions {

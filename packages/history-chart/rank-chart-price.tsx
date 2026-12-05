@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { formatPrice } from '@/features/bsr/bsr-format';
 import { priceAxisGeometry } from './price-axis-geometry';
 import type { PriceStep } from './price-steps';
 
@@ -57,35 +56,5 @@ export const RankChartPriceLayer = ({
                 </text>
             ))}
         </g>
-    );
-};
-
-/** The tooltip's price line for one step: `$17.99 $19.99` with the set price struck on a sale. */
-export const PriceTip = ({
-    currencyCode,
-    step,
-}: {
-    currencyCode: string | null;
-    step: PriceStep | null;
-}) => {
-    if (step?.effective === null || step?.effective === undefined || step.set === null) {
-        return <span className="text-muted">No offer</span>;
-    }
-    const paid = formatPrice({ amountMinor: step.effective, currencyCode });
-    return (
-        <span className="font-mono">
-            {paid}
-            {step.set > step.effective ? (
-                <>
-                    {' '}
-                    <s className="text-muted">
-                        {formatPrice({ amountMinor: step.set, currencyCode })}
-                    </s>{' '}
-                    <span className="text-accent">
-                        −{Math.round((1 - step.effective / step.set) * 100)}%
-                    </span>
-                </>
-            ) : null}
-        </span>
     );
 };

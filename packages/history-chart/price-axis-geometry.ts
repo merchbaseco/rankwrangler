@@ -1,4 +1,4 @@
-import { formatPrice } from '@/features/bsr/bsr-format';
+import { formatPrice } from './bsr-format';
 import type { PriceStep } from './price-steps';
 
 export interface PriceAxisGeometry {

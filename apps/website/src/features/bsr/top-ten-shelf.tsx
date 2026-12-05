@@ -4,8 +4,8 @@ import { CursorTooltip } from '@/components/ui/cursor-tooltip';
 import { productHref } from '@/features/explore/product-links';
 import { usePrefetchProduct } from '@/features/product/use-prefetch-product';
 import { cn } from '@/lib/utils';
-import { formatBsr } from './bsr-format';
-import { bsrTierDefinitions, classifyBsr, tierClassName } from './bsr-tier';
+import { formatBsr } from '@rankwrangler/history-chart/bsr-format';
+import { bsrTierDefinitions, classifyBsr, tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 
 export const SHELF_SIZE = 10;
 

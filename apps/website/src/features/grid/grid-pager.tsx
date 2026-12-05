@@ -1,6 +1,6 @@
 import { Label, ListBox, Pagination, Select } from '@heroui/react';
 import type { ReactNode } from 'react';
-import { formatCount } from '@/features/bsr/bsr-format';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 
 /**
  * A grid's pager footer (Grid J/I): "1–50 of 84,310" leading, the previous

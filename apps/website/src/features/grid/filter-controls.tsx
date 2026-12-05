@@ -1,5 +1,5 @@
 import { Checkbox, CheckboxGroup, Label, ListBox, Radio, RadioGroup, Select } from '@heroui/react';
-import { formatCount } from '@/features/bsr/bsr-format';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { cn } from '@/lib/utils';
 
 /** One sidebar option: its value, label, optional dot scope and result count. */

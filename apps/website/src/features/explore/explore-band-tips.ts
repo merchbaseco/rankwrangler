@@ -1,5 +1,5 @@
-import { formatBsrCompact, formatCompact, formatCount, formatShortDate } from '@/features/bsr/bsr-format';
-import { type BsrTier, bsrTierDefinitions } from '@/features/bsr/bsr-tier';
+import { formatBsrCompact, formatCompact, formatCount, formatShortDate } from '@rankwrangler/history-chart/bsr-format';
+import { type BsrTier, bsrTierDefinitions } from '@rankwrangler/history-chart/bsr-tier';
 
 /**
  * What each Explore KPI band reads under the pointer: the bucket, day or bin

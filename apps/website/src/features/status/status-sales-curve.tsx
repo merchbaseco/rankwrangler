@@ -1,5 +1,5 @@
 import { KPIGroup } from '@heroui-pro/react';
-import { formatCount } from '@/features/bsr/bsr-format';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { curveMonthlySales } from '@/features/bsr/sales-estimate';
 import { GridKpi, KpiFigure } from '@/features/grid/grid-kpi';
 import { ProductSection } from '@/features/product/product-section';

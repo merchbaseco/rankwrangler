@@ -1,5 +1,5 @@
-import { formatCompact } from '@/features/bsr/bsr-format';
-import { type BsrTier, bsrTiers, tierRankRange } from '@/features/bsr/bsr-tier';
+import { formatCompact } from './bsr-format';
+import { type BsrTier, bsrTiers, tierRankRange } from './bsr-tier';
 
 /** The rank chart's windows, oldest bound in days (null is everything stored). */
 export const historyRanges = ['30d', '90d', '1y', 'all'] as const;
@@ -98,8 +98,10 @@ const tierAxis = (): RankAxis => ({
         );
         const lower = tierEdges[index - 1] ?? TIER_AXIS_FLOOR;
         const upper = tierEdges[index] ?? TIER_AXIS_CEILING;
-        return (index - 1 + Math.log(clamped / lower) / Math.log(upper / lower)) /
-            (tierEdges.length - 1);
+        return (
+            (index - 1 + Math.log(clamped / lower) / Math.log(upper / lower)) /
+            (tierEdges.length - 1)
+        );
     },
     ticks: tierEdges.slice(1).map(value => ({
         label: value === TIER_AXIS_CEILING ? `${formatRankTick(value)}+` : formatRankTick(value),
@@ -169,20 +171,22 @@ export const tierBands = ([low, high]: readonly [number, number]): TierBand[] =>
 export const MIN_BAND_LABEL_PX = 14;
 
 /**
- * X-axis ticks for a time span: weekly for a month or less, otherwise the
- * first of each month, thinned on the calendar (every 2, 3, 6 or 12 months
- * counted from January) so at most 13 labels fit and January always stays.
+ * X-axis ticks for a time span: weekly for a month or less (every other week
+ * or sparser when `maxTicks` is tight), otherwise the first of each month,
+ * thinned on the calendar (every 2, 3, 6 or 12 months counted from January)
+ * so at most `maxTicks` labels fit and January always stays.
  */
-export const timeTicks = (start: number, end: number): number[] => {
+export const timeTicks = (start: number, end: number, maxTicks = 13): number[] => {
     if (!(end > start)) {
         return [];
     }
     if (end - start <= 45 * DAY_MS) {
-        const ticks: number[] = [];
+        const weeks: number[] = [];
         for (let tick = start + 3 * DAY_MS; tick < end; tick += 7 * DAY_MS) {
-            ticks.push(tick);
+            weeks.push(tick);
         }
-        return ticks;
+        const every = Math.ceil(weeks.length / Math.max(1, maxTicks));
+        return weeks.filter((_, index) => index % every === 0);
     }
     const months: number[] = [];
     const cursor = new Date(start);
@@ -193,7 +197,7 @@ export const timeTicks = (start: number, end: number): number[] => {
         months.push(cursor.getTime());
         cursor.setUTCMonth(cursor.getUTCMonth() + 1);
     }
-    const needed = Math.ceil(months.length / 13);
+    const needed = Math.ceil(months.length / Math.max(1, maxTicks));
     const step = monthSteps.find(candidate => candidate >= needed) ?? 12 * Math.ceil(needed / 12);
     return months.filter(month => new Date(month).getUTCMonth() % step === 0);
 };

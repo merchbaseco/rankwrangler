@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import type { RankPoint } from '@/features/bsr/sparkline-geometry';
+import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 import { api } from '@/lib/trpc';
 import { historyPoints } from './history-points';
 import type { ProductIdentity } from './product-identity';
-import { type HistoryRange, historyRangeDays } from './rank-history-axis';
+import { type HistoryRange, historyRangeDays } from '@rankwrangler/history-chart/rank-history-axis';
 
 /**
  * Main-category BSR for the chart's window, read from stored history only

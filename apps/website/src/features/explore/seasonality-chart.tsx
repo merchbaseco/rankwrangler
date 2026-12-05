@@ -1,7 +1,7 @@
 import { type PointerEvent, useId, useMemo, useState } from 'react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatCompact } from '@/features/bsr/bsr-format';
-import { useElementWidth } from '@/hooks/use-element-width';
+import { formatCompact } from '@rankwrangler/history-chart/bsr-format';
+import { useElementWidth } from '@rankwrangler/history-chart/use-element-width';
 import {
     perDesign,
     type Season,

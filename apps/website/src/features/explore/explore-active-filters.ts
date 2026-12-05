@@ -1,4 +1,4 @@
-import { bsrTierDefinitions, bsrTiers } from '@/features/bsr/bsr-tier';
+import { bsrTierDefinitions, bsrTiers } from '@rankwrangler/history-chart/bsr-tier';
 import type { ActiveFilter } from '@/features/grid/active-filters';
 import { nicheValueLabel, parseNicheFacetKey } from '@/features/niche/niche-facet';
 import {

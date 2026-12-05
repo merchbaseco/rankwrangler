@@ -1,5 +1,5 @@
-import type { BsrTier } from '@/features/bsr/bsr-tier';
-import type { RankPoint } from '@/features/bsr/sparkline-geometry';
+import type { BsrTier } from './bsr-tier';
+import type { RankPoint } from './sparkline-geometry';
 import {
     formatTimeTick,
     MIN_BAND_LABEL_PX,
@@ -41,8 +41,15 @@ export interface RankChartGeometry {
     readonly span: { readonly start: number; readonly end: number };
 }
 
+export interface RankChartInset {
+    readonly bottom: number;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+}
+
 /** Room for the rank labels (left), the tier rail and names (right) and the dates (below). */
-export const RANK_CHART_INSET = { bottom: 26, left: 44, right: 68, top: 10 } as const;
+export const RANK_CHART_INSET: RankChartInset = { bottom: 26, left: 44, right: 68, top: 10 };
 
 const YEAR_SPAN_MS = 400 * 86_400_000;
 
@@ -56,11 +63,17 @@ export const rankChartGeometry = (
     series: readonly RankPoint[],
     {
         height,
+        inset = RANK_CHART_INSET,
+        maxTimeTicks,
         rightAxis = 0,
         scale,
         width,
     }: {
         height: number;
+        /** Room around the plot; a narrow chart that drops the tier names passes a tighter one. */
+        inset?: RankChartInset;
+        /** The most date labels the axis may carry; a narrow chart passes fewer. */
+        maxTimeTicks?: number;
         /** Room held right of the plot, before the tier rail, for a second y axis. */
         rightAxis?: number;
         scale: RankScale;
@@ -81,10 +94,10 @@ export const rankChartGeometry = (
         scale
     );
     const plot = {
-        bottom: height - RANK_CHART_INSET.bottom,
-        left: RANK_CHART_INSET.left,
-        right: width - RANK_CHART_INSET.right - rightAxis,
-        top: RANK_CHART_INSET.top,
+        bottom: height - inset.bottom,
+        left: inset.left,
+        right: width - inset.right - rightAxis,
+        top: inset.top,
     };
     const plotHeight = plot.bottom - plot.top;
     const y = (rank: number) => plot.bottom - axis.fraction(rank) * plotHeight;
@@ -123,7 +136,7 @@ export const rankChartGeometry = (
         plot,
         points: samples.length === 1 ? points.slice(1) : points,
         span: { end: last.time, start: first.time },
-        xTicks: timeTicks(first.time, last.time).map(tick => ({
+        xTicks: timeTicks(first.time, last.time, maxTimeTicks).map(tick => ({
             label: timeLabel(tick, span),
             x: x(tick),
         })),

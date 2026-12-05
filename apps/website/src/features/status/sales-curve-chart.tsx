@@ -1,9 +1,9 @@
 import { type PointerEvent, useId, useMemo, useState } from 'react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatBsrCompact, formatCount } from '@/features/bsr/bsr-format';
-import { bsrTierDefinitions, classifyBsr, tierClassName } from '@/features/bsr/bsr-tier';
+import { formatBsrCompact, formatCount } from '@rankwrangler/history-chart/bsr-format';
+import { bsrTierDefinitions, classifyBsr, tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { curveMonthlySales, formatSalesPace, type SalesCurve } from '@/features/bsr/sales-estimate';
-import { useElementWidth } from '@/hooks/use-element-width';
+import { useElementWidth } from '@rankwrangler/history-chart/use-element-width';
 import { cn } from '@/lib/utils';
 import { type CurveEvidence, salesCurveGeometry } from './sales-curve-geometry';
 

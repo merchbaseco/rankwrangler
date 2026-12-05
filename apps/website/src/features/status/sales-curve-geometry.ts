@@ -1,5 +1,5 @@
-import { formatBsrCompact, formatCompact } from '@/features/bsr/bsr-format';
-import { type BsrTier, bsrTiers, classifyBsr, tierRankRange } from '@/features/bsr/bsr-tier';
+import { formatBsrCompact, formatCompact } from '@rankwrangler/history-chart/bsr-format';
+import { type BsrTier, bsrTiers, classifyBsr, tierRankRange } from '@rankwrangler/history-chart/bsr-tier';
 import { curveMonthlySales, type SalesCurve } from '@/features/bsr/sales-estimate';
 
 /** The ranks the chart spans, on a log scale (best on the left). */

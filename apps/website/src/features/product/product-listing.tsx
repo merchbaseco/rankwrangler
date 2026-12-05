@@ -2,7 +2,7 @@ import { Button, Tooltip } from '@heroui/react';
 import { Copy01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { daysSince, formatPrice } from '@/features/bsr/bsr-format';
+import { daysSince, formatPrice } from '@rankwrangler/history-chart/bsr-format';
 import { KeyValue } from '@/features/shell/term-pane';
 import type { ProductPageDetail } from './use-product-detail';
 

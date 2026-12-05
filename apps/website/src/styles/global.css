@@ -9,6 +9,7 @@
 @import "./theme/grid-overrides.css";
 @import "./theme/product.css";
 @import "./theme/product-screen.css";
+@import "@rankwrangler/history-chart/rank-chart.css" layer(components);
 @import "./theme/art.css";
 @import "./theme/shell.css";
 @import "./theme/grid.css";

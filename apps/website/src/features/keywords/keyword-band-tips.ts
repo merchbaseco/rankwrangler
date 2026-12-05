@@ -1,5 +1,5 @@
-import { formatBsr, formatCount } from '@/features/bsr/bsr-format';
-import { bsrTierDefinitions, classifyBsr } from '@/features/bsr/bsr-tier';
+import { formatBsr, formatCount } from '@rankwrangler/history-chart/bsr-format';
+import { bsrTierDefinitions, classifyBsr } from '@rankwrangler/history-chart/bsr-tier';
 import { heatDisplay, isRatedHeat } from './keyword-model';
 
 /**

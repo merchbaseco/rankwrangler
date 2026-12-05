@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { api } from '@/lib/trpc';
 import { historyPoints } from './history-points';
 import type { ProductIdentity } from './product-identity';
-import { type PriceSample, priceSteps } from './price-steps';
+import { type PriceSample, priceSteps } from '@rankwrangler/history-chart/price-steps';
 
 /**
  * The listing's whole stored price history as steps: the new price a buyer

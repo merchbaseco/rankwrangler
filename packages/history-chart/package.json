@@ -1,20 +1,34 @@
 {
     "name": "@rankwrangler/history-chart",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
     "type": "module",
-    "sideEffects": false,
+    "sideEffects": [
+        "*.css"
+    ],
     "exports": {
-        "./history-area-chart": "./history-area-chart.tsx",
-        "./history-chart-axis": "./history-chart-axis.ts",
-        "./history-chart-range": "./history-chart-range.ts",
-        "./history-chart-types": "./history-chart-types.ts",
-        "./history-chart-utils": "./history-chart-utils.ts"
+        "./bsr-format": "./bsr-format.ts",
+        "./bsr-tier": "./bsr-tier.ts",
+        "./price-axis-geometry": "./price-axis-geometry.ts",
+        "./price-steps": "./price-steps.ts",
+        "./rank-chart-price": "./rank-chart-price.tsx",
+        "./rank-chart-tip": "./rank-chart-tip.tsx",
+        "./rank-chart.css": "./rank-chart.css",
+        "./rank-history-axis": "./rank-history-axis.ts",
+        "./rank-history-chart": "./rank-history-chart.tsx",
+        "./rank-history-geometry": "./rank-history-geometry.ts",
+        "./sparkline-geometry": "./sparkline-geometry.ts",
+        "./use-element-width": "./use-element-width.ts"
+    },
+    "scripts": {
+        "test": "bun test"
     },
     "peerDependencies": {
-        "react": ">=18",
-        "react-dom": ">=18",
-        "recharts": "3.7.0"
+        "react": ">=18"
+    },
+    "devDependencies": {
+        "@types/react": "19.2.14",
+        "react": "19.2.4"
     },
     "packageManager": "bun@1.1.27"
 }

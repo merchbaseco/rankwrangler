@@ -1,6 +1,6 @@
 import { Segment } from '@heroui-pro/react';
 import { useState } from 'react';
-import { formatCount } from '@/features/bsr/bsr-format';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { NicheNeighbours } from '@/features/explore/niche-neighbours';
 import { type NicheFacet, nicheValueLabel } from '@/features/niche/niche-facet';
 import type { ProductIdentity } from './product-identity';

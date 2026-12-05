@@ -1,4 +1,4 @@
-import { classifyBsr } from '@/features/bsr/bsr-tier';
+import { classifyBsr } from '@rankwrangler/history-chart/bsr-tier';
 import type { RouterInputs, RouterOutputs } from '@/lib/trpc';
 
 type Page = RouterOutputs['api']['app']['keywordDirectory'];

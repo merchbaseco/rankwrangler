@@ -1,4 +1,4 @@
-import type { RankPoint } from './sparkline-geometry';
+import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 
 export interface ScorePoint {
     /** ISO timestamp of the sample. */

@@ -1,7 +1,7 @@
 import { Button, Skeleton, Tooltip } from '@heroui/react';
 import { Cancel01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '@/components/ui/icon';
-import { formatCount } from '@/features/bsr/bsr-format';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { SeasonalityChart } from './seasonality-chart';
 import { type Season, seasonPeakWeek, seasonWeekLabel } from './seasonality-geometry';
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatBsr } from '@/features/bsr/bsr-format';
-import { classifyBsr, tierClassName } from '@/features/bsr/bsr-tier';
+import { formatBsr } from '@rankwrangler/history-chart/bsr-format';
+import { classifyBsr, tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { cn } from '@/lib/utils';
 import { artUrl } from './art-url';
 

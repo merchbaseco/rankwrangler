@@ -1,7 +1,7 @@
 import { KPIGroup } from '@heroui-pro/react';
 import { type ReactNode, useMemo } from 'react';
-import { formatCount } from '@/features/bsr/bsr-format';
-import { classifyBsr, rankStrength, tierClassName } from '@/features/bsr/bsr-tier';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
+import { classifyBsr, rankStrength, tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { DotMatrixBand } from '@/features/bsr/dot-matrix-band';
 import { bandLevels, bandMeter } from '@/features/bsr/dot-matrix-geometry';
 import { ActiveFiltersCell, MixSummary } from '@/features/grid/active-filters';

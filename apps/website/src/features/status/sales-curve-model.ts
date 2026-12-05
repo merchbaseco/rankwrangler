@@ -1,4 +1,4 @@
-import { formatCompact } from '@/features/bsr/bsr-format';
+import { formatCompact } from '@rankwrangler/history-chart/bsr-format';
 import type { SalesCurveReport } from './use-sales-curve-fit';
 
 /** How far a rank range's badge share may sit from the curve's before it reads as drift. */

@@ -4,7 +4,7 @@ import { Bookmark01Icon, LinkSquare02Icon } from '@hugeicons-pro/core-stroke-rou
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatCount } from '@/features/bsr/bsr-format';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { Icon } from '@/components/ui/icon';
 import { amazonUrl } from '@/features/explore/product-links';
 import { ProductThumb } from '@/features/explore/product-thumb';

@@ -1,19 +1,23 @@
 import { Chip, Skeleton, Spinner, Tooltip } from '@heroui/react';
 import { EmptyState, Segment } from '@heroui-pro/react';
 import { ChartLineData01Icon } from '@hugeicons-pro/core-stroke-rounded';
-import { Icon } from '@/components/ui/icon';
-import type { RankPoint } from '@/features/bsr/sparkline-geometry';
-import { RankChartOptionsMenu } from './rank-chart-options';
-import type { RankChartPrice } from './rank-chart-price';
+import type { RankChartPrice } from '@rankwrangler/history-chart/rank-chart-price';
 import {
     type HistoryRange,
     historyRangeLabels,
     historyRanges,
     isHistoryRange,
-} from './rank-history-axis';
-import { RankHistoryChart } from './rank-history-chart';
-import type { RankChartOptions } from './use-rank-chart-options';
+} from '@rankwrangler/history-chart/rank-history-axis';
+import {
+    type RankChartTooltip,
+    RankHistoryChart,
+} from '@rankwrangler/history-chart/rank-history-chart';
+import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
+import { CursorTooltip } from '@/components/ui/cursor-tooltip';
+import { Icon } from '@/components/ui/icon';
 import { ProductSection } from './product-section';
+import { RankChartOptionsMenu } from './rank-chart-options';
+import type { RankChartOptions } from './use-rank-chart-options';
 
 /**
  * The rank history section of the Product page: a section bar with the
@@ -111,6 +115,7 @@ const ChartBody = ({
                 price={options.price ? price : null}
                 scale={options.scale}
                 series={series}
+                tooltip={cursorTooltip}
             />
         );
     }
@@ -132,6 +137,13 @@ const ChartBody = ({
         </EmptyState>
     );
 };
+
+/** The pointer reads the nearest sample in a tooltip that follows the cursor. */
+const cursorTooltip: RankChartTooltip = ({ children, content }) => (
+    <CursorTooltip content={content} triggerClassName="block">
+        {children}
+    </CursorTooltip>
+);
 
 /** The chart's drawing height in px: `--rank-chart-height`, which the frame holds in every state. */
 const CHART_HEIGHT = 320;

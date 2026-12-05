@@ -1,4 +1,4 @@
-import type { RankPoint } from '@/features/bsr/sparkline-geometry';
+import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 
 const DAY_MS = 86_400_000;
 

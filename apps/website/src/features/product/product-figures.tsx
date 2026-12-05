@@ -1,10 +1,10 @@
 import { KPIGroup } from '@heroui-pro/react';
 import { KPI } from '@heroui-pro/react/kpi';
 import { useMemo, useState } from 'react';
-import { formatCount, formatShortDate } from '@/features/bsr/bsr-format';
-import { bsrTierDefinitions, classifyBsr, tierClassName } from '@/features/bsr/bsr-tier';
+import { formatCount, formatShortDate } from '@rankwrangler/history-chart/bsr-format';
+import { bsrTierDefinitions, classifyBsr, tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { estimateMonthlySales } from '@/features/bsr/sales-estimate';
-import type { RankPoint } from '@/features/bsr/sparkline-geometry';
+import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 import { trendOf } from '@/features/bsr/trend';
 import { useSalesCurve } from '@/features/bsr/use-sales-curve';
 import { GridKpi, KpiFigure } from '@/features/grid/grid-kpi';

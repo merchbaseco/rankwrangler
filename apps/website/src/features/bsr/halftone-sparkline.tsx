@@ -1,9 +1,9 @@
 import { type PointerEvent, type ReactNode, useId, useMemo, useState } from 'react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatBsr, formatShortDate } from './bsr-format';
-import { type BsrTier, tierClassName } from './bsr-tier';
+import { formatBsr, formatShortDate } from '@rankwrangler/history-chart/bsr-format';
+import { type BsrTier, tierClassName } from '@rankwrangler/history-chart/bsr-tier';
 import { type HalftoneGeometry, halftoneGeometry } from './halftone-geometry';
-import { nearestSampleIndex, type RankPoint } from './sparkline-geometry';
+import { nearestSampleIndex, type RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 
 /**
  * A row's 30-day rank as a halftone area (OptsL option 4): the exact 1.5px

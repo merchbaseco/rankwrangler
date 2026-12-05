@@ -1,6 +1,6 @@
 import { type PointerEvent, useMemo, useState } from 'react';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
-import { formatShortDate } from './bsr-format';
+import { formatShortDate } from '@rankwrangler/history-chart/bsr-format';
 import { bandValueIndex, dotMatrixGeometry, seriesLevels } from './dot-matrix-geometry';
 import type { ScorePoint } from './halftone-geometry';
 

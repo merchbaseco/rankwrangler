@@ -1,7 +1,7 @@
 import { Chip, useMediaQuery } from '@heroui/react';
 import { DataGrid, type DataGridColumn } from '@heroui-pro/react';
 import { useMemo } from 'react';
-import { formatCount } from '@/features/bsr/bsr-format';
+import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import {
     type AccuracyRow,
     type AccuracyStatus,
