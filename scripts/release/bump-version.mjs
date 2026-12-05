@@ -17,10 +17,7 @@ const versionedPackagePaths = [
 ];
 
 const changelogPath = 'CHANGELOG.md';
-const httpClientDependencyConsumers = [
-    'packages/cli/package.json',
-    'apps/extension/package.json',
-];
+const httpClientDependencyConsumers = ['packages/cli/package.json'];
 
 const releaseType = process.argv[2];
 

@@ -23,10 +23,9 @@ const main = async () => {
         readJson(versionedPackages.server),
         readJson(versionedPackages.httpClient),
         readJson(versionedPackages.cli),
-        readJson('apps/extension/package.json'),
     ]);
 
-    const [serverPackage, httpClientPackage, cliPackage, extensionPackage] = packages;
+    const [serverPackage, httpClientPackage, cliPackage] = packages;
     const versions = {
         server: serverPackage.version,
         httpClient: httpClientPackage.version,
@@ -36,15 +35,10 @@ const main = async () => {
     const releaseVersion = assertSynchronizedVersions(versions);
 
     const cliHttpClientVersion = cliPackage.dependencies?.['@rankwrangler/http-client'];
-    const extensionHttpClientVersion = extensionPackage.dependencies?.['@rankwrangler/http-client'];
 
     assert(
         cliHttpClientVersion === `^${releaseVersion}`,
         `packages/cli @rankwrangler/http-client dependency must be ^${releaseVersion}`,
-    );
-    assert(
-        extensionHttpClientVersion === `^${releaseVersion}`,
-        `apps/extension @rankwrangler/http-client dependency must be ^${releaseVersion}`,
     );
 
     const changelog = await readText(changelogPath);

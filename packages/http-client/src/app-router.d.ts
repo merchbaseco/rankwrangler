@@ -267,13 +267,6 @@ export interface BasicProduct {
 	/** Amazon's main product image; null when none is known. */
 	imageUrl: string | null;
 	amazonListingStatus: AmazonListingStatus;
-	firstAvailableAt: string | null;
-	category: {
-		id: number;
-		name: string | null;
-	} | null;
-	/** Last-known root-category sales rank; reading it never waits on a history refresh. */
-	salesRank: number | null;
 }
 export interface ProductHistorySummary {
 	first: number | null;
