@@ -93,6 +93,35 @@ describe('RankWrangler hosted MCP HTTP routes', () => {
         }
     });
 
+    it('accepts browser-extension origins and rejects plain-http web origins', async () => {
+        const app = await createApp({
+            authorize: async () => ({
+                merchbaseUserId: 'mbu_test',
+                principal: { id: 'principal_test' },
+            }),
+        });
+        const post = (origin: string) =>
+            app.inject({
+                headers: {
+                    accept: 'application/json, text/event-stream',
+                    'cf-access-jwt-assertion': 'origin-assertion',
+                    host: 'rankwrangler-api.merchbase.co',
+                    origin,
+                },
+                method: 'POST',
+                payload: initializePayload(),
+                url: '/mcp',
+            });
+
+        for (const origin of [
+            'chrome-extension://hfoliiddbbblflnaakfggibiiphalbnc',
+            'safari-web-extension://0F0B9A0E-1D4C-4E58-9C2D-2B1E5E0A7C11',
+        ]) {
+            expect((await post(origin)).statusCode).toBe(200);
+        }
+        expect((await post('http://attacker.example')).statusCode).toBe(403);
+    });
+
     it('serves a real sessionless MCP client through initialize, tools/list, and close', async () => {
         const app = await createApp({
             authorize: async () => ({

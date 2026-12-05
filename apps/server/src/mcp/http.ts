@@ -192,6 +192,7 @@ const isAllowedMcpOrigin = (origin: string | undefined) => {
         const url = new URL(origin);
         return (
             url.protocol === 'https:' ||
+            EXTENSION_ORIGIN_PROTOCOLS.has(url.protocol) ||
             (url.protocol === 'http:' &&
                 (url.hostname === 'localhost' || url.hostname === '127.0.0.1'))
         );
@@ -199,3 +200,10 @@ const isAllowedMcpOrigin = (origin: string | undefined) => {
         return false;
     }
 };
+
+/** The RankWrangler browser extension calls MCP from its service worker; no web page has these. */
+const EXTENSION_ORIGIN_PROTOCOLS = new Set([
+    'chrome-extension:',
+    'safari-web-extension:',
+    'moz-extension:',
+]);
