@@ -22,7 +22,7 @@ const COMPACT_CHART_HEIGHT = 168;
  * the latest rank in its tier and the category, the 30d/90d/1y/All range and
  * the chart options, over the gray-wash chart. `compact` is the detail-page
  * badge's version: one row in the badge's own type over a smaller chart
- * without tier names or price.
+ * without tier names; price follows the same chart option as the popover.
  */
 export const ProductHistorySection = ({
 	compact = false,
@@ -44,7 +44,7 @@ export const ProductHistorySection = ({
 			height={height}
 			isLoading={history.isLoading}
 			onRetry={() => history.refetch()}
-			price={chart.options.price && !compact ? history.price : null}
+			price={chart.options.price ? history.price : null}
 			scale={chart.options.scale}
 			series={history.series}
 		/>
