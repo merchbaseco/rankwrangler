@@ -1,7 +1,9 @@
 import type { ProductIdentity } from '@/db/product/get-products';
 import type { AmazonListingStatus } from '@/types';
 import { getProducts, type ProductRetrieval } from './product-retrieval';
-import { RetrievalRetryableError } from './retrieval-coordinator';
+
+/** How long one read waits on Products RankWrangler has never resolved before answering pending. */
+const UNKNOWN_PRODUCT_WAIT_MS = 5000;
 
 export interface BasicProduct {
     marketplaceId: string;
@@ -9,7 +11,11 @@ export interface BasicProduct {
     title: string | null;
     /** Amazon's main product image; null when none is known. */
     imageUrl: string | null;
-    amazonListingStatus: AmazonListingStatus;
+    /**
+     * `pending`: RankWrangler had never resolved this Product and is resolving it now; every
+     * other field is null until a later read.
+     */
+    amazonListingStatus: AmazonListingStatus | 'pending';
     firstAvailableAt: string | null;
     category: { id: number; name: string | null } | null;
     /** Last-known root-category sales rank; reading it never waits on a history refresh. */
@@ -36,6 +42,7 @@ export const getBasicProductReadModels = async (
     const products = await deps.getProducts({
         products: input.products,
         fetchPolicy: 'last-known',
+        pendingAfterMs: UNKNOWN_PRODUCT_WAIT_MS,
         signal: input.signal,
     });
 
@@ -44,9 +51,15 @@ export const getBasicProductReadModels = async (
 
 const mapBasicProduct = (retrieval: ProductRetrieval): BasicProduct => {
     if (retrieval.amazonListingStatus === 'pending') {
-        throw new RetrievalRetryableError(
-            'Product details are temporarily unavailable. Retry shortly.'
-        );
+        return {
+            ...retrieval.identity,
+            title: null,
+            imageUrl: null,
+            amazonListingStatus: 'pending',
+            firstAvailableAt: null,
+            category: null,
+            salesRank: null,
+        };
     }
 
     return {

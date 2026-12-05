@@ -78,6 +78,7 @@ describe('basic Product read model', () => {
         expect(getProducts).toHaveBeenCalledWith({
             products: [availableIdentity, unavailableIdentity],
             fetchPolicy: 'last-known',
+            pendingAfterMs: 5000,
             signal: undefined,
         });
     });
@@ -112,6 +113,32 @@ describe('basic Product read model', () => {
                 salesRank: null,
             },
         ]);
+    });
+
+    it('answers a Product still resolving as pending with no fields', async () => {
+        const identity = { marketplaceId: 'ATVPDKIKX0DER', asin: 'B000000004' };
+        const getProducts = mock(() =>
+            Promise.resolve([{ identity, amazonListingStatus: 'pending' as const, product: null }])
+        );
+
+        const result = await getBasicProductReadModels({ products: [identity] }, {
+            getProducts,
+        } as never);
+
+        expect(result).toEqual([
+            {
+                ...identity,
+                title: null,
+                imageUrl: null,
+                amazonListingStatus: 'pending',
+                firstAvailableAt: null,
+                category: null,
+                salesRank: null,
+            },
+        ]);
+        expect(getProducts).toHaveBeenCalledWith(
+            expect.objectContaining({ fetchPolicy: 'last-known', pendingAfterMs: 5000 })
+        );
     });
 
     it('serializes exactly the basic fields in a fixed order', async () => {

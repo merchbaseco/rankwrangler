@@ -24,13 +24,15 @@ import {
     resolveProduct,
     resolveProducts,
 } from './product-retrieval-work';
+import { RetrievalRetryableError } from './retrieval-coordinator';
 import { enqueueSpApiSyncQueueItems } from './spapi-sync-queue';
 
 /**
  * blocking: wait for every stale or unknown Product.
  * background: never wait; queue refreshes.
  * last-known: serve any Product with a known listing at once and refresh it in the background;
- * wait only for Products with no known listing.
+ * wait only for Products with no known listing. With `pendingAfterMs`, that wait is capped and
+ * a Product still resolving answers `pending` while its resolution carries on.
  */
 export type ProductFetchPolicy = 'blocking' | 'background' | 'last-known';
 export type AmazonListingResolutionStatus = 'pending' | 'active' | 'deleted';
@@ -100,6 +102,7 @@ export const getProducts = async (
         products: requestedProducts,
         fetchPolicy,
         maxAgeMs = PRODUCT_DEFAULT_MAX_AGE_MS,
+        pendingAfterMs,
         rediscoveredAt,
         signal,
         timeoutMs,
@@ -107,6 +110,7 @@ export const getProducts = async (
         products: ProductIdentity[];
         fetchPolicy: ProductFetchPolicy;
         maxAgeMs?: number;
+        pendingAfterMs?: number;
         rediscoveredAt?: Date;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -146,7 +150,7 @@ export const getProducts = async (
                 console.error('[Product Retrieval] Background refresh enqueue failed:', error);
             });
         }
-        await resolveProducts(unknown, deps, signal, timeoutMs);
+        await resolveUnknownProducts(unknown, deps, signal, timeoutMs, pendingAfterMs);
         if (unknown.length > 0) {
             families = await resolveFamilies(deps, requested);
             stored = await deps.getStoredProducts(familiesOf(requested, families));
@@ -267,3 +271,19 @@ const familyOf = (identity: ProductIdentity, families: Map<string, ProductIdenti
 
 const familiesOf = (identities: ProductIdentity[], families: Map<string, ProductIdentity>) =>
     normalizeIdentities(identities.map(identity => familyOf(identity, families)));
+
+const resolveUnknownProducts = async (
+    unknown: ProductIdentity[],
+    deps: ProductRetrievalDeps,
+    signal: AbortSignal | undefined,
+    timeoutMs: number | undefined,
+    pendingAfterMs: number | undefined
+) => {
+    try {
+        await resolveProducts(unknown, deps, signal, pendingAfterMs ?? timeoutMs);
+    } catch (error) {
+        if (pendingAfterMs === undefined || !(error instanceof RetrievalRetryableError)) {
+            throw error;
+        }
+    }
+};

@@ -164,7 +164,7 @@ type BasicProduct = {
     asin: string;
     title: string | null;
     imageUrl: string | null;
-    amazonListingStatus: 'active' | 'deleted';
+    amazonListingStatus: 'active' | 'deleted' | 'pending';
     firstAvailableAt: string | null;
     category: { id: number; name: string | null } | null;
     salesRank: number | null;
@@ -181,7 +181,9 @@ effectively removed the listing and customers can no longer reach a purchasable 
 RankWrangler confirms deletion when a successful Amazon Catalog lookup does not return the ASIN;
 pending work and provider failures do not produce it. RankWrangler preserves last-known title and
 image data and returns it immediately while a background refresh runs; `getMany` waits only for
-Products with no resolved listing. A Product never returned by Amazon has `title: null` and
+Products with no resolved listing, and at most five seconds. A Product still resolving after that
+answers `amazonListingStatus: 'pending'` with every other field null while its lookup carries on;
+ask for it again shortly. One slow Product never fails the rest of the batch. A Product never returned by Amazon has `title: null` and
 `imageUrl: null`. A null `imageUrl` only means there is no usable image and does not make the
 Amazon listing deleted.
 

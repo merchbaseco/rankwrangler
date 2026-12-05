@@ -113,6 +113,32 @@ describe('Product retrieval with last-known policy', () => {
         await expect(read).rejects.toBeInstanceOf(RetrievalRetryableError);
         expect(searchCatalogItemsByAsins).toHaveBeenCalledWith('ATVPDKIKX0DER', [identity.asin]);
     });
+
+    it('answers a still-resolving unknown Product as pending beside a known one', async () => {
+        const known = { marketplaceId: 'ATVPDKIKX0DER', asin: 'B0LASTKN05' };
+        const unknown = { marketplaceId: 'ATVPDKIKX0DER', asin: 'B0LASTKN06' };
+        const searchCatalogItemsByAsins = mock(() => new Promise<never>(() => undefined));
+        const deps = createDeps({
+            stored: [
+                {
+                    product: createStoredProduct(known, {
+                        title: 'Known title',
+                        spApiFetchedAt: new Date(),
+                    }),
+                    queuePending: false,
+                },
+            ],
+            searchCatalogItemsByAsins,
+        });
+
+        const results = await getProducts(
+            { products: [known, unknown], fetchPolicy: 'last-known', pendingAfterMs: 20 },
+            deps
+        );
+
+        expect(results.map(result => result.amazonListingStatus)).toEqual(['active', 'pending']);
+        expect(searchCatalogItemsByAsins).toHaveBeenCalledWith('ATVPDKIKX0DER', [unknown.asin]);
+    });
 });
 
 const createDeps = ({
