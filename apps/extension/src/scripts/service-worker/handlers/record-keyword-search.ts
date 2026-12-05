@@ -1,8 +1,5 @@
-import {
-	createRankWranglerClient,
-	DEFAULT_API_BASE_URL,
-} from "@rankwrangler/http-client";
-import { getExtensionToken } from "../extension-auth";
+import { McpToolError } from "../mcp-client";
+import { rankWranglerMcp } from "../rankwrangler-mcp";
 
 const RECORDED_KEY = "recordedKeywordSearches";
 /** Each term is reported once per browser session; result pages 2, 3… repeat the same term. */
@@ -13,15 +10,18 @@ export const handleRecordKeywordSearch = async (term: string) => {
 	if (await wasRecorded(key)) {
 		return { success: true, skipped: true };
 	}
-	const token = await getExtensionToken();
-	if (!token) {
-		return { success: false };
+	try {
+		await rankWranglerMcp.callTool("rankwrangler_product", {
+			operation: "search",
+			term,
+			limit: 1,
+		});
+	} catch (error) {
+		if (error instanceof McpToolError && error.code === "SIGNED_OUT") {
+			return { success: false };
+		}
+		throw error;
 	}
-	const client = createRankWranglerClient({
-		baseUrl: DEFAULT_API_BASE_URL,
-		apiKey: token,
-	});
-	await client.product.search.query({ term, limit: 1 });
 	await markRecorded(key);
 	return { success: true };
 };

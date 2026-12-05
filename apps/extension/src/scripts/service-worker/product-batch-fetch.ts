@@ -1,7 +1,4 @@
-import {
-	createRankWranglerClient,
-	DEFAULT_API_BASE_URL,
-} from "@rankwrangler/http-client";
+import { z } from "zod";
 import { log } from "../../utils/logger";
 import type { Product, ProductIdentifier } from "../types/product";
 import {
@@ -9,16 +6,17 @@ import {
 	type ProductResult,
 	productKey,
 } from "../types/product-messages";
-import { getExtensionToken } from "./extension-auth";
+import { McpToolError } from "./mcp-client";
 import { writeStoredProducts } from "./product-store";
+import { rankWranglerMcp } from "./rankwrangler-mcp";
 
 const GET_MANY_LIMIT = 200;
 const QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
 let quotaBlockedUntil = 0;
 
 /**
- * One `product.getMany` per 200 Products. getMany serves stored listing data and the last-known
- * rank without waiting on a Keepa history refresh, which is all a rank badge shows.
+ * One MCP `getMany` per marketplace and 200 Products. getMany serves stored listing data and the
+ * last-known rank without waiting on a Keepa history refresh, which is all a rank badge shows.
  */
 export const fetchProductBatch = async (
 	identities: readonly ProductIdentifier[]
@@ -26,25 +24,16 @@ export const fetchProductBatch = async (
 	if (Date.now() < quotaBlockedUntil) {
 		return failAll(identities, "quota");
 	}
-	const token = await getExtensionToken().catch(() => null);
-	if (!token) {
-		return failAll(identities, "signed-out");
-	}
-	const client = createRankWranglerClient({
-		baseUrl: DEFAULT_API_BASE_URL,
-		headers: { Authorization: `Bearer ${token}` },
-	});
-
 	const results: Record<string, ProductResult> = {};
-	for (let start = 0; start < identities.length; start += GET_MANY_LIMIT) {
-		const chunk = identities.slice(start, start + GET_MANY_LIMIT);
+	for (const chunk of chunksByMarketplace(identities)) {
 		try {
-			const response = await client.product.getMany.mutate({
-				products: chunk.map(({ asin, marketplaceId }) => ({
-					asin,
-					marketplaceId,
-				})),
-			});
+			const response = basicProductsSchema.parse(
+				await rankWranglerMcp.callTool("rankwrangler_product", {
+					operation: "getMany",
+					marketplaceId: chunk[0]?.marketplaceId,
+					asins: chunk.map(({ asin }) => asin),
+				})
+			);
 			const fetchedAt = Date.now();
 			const products = response.map((item) => toProduct(item, fetchedAt));
 			await writeStoredProducts(products, fetchedAt).catch((error: unknown) =>
@@ -54,10 +43,10 @@ export const fetchProductBatch = async (
 				results[productKey(product)] = { ok: true, product };
 			}
 		} catch (error) {
-			const reason = failureReason(resolveTrpcErrorCode(error));
+			const reason = failureReason(error);
 			log.error("Product batch fetch failed", { size: chunk.length, reason });
 			if (reason === "quota") {
-				quotaBlockedUntil = Date.now() + QUOTA_COOLDOWN_MS;
+				quotaBlockedUntil = Date.now() + quotaCooldownMs(error);
 			}
 			Object.assign(results, failAll(chunk, reason));
 		}
@@ -65,11 +54,19 @@ export const fetchProductBatch = async (
 	return results;
 };
 
-type BasicProduct = Awaited<
-	ReturnType<
-		ReturnType<typeof createRankWranglerClient>["product"]["getMany"]["mutate"]
-	>
->[number];
+const basicProductsSchema = z.array(
+	z.object({
+		asin: z.string(),
+		marketplaceId: z.string(),
+		amazonListingStatus: z.enum(["active", "deleted"]),
+		imageUrl: z.string().nullable(),
+		firstAvailableAt: z.string().nullable(),
+		category: z.object({ name: z.string().nullable() }).nullable(),
+		salesRank: z.number().nullable(),
+	})
+);
+
+type BasicProduct = z.infer<typeof basicProductsSchema>[number];
 
 const toProduct = (item: BasicProduct, fetchedAt: number): Product => ({
 	asin: item.asin,
@@ -85,19 +82,45 @@ const toProduct = (item: BasicProduct, fetchedAt: number): Product => ({
 	freshness: { stale: false, updatedAt: new Date(fetchedAt).toISOString() },
 });
 
-const failureReason = (code: string | null): ProductFailureReason => {
-	switch (code) {
+const chunksByMarketplace = (identities: readonly ProductIdentifier[]) => {
+	const byMarketplace = new Map<string, ProductIdentifier[]>();
+	for (const identity of identities) {
+		const group = byMarketplace.get(identity.marketplaceId) ?? [];
+		group.push(identity);
+		byMarketplace.set(identity.marketplaceId, group);
+	}
+	return [...byMarketplace.values()].flatMap((group) =>
+		Array.from({ length: Math.ceil(group.length / GET_MANY_LIMIT) }, (_, i) =>
+			group.slice(i * GET_MANY_LIMIT, (i + 1) * GET_MANY_LIMIT)
+		)
+	);
+};
+
+const failureReason = (error: unknown): ProductFailureReason => {
+	if (!(error instanceof McpToolError)) {
+		return "unavailable";
+	}
+	switch (error.code) {
+		case "SIGNED_OUT":
+			return "signed-out";
 		case "UNAUTHORIZED":
 		case "FORBIDDEN":
 			return "unauthorized";
-		case "TOO_MANY_REQUESTS":
+		case "RATE_LIMITED":
 			return "quota";
-		case null:
+		case "OFFLINE":
 			return "offline";
 		default:
 			return "unavailable";
 	}
 };
+
+/** At least ten minutes, longer when the server says when the allowance resets. */
+const quotaCooldownMs = (error: unknown) =>
+	Math.max(
+		QUOTA_COOLDOWN_MS,
+		error instanceof McpToolError ? (error.retryAfterSeconds ?? 0) * 1000 : 0
+	);
 
 const failureMessages: Record<ProductFailureReason, string> = {
 	"signed-out": "Sign in from the RankWrangler popup.",
@@ -122,11 +145,3 @@ const failAll = (
 			} satisfies ProductResult,
 		])
 	);
-
-const resolveTrpcErrorCode = (error: unknown): string | null => {
-	if (error && typeof error === "object" && "data" in error) {
-		const code = (error as { data?: { code?: unknown } }).data?.code;
-		return typeof code === "string" ? code : null;
-	}
-	return null;
-};

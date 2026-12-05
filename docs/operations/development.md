@@ -251,6 +251,3 @@ SHA.
 - Extension changes: build the extension; use [Extension preview](extension-preview.md) for UI.
 - Public API or CLI changes: rebuild generated client types before CLI verification.
 - Documentation changes: run `bun run docs:list` and validate local links.
-
-If a fresh extension build cannot resolve `@rankwrangler/http-client`, run the root install and
-then `bun run extension:build`; the extension build prepares its workspace dependency.

@@ -1,15 +1,13 @@
-import {
-	createRankWranglerClient,
-	DEFAULT_API_BASE_URL,
-} from "@rankwrangler/http-client";
+import { z } from "zod";
 import type { FetchProductHistoryMessage } from "@/scripts/content/types";
 import type {
 	ProductHistoryDay,
 	ProductHistoryResponse,
 } from "@/scripts/types/product-history";
 import { log } from "../../../utils/logger";
-import { getExtensionToken } from "../extension-auth";
 import { readHistoryCached } from "../history-cache";
+import { McpToolError } from "../mcp-client";
+import { rankWranglerMcp } from "../rankwrangler-mcp";
 
 /**
  * Everything stored, as far back as the public history reaches (its `days`
@@ -26,39 +24,21 @@ export const handleFetchProductHistory = (
 		() => fetchProductHistory(message)
 	);
 
-async function fetchProductHistory(
+const fetchProductHistory = async (
 	message: FetchProductHistoryMessage
-): Promise<ProductHistoryResponse> {
+): Promise<ProductHistoryResponse> => {
 	try {
-		const sessionToken = await getExtensionToken();
-
-		if (!sessionToken) {
-			log.warn(
-				"Attempting to fetch product history without an active Merchbase sign-in",
-				{
-					asin: message.asin,
-				}
-			);
-			return {
-				success: false,
-				error: "Sign in to your Merchbase account to use RankWrangler.",
-			};
-		}
-
-		const apiClient = createRankWranglerClient({
-			baseUrl: DEFAULT_API_BASE_URL,
-			headers: { Authorization: `Bearer ${sessionToken}` },
-		});
-
-		const response = (await apiClient.product.history.mutate({
-			asin: message.asin,
-			marketplaceId: message.marketplaceId,
-			bucket: "day",
-			days: HISTORY_DAYS,
-			metrics: ["salesRank", "price"],
-		})) as PublicProductHistoryResponse;
+		const response = historySchema.parse(
+			await rankWranglerMcp.callTool("rankwrangler_product", {
+				operation: "history",
+				asin: message.asin,
+				marketplaceId: message.marketplaceId,
+				bucket: "day",
+				days: HISTORY_DAYS,
+				metrics: ["salesRank", "price"],
+			})
+		);
 		const { price, salesRank } = response.series;
-
 		return {
 			success: true,
 			data: {
@@ -73,60 +53,45 @@ async function fetchProductHistory(
 			},
 		};
 	} catch (error) {
-		const errorCode = resolveTrpcErrorCode(error);
-		log.error("ProductHistory fetch failed", {
-			asin: message.asin,
-			errorCode: errorCode ?? "UNKNOWN",
-		});
-		if (errorCode === "UNAUTHORIZED") {
-			return {
-				success: false,
-				error: "Your Merchbase session is not authorized for RankWrangler.",
-			};
-		}
-
-		if (errorCode === "TOO_MANY_REQUESTS") {
-			return {
-				success: false,
-				error:
-					"Daily RankWrangler usage limit exceeded. Try again after reset.",
-			};
-		}
-
-		return {
-			success: false,
-			error:
-				"Unable to reach RankWrangler. Check your connection and try again.",
-		};
+		const code =
+			error instanceof McpToolError ? error.code : "INVALID_RESPONSE";
+		log.error("ProductHistory fetch failed", { asin: message.asin, code });
+		return { success: false, error: errorMessage(code) };
 	}
-}
+};
 
-interface PublicProductHistoryResponse {
-	marketplaceId: string;
-	asin: string;
-	series: {
-		salesRank?: {
-			category: { id: number; name: string | null } | null;
-			points: ProductHistoryDay[];
-		};
-		price?: {
-			currencyCode: string;
-			points: ProductHistoryDay[];
-		};
-	};
-}
+const historyPoints = z.array(
+	z
+		.tuple([z.string(), z.number().nullable()])
+		.transform(([day, value]): ProductHistoryDay => [day, value])
+);
 
-const resolveTrpcErrorCode = (error: unknown): string | null => {
-	if (!error || typeof error !== "object") {
-		return null;
+const historySchema = z.object({
+	marketplaceId: z.string(),
+	asin: z.string(),
+	series: z.object({
+		salesRank: z
+			.object({
+				category: z.object({ name: z.string().nullable() }).nullable(),
+				points: historyPoints,
+			})
+			.optional(),
+		price: z
+			.object({ currencyCode: z.string(), points: historyPoints })
+			.optional(),
+	}),
+});
+
+const errorMessage = (code: string) => {
+	switch (code) {
+		case "SIGNED_OUT":
+			return "Sign in to your Merchbase account to use RankWrangler.";
+		case "UNAUTHORIZED":
+		case "FORBIDDEN":
+			return "Your Merchbase session is not authorized for RankWrangler.";
+		case "RATE_LIMITED":
+			return "Daily RankWrangler usage limit exceeded. Try again after reset.";
+		default:
+			return "Unable to reach RankWrangler. Check your connection and try again.";
 	}
-
-	if ("data" in error) {
-		const data = (error as { data?: { code?: string } }).data;
-		if (data?.code) {
-			return data.code;
-		}
-	}
-
-	return null;
 };

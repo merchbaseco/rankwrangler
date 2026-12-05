@@ -29,18 +29,6 @@ Use this document when assisting with the browser extension + Safari wrapper rep
 
 > Run commands from `apps/extension`, or from the repo root using `bun --filter rankwrangler-extension`.
 
-## Build Prerequisites (NPM Dependency)
-
-- `rankwrangler-extension` installs `@rankwrangler/http-client` from npm.
-- In fresh clones/workspaces, install dependencies before extension type-check/build:
-
-```bash
-bun install
-bun run --filter rankwrangler-extension build
-```
-
-- If you see `TS2307: Cannot find module '@rankwrangler/http-client'` during extension `tsc`, run `bun install` and retry.
-
 ## UI Preview Maintenance
 
 - Canonical workflow doc: `../../docs/operations/extension-preview.md`
@@ -69,8 +57,11 @@ bun run --filter rankwrangler-extension build
   under 6 hours old are served without a request; up to 48 hours they are served at once while
   one background request refreshes them; older or missing Products are fetched. A failed fetch
   falls back to an expired entry.
-- Fetches go through `product.getMany` (up to 200 per call), which returns stored listing data
-  and the last-known rank without waiting on a Keepa refresh. Each Product in flight is requested
+- The service worker talks to RankWrangler only through hosted MCP
+  (`https://rankwrangler-api.merchbase.co/mcp`, `service-worker/mcp-client.ts`): one sessionless
+  `tools/call` POST per read with the signed-in OAuth token, no typed HTTP client.
+- Badge data comes from `rankwrangler_product` `getMany` (up to 200 per call), which returns
+  stored listing data and the last-known rank without waiting on a Keepa refresh. Each Product in flight is requested
   once, however many badges or tabs ask for it.
 - Search badges ask for their Product about a screen before scrolling into view
   (`content/hooks/use-badge-product.ts`); badges that appear together share one message
