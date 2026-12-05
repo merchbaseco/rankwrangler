@@ -165,8 +165,15 @@ type BasicProduct = {
     title: string | null;
     imageUrl: string | null;
     amazonListingStatus: 'active' | 'deleted';
+    firstAvailableAt: string | null;
+    category: { id: number; name: string | null } | null;
+    salesRank: number | null;
 };
 ```
+
+`salesRank` is the last-known root-category rank already stored for the Product. Reading it never
+waits on a history refresh, so `getMany` suits rank badges over many listings; use `get` with
+`marketData` when the caller needs a rank refreshed within the market-data policy.
 
 `amazonListingStatus: 'active'` means the Amazon detail-page listing exists for that
 marketplace/ASIN. It does not promise an in-stock or buyable offer. `deleted` means Amazon has

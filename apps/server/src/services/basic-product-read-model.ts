@@ -10,6 +10,10 @@ export interface BasicProduct {
     /** Amazon's main product image; null when none is known. */
     imageUrl: string | null;
     amazonListingStatus: AmazonListingStatus;
+    firstAvailableAt: string | null;
+    category: { id: number; name: string | null } | null;
+    /** Last-known root-category sales rank; reading it never waits on a history refresh. */
+    salesRank: number | null;
 }
 
 interface BasicProductReadInput {
@@ -57,5 +61,16 @@ const mapBasicProduct = (retrieval: ProductRetrieval): BasicProduct => {
             retrieval.product?.amazonListingStatus === 'deleted'
                 ? 'deleted'
                 : 'active',
+        firstAvailableAt: retrieval.product?.dateFirstAvailable ?? null,
+        category: toCategory(retrieval.product),
+        salesRank:
+            retrieval.product?.keepa?.currentRootCategoryBsr ??
+            retrieval.product?.rootCategoryBsr ??
+            null,
     };
+};
+
+const toCategory = (product: ProductRetrieval['product']): BasicProduct['category'] => {
+    const id = product?.rootCategoryId ?? null;
+    return id === null ? null : { id, name: product?.rootCategoryDisplayName ?? null };
 };

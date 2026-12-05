@@ -69,6 +69,9 @@ describe('Product retrieval with last-known policy', () => {
                 title: 'Known title',
                 imageUrl: null,
                 amazonListingStatus: 'active',
+                firstAvailableAt: null,
+                category: null,
+                salesRank: null,
             },
         ]);
         expect(searchCatalogItemsByAsins).not.toHaveBeenCalled();
