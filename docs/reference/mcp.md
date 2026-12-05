@@ -17,6 +17,12 @@ Caddy forwards `/mcp` and the two exact protected-resource metadata paths to Fas
 Access serves authorization-server metadata at the configured issuer, which the protected-resource
 metadata advertises. Other website paths are not MCP routes.
 
+Requests without an `Origin` header (native MCP clients) are accepted. A request that carries one
+must come from an `https:` origin, a loopback `http:` origin, or a browser-extension origin
+(`chrome-extension:`, `safari-web-extension:`, `moz-extension:`). The RankWrangler browser
+extension reads Products, history, and keyword searches through this endpoint from its service
+worker, with the same Managed OAuth token it signs in with.
+
 The `initialize` server info advertises `websiteUrl` `https://rankwrangler.merchbase.co` and a
 128px PNG icon at `https://rankwrangler.merchbase.co/icon.png`. The website serves that icon and
 `/favicon.ico` from `apps/website/public/`, so clients can resolve either without authentication.
