@@ -1,5 +1,6 @@
 {
     "name": "@rankwrangler/http-client",
+    "private": true,
     "version": "0.18.0",
     "description": "Typed tRPC client for RankWrangler",
     "repository": {
@@ -22,10 +23,6 @@
     ],
     "scripts": {
         "test": "tsc -p tsconfig.test.json && bun test test/*.test.ts"
-    },
-    "publishConfig": {
-        "access": "public",
-        "provenance": true
     },
     "sideEffects": false,
     "dependencies": {

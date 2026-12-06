@@ -51,10 +51,10 @@ that family without a provider call.
 The authenticated dashboard is served at
 [rankwrangler.merchbase.co](https://rankwrangler.merchbase.co).
 
-Install the CLI:
+Build the CLI from this checkout (it is no longer published to npm) with `bun run cli:build`,
+then run `node packages/cli/dist/index.js` as `rw`:
 
 ```bash
-npm install -g @rankwrangler/cli
 rw auth set
 rw product get B0XXXXXXXX
 rw product get B0XXXXXXXX --shortName

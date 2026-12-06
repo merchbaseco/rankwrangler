@@ -12,8 +12,17 @@ binary alias.
 
 ## Install and authenticate
 
+Nothing publishes the CLI to npm any more. From a RankWrangler checkout:
+
 ```bash
-npm install -g @rankwrangler/cli
+bun install
+bun run cli:build
+node packages/cli/dist/index.js auth set --stdin
+```
+
+Earlier `@rankwrangler/cli` releases (up to `0.18.0`) stay on npm but get no updates.
+
+```bash
 rw auth set --stdin
 rw auth status
 ```

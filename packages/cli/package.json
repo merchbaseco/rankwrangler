@@ -1,5 +1,6 @@
 {
     "name": "@rankwrangler/cli",
+    "private": true,
     "version": "0.18.0",
     "description": "Official RankWrangler command line interface",
     "repository": {
@@ -20,13 +21,7 @@
     ],
     "scripts": {
         "build": "tsc -p tsconfig.json && node scripts/fix-dist-imports.mjs && node scripts/sync-changelog.mjs",
-        "prepack": "node scripts/sync-changelog.mjs",
-        "test:e2e": "bun test test/*.e2e.test.ts",
-        "prepublishOnly": "node ../../scripts/release/ensure-cli-http-client-published.mjs"
-    },
-    "publishConfig": {
-        "access": "public",
-        "provenance": true
+        "test:e2e": "bun test test/*.e2e.test.ts"
     },
     "dependencies": {
         "@rankwrangler/http-client": "^0.18.0",

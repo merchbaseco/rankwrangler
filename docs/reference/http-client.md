@@ -12,9 +12,9 @@ It owns transport wiring and generated declarations; retrieval behavior remains 
 
 ## Install and use
 
-```bash
-npm install @rankwrangler/http-client
-```
+The client is a private workspace package and is no longer published to npm. Inside this repo,
+depend on it from the `packages/http-client` workspace. Earlier `@rankwrangler/http-client`
+releases (up to `0.18.0`) stay on npm but get no updates.
 
 ```ts
 import { createRankWranglerClient } from '@rankwrangler/http-client';
