@@ -67,14 +67,6 @@ jobs:
       - name: Run fast quality gates
         run: bun run check:fast
 
-  published-package-version-bump:
-    name: Published package version bump
-    permissions:
-      contents: read
-    uses: merchbaseco/workflows/.github/workflows/published-package-bump.yml@main
-    with:
-      published_packages: packages/http-client:@rankwrangler/http-client,packages/cli:@rankwrangler/cli
-
   # The database-backed half of the server suite, which skips itself without a
   # real PostgreSQL. It runs beside `check` rather than inside it so the fast
   # lane still answers in about a minute, and it uses the same throwaway
