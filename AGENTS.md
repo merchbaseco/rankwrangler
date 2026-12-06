@@ -44,10 +44,9 @@ Always-on guidance for coding agents in the RankWrangler monorepo.
 12. When creating Linear issues via CLI, always include the `RankWrangler` label (for example
     `--label RankWrangler`).
 13. For release bumps, always use repo scripts (`bun run release:bump ...`, then
-    `bun run release:check`, `bun run cli:build`, `bun run release:check-cli-pack`) instead of
-    manual version edits; do not maintain a persistent `## Unreleased` changelog section. When the
-    user says `do a version bump`, follow `docs/operations/releases.md` and complete
-    the full release flow, including publish, unless the user explicitly scopes it down.
+    `bun run release:check`, `bun run cli:build`) instead of manual version edits; do not
+    maintain a persistent `## Unreleased` changelog section. When the user says `do a version
+    bump`, follow `docs/operations/releases.md`. Nothing publishes to npm.
 14. A push to `main` deploys after the Quality workflow succeeds for that commit.
 15. Dispatch `.github/workflows/deploy.yml` with `ref` set to a SHA on `main` to redeploy or roll
     back. See `docs/operations/deployment.md`.
@@ -164,8 +163,7 @@ Open these only when the task needs that specific workflow:
   tests in a parallel `Database` job; read "Quality is the fast lane, on
   purpose" in `docs/operations/development.md` before changing
   `.github/workflows/quality.yml` or the `check` / `check:fast` scripts.
-- Release and npm publishing: `docs/operations/releases.md`,
-  `docs/operations/npm-packages.md`
+- Releases: `docs/operations/releases.md`
 - Keepa refresh: `docs/internals/keepa-refresh.md`, `docs/operations/keepa-refresh.md`
 - Public client and CLI: `docs/reference/http-client.md`, `docs/reference/cli.md`
 

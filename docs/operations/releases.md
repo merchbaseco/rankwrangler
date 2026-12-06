@@ -7,14 +7,13 @@ read_when:
 
 # Releases
 
-The server, public HTTP client, and CLI share one `X.Y.Z`. The CLI and extension dependency on
+The server, public HTTP client, and CLI share one `X.Y.Z`. The CLI dependency on
 `@rankwrangler/http-client` moves with that version. The website footer derives its version from
 the server package.
 
 ## Version Bump
 
-When the user says `do a version bump`, complete this workflow through publish unless they narrow
-the request. If no bump type was supplied, ask for `patch`, `minor`, `major`, or an explicit
+When the user says `do a version bump`, complete this workflow unless they narrow the request. If no bump type was supplied, ask for `patch`, `minor`, `major`, or an explicit
 version.
 
 ```bash
@@ -32,7 +31,6 @@ do not keep a persistent `Unreleased` section.
 ```bash
 bun run release:check
 bun run cli:build
-bun run release:check-cli-pack
 bun run extension:build
 ```
 
@@ -40,8 +38,8 @@ Commit only the intended version, dependency, lockfile, and changelog changes. T
 `vX.Y.Z` tag is the canonical release boundary. Pushing it runs release integrity checks and
 publishes the matching changelog entry as the GitHub release body.
 
-Public npm packages publish after the release commit reaches `origin/main`. Deploy Stack
-publishes them after that deploy. Follow [npm packages](npm-packages.md) to publish by hand.
+The HTTP client and CLI are private workspace packages. Nothing publishes them to npm. The last
+npm releases (`0.18.0`) stay installable but get no updates.
 
 ## Version Policy
 

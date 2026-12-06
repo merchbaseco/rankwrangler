@@ -2,9 +2,8 @@
 
 Typed tRPC client for the RankWrangler public agent API.
 
-```bash
-npm install @rankwrangler/http-client
-```
+This is a private workspace package and is no longer published to npm. Earlier releases (up to
+`0.18.0`) stay on npm but get no updates.
 
 ```ts
 import { createRankWranglerClient } from '@rankwrangler/http-client';

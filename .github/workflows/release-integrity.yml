@@ -11,7 +11,7 @@ on:
 
 jobs:
     release-integrity:
-        name: Release Metadata + CLI Artifact
+        name: Release Metadata + CLI Build
         runs-on: ubuntu-latest
         permissions:
             contents: read
@@ -48,9 +48,6 @@ jobs:
 
             - name: Build CLI artifact
               run: bun run cli:build
-
-            - name: Verify packed CLI artifact
-              run: bun run release:check-cli-pack
 
     github-release:
         name: GitHub Release Notes

@@ -18,7 +18,6 @@ read_when:
 | PlanetScale restore rehearsal and remote-database cutover | [PlanetScale](planetscale.md) |
 | GitHub Actions failures | [CI troubleshooting](ci-troubleshooting.md) |
 | Version bump, changelog, tag, and GitHub release | [Releases](releases.md) |
-| Publishing the public client and CLI packages | [npm packages](npm-packages.md) |
 | Keepa cadence, token capacity, queues, and recovery | [Keepa refresh](keepa-refresh.md) |
 | Provider and classification metrics | [Provider usage](provider-usage.md) |
 | Browser extension UI preview | [Extension preview](extension-preview.md) |

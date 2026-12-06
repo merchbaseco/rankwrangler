@@ -58,7 +58,7 @@ receive renewable credentials. Safari keeps native OAuth and Keychain storage.
 
 Public clients send opaque OAuth bearers to Cloudflare. Versioned `mbk_v1`
 credentials from `MERCHBASE_API_KEY` or the common CLI keychain become native
-Cloudflare client ID and secret headers. The public npm client has no private
+Cloudflare client ID and secret headers. The public client has no private
 package dependency.
 
 ## Development
