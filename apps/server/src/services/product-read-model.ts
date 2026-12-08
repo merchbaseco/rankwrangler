@@ -126,7 +126,7 @@ export const getProductReadModel = async (
                   days: 30,
                   bucket: 'day',
                   format: 'agent',
-                  refresh: true,
+                  refresh: false,
                   ownerMerchbaseUserId: input.ownerMerchbaseUserId,
                   signal: input.signal,
               } satisfies ProductHistorySurfaceInput)

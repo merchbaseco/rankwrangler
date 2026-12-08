@@ -161,6 +161,7 @@ const createQueueItem = () => ({
     id: 'queue-1',
     marketplaceId: 'ATVPDKIKX0DER',
     asin: 'B012345678',
+    source: 'scheduled' as const,
     attemptCount: 0,
     nextAttemptAt: new Date('2026-08-08T12:00:00.000Z'),
     createdAt: new Date('2026-08-08T12:00:00.000Z'),

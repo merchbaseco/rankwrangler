@@ -4,11 +4,13 @@ import {
     KEEPA_DAILY_ENQUEUE_MIN_REFRESH_INTERVAL_MS,
     KEEPA_FAILURE_RETRY_BASE_MS,
     KEEPA_FAILURE_RETRY_MAX_MS,
+    KEEPA_ON_DEMAND_REFRESH_INTERVAL_MS,
     KEEPA_WEEKLY_ENQUEUE_MIN_REFRESH_INTERVAL_MS,
     getKeepaEnqueueMinRefreshIntervalMs,
     getKeepaFailureRetryDelayMs,
     getKeepaRefreshDecision,
     getKeepaRefreshPolicyBucketKey,
+    getReadTriggeredKeepaRefreshDecision,
     isEligibleForKeepaHistoryRefresh,
 } from '@/services/keepa-refresh-policy';
 
@@ -144,5 +146,91 @@ describe('getKeepaEnqueueMinRefreshIntervalMs', () => {
         expect(getKeepaEnqueueMinRefreshIntervalMs(true, 1_000_000)).toBeNull();
         expect(getKeepaEnqueueMinRefreshIntervalMs(false, 100)).toBeNull();
         expect(getKeepaEnqueueMinRefreshIntervalMs(true, null)).toBeNull();
+    });
+});
+
+describe('getReadTriggeredKeepaRefreshDecision', () => {
+    const now = new Date('2026-07-22T14:00:00.000Z');
+
+    it('follows the 1-14 day tier cadences for active Merch listings under 1M BSR', () => {
+        expect(
+            getReadTriggeredKeepaRefreshDecision({
+                amazonListingStatus: 'active',
+                isMerchListing: true,
+                rootCategoryBsr: 40_000,
+                keepaFetchedAt: new Date('2026-07-21T20:00:00.000Z'),
+                now,
+            })
+        ).toEqual({ shouldRefresh: false, reason: 'fresh_product' });
+        expect(
+            getReadTriggeredKeepaRefreshDecision({
+                amazonListingStatus: 'active',
+                isMerchListing: true,
+                rootCategoryBsr: 40_000,
+                keepaFetchedAt: new Date('2026-07-21T14:00:00.000Z'),
+                now,
+            })
+        ).toEqual({ shouldRefresh: true, reason: 'stale_product', tier: 'auto' });
+        expect(
+            getReadTriggeredKeepaRefreshDecision({
+                amazonListingStatus: 'active',
+                isMerchListing: true,
+                rootCategoryBsr: 400_000,
+                keepaFetchedAt: new Date('2026-07-17T14:00:00.000Z'),
+                now,
+            })
+        ).toEqual({ shouldRefresh: false, reason: 'fresh_product' });
+    });
+
+    it('uses the 14-day on-demand window for active Merch listings at or above 1M BSR', () => {
+        expect(KEEPA_ON_DEMAND_REFRESH_INTERVAL_MS).toBe(14 * 24 * 60 * 60 * 1000);
+        expect(
+            getReadTriggeredKeepaRefreshDecision({
+                amazonListingStatus: 'active',
+                isMerchListing: true,
+                rootCategoryBsr: 1_500_000,
+                keepaFetchedAt: new Date('2026-07-10T14:00:00.000Z'),
+                now,
+            })
+        ).toEqual({ shouldRefresh: false, reason: 'fresh_product' });
+        expect(
+            getReadTriggeredKeepaRefreshDecision({
+                amazonListingStatus: 'active',
+                isMerchListing: true,
+                rootCategoryBsr: 1_500_000,
+                keepaFetchedAt: new Date('2026-07-08T14:00:00.000Z'),
+                now,
+            })
+        ).toEqual({ shouldRefresh: true, reason: 'stale_product', tier: 'on_demand' });
+    });
+
+    it('never refreshes deleted, non-Merch, or missing-BSR listings', () => {
+        expect(
+            getReadTriggeredKeepaRefreshDecision({
+                amazonListingStatus: 'deleted',
+                isMerchListing: true,
+                rootCategoryBsr: 10_000,
+                keepaFetchedAt: null,
+                now,
+            })
+        ).toEqual({ shouldRefresh: false, reason: 'inactive' });
+        expect(
+            getReadTriggeredKeepaRefreshDecision({
+                amazonListingStatus: 'active',
+                isMerchListing: false,
+                rootCategoryBsr: 10_000,
+                keepaFetchedAt: null,
+                now,
+            })
+        ).toEqual({ shouldRefresh: false, reason: 'not_eligible' });
+        expect(
+            getReadTriggeredKeepaRefreshDecision({
+                amazonListingStatus: 'active',
+                isMerchListing: true,
+                rootCategoryBsr: null,
+                keepaFetchedAt: null,
+                now,
+            })
+        ).toEqual({ shouldRefresh: false, reason: 'not_eligible' });
     });
 });

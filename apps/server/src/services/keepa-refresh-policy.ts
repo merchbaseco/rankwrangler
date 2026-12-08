@@ -11,7 +11,9 @@ export const KEEPA_TWICE_DAILY_ENQUEUE_MIN_REFRESH_INTERVAL_MS = DAY_IN_MS;
 export const KEEPA_DAILY_ENQUEUE_MIN_REFRESH_INTERVAL_MS = 2 * DAY_IN_MS;
 export const KEEPA_WEEKLY_ENQUEUE_MIN_REFRESH_INTERVAL_MS = 7 * DAY_IN_MS;
 export const KEEPA_BIWEEKLY_ENQUEUE_MIN_REFRESH_INTERVAL_MS = 14 * DAY_IN_MS;
+export const KEEPA_ON_DEMAND_REFRESH_INTERVAL_MS = 14 * DAY_IN_MS;
 export const KEEPA_FETCH_SUCCESS_GUARD_INTERVAL_MS = DAY_IN_MS / 2;
+export const KEEPA_RESOURCE_NOT_FOUND_COOLDOWN_MS = DAY_IN_MS;
 export const KEEPA_FAILURE_RETRY_BASE_MS = 5 * MINUTE_IN_MS;
 export const KEEPA_FAILURE_RETRY_MAX_MS = DAY_IN_MS;
 // The scheduled top-up keeps about this much refill queued: enough that the bucket drains between
@@ -159,6 +161,68 @@ export const getKeepaRefreshDecision = ({
     }
 
     return { shouldRefresh: false, reason: 'fresh_product' } as const;
+};
+
+export type ReadTriggeredKeepaRefreshTier = 'auto' | 'on_demand';
+
+export type ReadTriggeredKeepaRefreshDecision =
+    | {
+          readonly shouldRefresh: false;
+          readonly reason: 'inactive' | 'not_eligible' | 'fresh_product';
+      }
+    | {
+          readonly shouldRefresh: true;
+          readonly reason: 'never_fetched' | 'stale_product';
+          readonly tier: ReadTriggeredKeepaRefreshTier;
+      };
+
+export const getReadTriggeredKeepaRefreshDecision = ({
+    amazonListingStatus,
+    isMerchListing,
+    rootCategoryBsr,
+    keepaFetchedAt,
+    now = new Date(),
+}: {
+    amazonListingStatus: 'active' | 'deleted';
+    isMerchListing: boolean;
+    rootCategoryBsr: number | null;
+    keepaFetchedAt: Date | null;
+    now?: Date;
+}): ReadTriggeredKeepaRefreshDecision => {
+    if (amazonListingStatus !== 'active') {
+        return { shouldRefresh: false, reason: 'inactive' };
+    }
+
+    const policyBucket = getKeepaRefreshPolicyBucketKey(isMerchListing, rootCategoryBsr);
+    switch (policyBucket) {
+        case 'daily':
+        case 'weekly':
+        case 'biweekly': {
+            const refreshIntervalMs = getKeepaEnqueueMinRefreshIntervalMs(
+                isMerchListing,
+                rootCategoryBsr
+            ) as number;
+            if (!keepaFetchedAt) {
+                return { shouldRefresh: true, reason: 'never_fetched', tier: 'auto' };
+            }
+            if (keepaFetchedAt.getTime() <= now.getTime() - refreshIntervalMs) {
+                return { shouldRefresh: true, reason: 'stale_product', tier: 'auto' };
+            }
+            return { shouldRefresh: false, reason: 'fresh_product' };
+        }
+        case 'onDemand': {
+            if (!keepaFetchedAt) {
+                return { shouldRefresh: true, reason: 'never_fetched', tier: 'on_demand' };
+            }
+            if (keepaFetchedAt.getTime() <= now.getTime() - KEEPA_ON_DEMAND_REFRESH_INTERVAL_MS) {
+                return { shouldRefresh: true, reason: 'stale_product', tier: 'on_demand' };
+            }
+            return { shouldRefresh: false, reason: 'fresh_product' };
+        }
+        case 'merchMissingBsr':
+        case 'nonMerch':
+            return { shouldRefresh: false, reason: 'not_eligible' };
+    }
 };
 
 export const getKeepaFailureRetryDelayMs = (failureCount: number) => {

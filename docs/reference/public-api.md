@@ -36,10 +36,13 @@ collected for. Other retrieval capabilities own their freshness policies. Missin
 policy-expired data can start or join durable work and wait. Caller deadline exhaustion does not
 cancel that work, and a retry coalesces with it.
 
-Product `get` and `getMany` serve last-known listing data for any Product with a resolved listing:
-a policy-expired read returns the stored title, image, and `amazonListingStatus` immediately and
-queues a deduplicated background refresh. Only Products with no resolved listing wait, bounded by
-the caller deadline. See [Public Retrieval](../decisions/public-retrieval.md).
+Product `get`, `getMany`, and `history` serve last-known data for Products RankWrangler already
+knows: a policy-expired listing read returns the stored title, image, and `amazonListingStatus`
+immediately and queues a deduplicated background refresh, and a history or `marketData` read for a
+Product with prior Keepa history returns stored history immediately while queueing a deduplicated
+background batched refresh when past its BSR-tier cadence. Only Products with no resolved listing
+(for `get`/`getMany`) or no prior Keepa history (for `history`/`marketData`) wait, bounded by the
+caller deadline. See [Public Retrieval](../decisions/public-retrieval.md).
 
 No public input is a refresh control. Product `get`/`getMany`/`history` and keyword responses
 expose no pending data, freshness, Operations, polling state, provider status or response

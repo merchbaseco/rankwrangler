@@ -86,6 +86,36 @@ describe('fetchKeepaHistoryBatch', () => {
         expect(calls.recordKeepaHistoryRefreshFailure).not.toHaveBeenCalled();
         expect(calls.createEventLogSafe).not.toHaveBeenCalled();
     });
+
+    it('uses on-demand eligibility for read-triggered queue items', async () => {
+        const { fetchKeepaHistoryBatch } = await loadSubject();
+        const { deps, calls } = createDeps({
+            getKeepaHistoryRefreshQueueItem: mock(async ({ asin }: { asin: string }) => ({
+                id: `queue-${asin}`,
+                marketplaceId,
+                asin,
+                source: 'on_demand' as const,
+                attemptCount: 0,
+            })),
+            shouldKeepaHistoryRefreshAsin: mock(async () => ({
+                shouldRefresh: false as const,
+                reason: 'not_eligible' as const,
+            })),
+            shouldKeepaHistoryRefreshOnDemandAsin: mock(async ({ asin }: { asin: string }) =>
+                asin === 'B000000001'
+                    ? { shouldRefresh: true as const, reason: 'stale_product' as const, tier: 'on_demand' as const }
+                    : { shouldRefresh: false as const, reason: 'fresh_product' as const }
+            ),
+        });
+
+        await fetchKeepaHistoryBatch({ marketplaceId, asins: ['B000000001', 'B000000002'] }, deps);
+
+        expect(calls.loadKeepaHistoryBatch.mock.calls[0][0].asins).toEqual(['B000000001']);
+        expect(calls.removeKeepaHistoryRefreshQueueItem.mock.calls).toContainEqual([
+            { marketplaceId, asin: 'B000000002' },
+        ]);
+        expect(calls.shouldKeepaHistoryRefreshAsin).not.toHaveBeenCalled();
+    });
 });
 
 const createDeps = (overrides: Record<string, unknown> = {}) => {
@@ -100,6 +130,7 @@ const createDeps = (overrides: Record<string, unknown> = {}) => {
             id: 'queue-1',
             marketplaceId,
             asin: 'B000000001',
+            source: 'scheduled' as const,
             attemptCount: 0,
         })),
         recordKeepaHistoryRefreshFailure: mock(async () => ({ failureCount: 1, retryDelayMs: 1 })),
@@ -107,6 +138,11 @@ const createDeps = (overrides: Record<string, unknown> = {}) => {
         shouldKeepaHistoryRefreshAsin: mock(async () => ({
             shouldRefresh: true as const,
             reason: 'stale_product' as const,
+        })),
+        shouldKeepaHistoryRefreshOnDemandAsin: mock(async () => ({
+            shouldRefresh: true as const,
+            reason: 'stale_product' as const,
+            tier: 'auto' as const,
         })),
         ...overrides,
     };

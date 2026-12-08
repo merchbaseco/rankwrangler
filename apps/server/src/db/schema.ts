@@ -90,12 +90,15 @@ export const spApiSyncQueue = pgTable(
     })
 );
 
+export type KeepaHistoryRefreshSource = 'scheduled' | 'on_demand';
+
 export const keepaHistoryRefreshQueue = pgTable(
     'keepa_history_refresh_queue',
     {
         id: uuid('id').primaryKey().defaultRandom(),
         marketplaceId: text('marketplace_id').notNull(),
         asin: text('asin').notNull(),
+        source: text('source').$type<KeepaHistoryRefreshSource>().notNull().default('scheduled'),
         nextAttemptAt: timestamp('next_attempt_at', { mode: 'date' }).notNull().defaultNow(),
         attemptCount: integer('attempt_count').notNull().default(0),
         lastAttemptAt: timestamp('last_attempt_at', { mode: 'date' }),
@@ -104,6 +107,10 @@ export const keepaHistoryRefreshQueue = pgTable(
         updatedAt: timestamp('updated_at', { mode: 'date' }).notNull().defaultNow(),
     },
     table => ({
+        sourceCheck: check(
+            'keepa_history_refresh_queue_source_check',
+            sql`${table.source} in ('scheduled', 'on_demand')`
+        ),
         marketplaceAsinIdx: uniqueIndex('keepa_history_refresh_queue_marketplace_asin_idx').on(
             table.marketplaceId,
             table.asin

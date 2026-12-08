@@ -49,7 +49,7 @@ describe('public Product read model', () => {
             asin: product.asin,
             metrics: ['bsr', 'price'],
             format: 'agent',
-            refresh: true,
+            refresh: false,
             ownerMerchbaseUserId: 'mbu_test',
             signal,
         });

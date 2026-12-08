@@ -1,0 +1,2 @@
+ALTER TABLE "keepa_history_refresh_queue" ADD COLUMN "source" text DEFAULT 'scheduled' NOT NULL;--> statement-breakpoint
+ALTER TABLE "keepa_history_refresh_queue" ADD CONSTRAINT "keepa_history_refresh_queue_source_check" CHECK ("keepa_history_refresh_queue"."source" in ('scheduled', 'on_demand'));

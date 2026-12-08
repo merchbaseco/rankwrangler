@@ -1,22 +1,23 @@
 import { TRPCError } from '@trpc/server';
-import { getLatestProductHistoryOperation, getOperationById } from '@/db/operations.js';
-import {
-    getProductHistoryPoints,
-    hasRecentSuccessfulKeepaImportForAsin,
-} from '@/services/keepa.js';
-import type { KeepaHistoryMetricKey } from '@/services/keepa-history-metrics.js';
+import { getLatestProductHistoryOperation, getOperationById } from '@/db/operations';
+import { getProductHistoryPoints } from '@/services/keepa';
+import type { KeepaHistoryMetricKey } from '@/services/keepa-history-metrics';
+import { enqueueOnDemandKeepaHistoryRefresh } from '@/services/keepa-on-demand-refresh';
 import {
     type ProductHistoryBucket,
     resolveAgentHistoryWindow,
-} from '@/services/product-history-buckets.js';
-import { ensureProductHistoryWork } from '@/services/product-history-operations.js';
+} from '@/services/product-history-buckets';
+import { ensureProductHistoryWork } from '@/services/product-history-operations';
+import {
+    type HistoryDecisionProduct,
+    resolveProductHistoryReadPlan,
+} from '@/services/product-history-read-policy';
 import {
     awaitProductHistoryRetrieval,
     buildProductHistoryFreshness,
     type ProductHistoryRetrievalDeps,
-    shouldWaitForProductHistory,
-} from '@/services/product-history-retrieval.js';
-import { buildMetricHistoryResponse } from '@/services/product-history-surface-response.js';
+} from '@/services/product-history-retrieval';
+import { buildMetricHistoryResponse } from '@/services/product-history-surface-response';
 import { getRequiredProduct } from './product-retrieval';
 
 export const productHistoryMetrics = ['bsr', 'price'] as const;
@@ -56,7 +57,7 @@ type ProductHistoryMetricInput = Extract<
 export interface ProductHistorySurfaceDeps {
     getRequiredProduct: typeof getRequiredProduct;
     getProductHistoryPoints: typeof getProductHistoryPoints;
-    hasRecentSuccessfulKeepaImportForAsin: typeof hasRecentSuccessfulKeepaImportForAsin;
+    enqueueOnDemandKeepaHistoryRefresh?: typeof enqueueOnDemandKeepaHistoryRefresh;
     ensureProductHistoryWork: typeof ensureProductHistoryWork;
     getOperationById: typeof getOperationById;
     getLatestProductHistoryOperation: typeof getLatestProductHistoryOperation;
@@ -67,7 +68,7 @@ export interface ProductHistorySurfaceDeps {
 const defaultDeps: ProductHistorySurfaceDeps = {
     getRequiredProduct,
     getProductHistoryPoints,
-    hasRecentSuccessfulKeepaImportForAsin,
+    enqueueOnDemandKeepaHistoryRefresh,
     ensureProductHistoryWork,
     getOperationById,
     getLatestProductHistoryOperation,
@@ -82,21 +83,22 @@ export const getProductHistorySurface = async (
     deps: ProductHistorySurfaceDeps = defaultDeps
 ) => {
     const canonicalInput = { ...input, asin: input.asin.trim().toUpperCase() };
-    await deps.getRequiredProduct({
+    const product = await deps.getRequiredProduct({
         marketplaceId: canonicalInput.marketplaceId,
         asin: canonicalInput.asin,
         maxAgeMs: PRODUCT_HISTORY_PRODUCT_CACHE_MAX_AGE_MS,
     });
 
     if (canonicalInput.format === 'points') {
-        return await getPointsHistory(canonicalInput, deps);
+        return await getPointsHistory(canonicalInput, product, deps);
     }
 
-    return await getMetricHistory(canonicalInput, deps);
+    return await getMetricHistory(canonicalInput, product, deps);
 };
 
 const getPointsHistory = async (
     input: ProductHistorySurfaceInput,
+    product: HistoryDecisionProduct,
     deps: ProductHistorySurfaceDeps
 ) => {
     if (!input.metric) {
@@ -106,107 +108,94 @@ const getPointsHistory = async (
         });
     }
 
-    const result = await deps.getProductHistoryPoints({
-        marketplaceId: input.marketplaceId,
-        asin: input.asin,
-        metric: input.metric,
-        categoryId: input.categoryId,
-        startAt: input.startAt,
-        endAt: input.endAt,
-        limit: input.limit,
+    const readPoints = () =>
+        deps.getProductHistoryPoints({
+            marketplaceId: input.marketplaceId,
+            asin: input.asin,
+            metric: input.metric as KeepaHistoryMetricKey,
+            categoryId: input.categoryId,
+            startAt: input.startAt,
+            endAt: input.endAt,
+            limit: input.limit,
+        });
+
+    let result = await readPoints();
+    const now = getNow(deps);
+    const plan = resolveProductHistoryReadPlan({
+        product,
+        refresh: input.refresh,
+        points: result.points,
+        latestImportAt: result.latestImportAt,
+        coverageStartAt: input.startAt,
+        now,
     });
 
-    const freshness = buildProductHistoryFreshness([result.latestImportAt], getNow(deps));
-    if (
-        await shouldWaitForProductHistory({
-            refresh: input.refresh,
-            points: result.points,
-            freshness,
-            coverageStartAt: input.startAt,
-            hasRecentSuccessfulImport: () =>
-                deps.hasRecentSuccessfulKeepaImportForAsin({
-                    marketplaceId: input.marketplaceId,
-                    asin: input.asin,
-                }),
-        })
-    ) {
+    if (plan.action === 'wait') {
         await awaitProductHistoryRetrieval(input, getRetrievalDeps(deps));
-        return await getPointsHistoryAfterRetrieval(input, deps);
+        result = await readPoints();
+    } else if (plan.action === 'serve_and_refresh_background') {
+        scheduleBackgroundHistoryRefresh(input, plan.tier, deps);
     }
 
+    const freshness = buildProductHistoryFreshness(
+        plan.action === 'wait'
+            ? [result.latestImportAt]
+            : [product.keepa?.fetchedAt ?? null, result.latestImportAt],
+        getNow(deps)
+    );
     const { latestImportAt: _latestImportAt, ...history } = result;
-
-    return {
-        ...history,
-        freshness,
-    };
-};
-
-const getPointsHistoryAfterRetrieval = async (
-    input: ProductHistorySurfaceInput,
-    deps: ProductHistorySurfaceDeps
-) => {
-    const result = await deps.getProductHistoryPoints({
-        marketplaceId: input.marketplaceId,
-        asin: input.asin,
-        metric: input.metric as KeepaHistoryMetricKey,
-        categoryId: input.categoryId,
-        startAt: input.startAt,
-        endAt: input.endAt,
-        limit: input.limit,
-    });
-    const { latestImportAt: _latestImportAt, ...history } = result;
-    return {
-        ...history,
-        freshness: buildProductHistoryFreshness([result.latestImportAt], getNow(deps)),
-    };
+    return { ...history, freshness };
 };
 
 const getMetricHistory = async (
     input: ProductHistoryMetricInput,
+    product: HistoryDecisionProduct,
     deps: ProductHistorySurfaceDeps
 ) => {
     const requestedMetrics = normalizeRequestedMetrics(input.metrics);
+    const now = getNow(deps);
     const agentWindow =
         input.format === 'agent'
             ? resolveAgentHistoryWindow({
                   startAt: input.startAt,
                   endAt: input.endAt,
                   days: input.days,
+                  now,
               })
             : null;
 
-    const metricEntries = await loadMetricEntries({
-        input,
-        requestedMetrics,
-        agentWindow,
-        deps,
-    });
+    let metricEntries = await loadMetricEntries({ input, requestedMetrics, agentWindow, deps });
     const primaryResult = metricEntries.find(
         ([metric]) => metric === resolvePrimaryMetric(requestedMetrics)
     )?.[1];
 
-    const freshness = buildProductHistoryFreshness(
-        metricEntries.map(([, result]) => result.latestImportAt),
-        getNow(deps)
+    const initialFreshness = buildProductHistoryFreshness(
+        [product.keepa?.fetchedAt ?? null, ...metricEntries.map(([, result]) => result.latestImportAt)],
+        now
     );
-    if (
-        await shouldWaitForProductHistory({
-            refresh: input.refresh,
-            points: primaryResult?.points ?? [],
-            freshness,
-            coverageStartAt: agentWindow?.startAt ?? input.startAt,
-            hasRecentSuccessfulImport: () =>
-                deps.hasRecentSuccessfulKeepaImportForAsin({
-                    marketplaceId: input.marketplaceId,
-                    asin: input.asin,
-                }),
-        })
-    ) {
+    const plan = resolveProductHistoryReadPlan({
+        product,
+        refresh: input.refresh,
+        points: primaryResult?.points ?? [],
+        latestImportAt: initialFreshness.updatedAt,
+        coverageStartAt: agentWindow?.startAt ?? input.startAt,
+        now,
+    });
+
+    if (plan.action === 'wait') {
         await awaitProductHistoryRetrieval(input, getRetrievalDeps(deps));
-        return await getMetricHistoryAfterRetrieval(input, deps);
+        metricEntries = await loadMetricEntries({ input, requestedMetrics, agentWindow, deps });
+    } else if (plan.action === 'serve_and_refresh_background') {
+        scheduleBackgroundHistoryRefresh(input, plan.tier, deps);
     }
 
+    const freshness =
+        plan.action === 'wait'
+            ? buildProductHistoryFreshness(
+                  metricEntries.map(([, result]) => result.latestImportAt),
+                  getNow(deps)
+              )
+            : initialFreshness;
     return buildMetricHistoryResponse({
         input,
         requestedMetrics,
@@ -216,37 +205,17 @@ const getMetricHistory = async (
     });
 };
 
-const getMetricHistoryAfterRetrieval = async (
-    input: ProductHistoryMetricInput,
+const scheduleBackgroundHistoryRefresh = (
+    input: Pick<ProductHistorySurfaceInput, 'marketplaceId' | 'asin'>,
+    tier: 'auto' | 'on_demand',
     deps: ProductHistorySurfaceDeps
 ) => {
-    const requestedMetrics = normalizeRequestedMetrics(input.metrics);
-    const agentWindow =
-        input.format === 'agent'
-            ? resolveAgentHistoryWindow({
-                  startAt: input.startAt,
-                  endAt: input.endAt,
-                  days: input.days,
-              })
-            : null;
-    const metricEntries = await loadMetricEntries({
-        input,
-        requestedMetrics,
-        agentWindow,
-        deps,
-    });
-    const freshness = buildProductHistoryFreshness(
-        metricEntries.map(([, result]) => result.latestImportAt),
-        getNow(deps)
-    );
-    return buildMetricHistoryResponse({
-        input,
-        requestedMetrics,
-        agentWindow,
-        metricEntries,
-        freshness,
+    const enqueue = deps.enqueueOnDemandKeepaHistoryRefresh ?? enqueueOnDemandKeepaHistoryRefresh;
+    void enqueue({ marketplaceId: input.marketplaceId, asin: input.asin, tier }).catch(error => {
+        console.error('[Product History] Background refresh enqueue failed:', error);
     });
 };
+
 const getRetrievalDeps = (deps: ProductHistorySurfaceDeps): ProductHistoryRetrievalDeps => ({
     ensureProductHistoryWork: deps.ensureProductHistoryWork,
     getOperationById: deps.getOperationById,
@@ -255,23 +224,12 @@ const getRetrievalDeps = (deps: ProductHistorySurfaceDeps): ProductHistoryRetrie
     now: deps.now,
 });
 const getNow = (deps: ProductHistorySurfaceDeps) => deps.now?.() ?? new Date();
-const normalizeRequestedMetrics = (metrics: ProductHistoryMetric[] | undefined) => {
-    if (!metrics || metrics.length === 0) {
-        return ['bsr'] as ProductHistoryMetric[];
-    }
-
-    return Array.from(new Set(metrics));
-};
-const resolvePrimaryMetric = (metrics: ProductHistoryMetric[]) => {
-    return metrics.includes('bsr') ? 'bsr' : (metrics[0] ?? 'bsr');
-};
-const resolveKeepaMetric = (metric: ProductHistoryMetric): KeepaHistoryMetricKey => {
-    if (metric === 'bsr') {
-        return 'bsrMain';
-    }
-
-    return 'priceNew';
-};
+const normalizeRequestedMetrics = (metrics: ProductHistoryMetric[] | undefined) =>
+    metrics && metrics.length > 0 ? Array.from(new Set(metrics)) : (['bsr'] as ProductHistoryMetric[]);
+const resolvePrimaryMetric = (metrics: ProductHistoryMetric[]) =>
+    metrics.includes('bsr') ? 'bsr' : (metrics[0] ?? 'bsr');
+const resolveKeepaMetric = (metric: ProductHistoryMetric): KeepaHistoryMetricKey =>
+    metric === 'bsr' ? 'bsrMain' : 'priceNew';
 const loadMetricEntries = ({
     input,
     requestedMetrics,

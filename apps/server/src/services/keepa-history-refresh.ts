@@ -2,7 +2,11 @@ import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { env } from '@/config/env';
 import { db } from '@/db/index';
 import { keepaCapacityState } from '@/db/keepa-capacity-schema';
-import { keepaHistoryRefreshQueue, productHistoryImports } from '@/db/schema';
+import {
+    keepaHistoryRefreshQueue,
+    type KeepaHistoryRefreshSource,
+    productHistoryImports,
+} from '@/db/schema';
 import {
     getProductHistoryEligibilitySnapshot,
     getAutomaticHistoryDecision,
@@ -23,6 +27,7 @@ export type KeepaHistoryRefreshQueueItem = {
     id: string;
     marketplaceId: string;
     asin: string;
+    source: KeepaHistoryRefreshSource;
     attemptCount: number;
     nextAttemptAt: Date;
     createdAt: Date;
@@ -135,13 +140,17 @@ export const getDueKeepaHistoryRefreshQueueItems = async (
             id: keepaHistoryRefreshQueue.id,
             marketplaceId: keepaHistoryRefreshQueue.marketplaceId,
             asin: keepaHistoryRefreshQueue.asin,
+            source: keepaHistoryRefreshQueue.source,
             attemptCount: keepaHistoryRefreshQueue.attemptCount,
             nextAttemptAt: keepaHistoryRefreshQueue.nextAttemptAt,
             createdAt: keepaHistoryRefreshQueue.createdAt,
         })
         .from(keepaHistoryRefreshQueue)
         .where(lte(keepaHistoryRefreshQueue.nextAttemptAt, new Date()))
-        .orderBy(asc(keepaHistoryRefreshQueue.createdAt))
+        .orderBy(
+            sql`CASE WHEN ${keepaHistoryRefreshQueue.source} = 'on_demand' THEN 0 ELSE 1 END`,
+            asc(keepaHistoryRefreshQueue.createdAt)
+        )
         .limit(limit);
 };
 
@@ -172,6 +181,7 @@ export const getKeepaHistoryRefreshQueueItem = async ({
             id: keepaHistoryRefreshQueue.id,
             marketplaceId: keepaHistoryRefreshQueue.marketplaceId,
             asin: keepaHistoryRefreshQueue.asin,
+            source: keepaHistoryRefreshQueue.source,
             attemptCount: keepaHistoryRefreshQueue.attemptCount,
         })
         .from(keepaHistoryRefreshQueue)

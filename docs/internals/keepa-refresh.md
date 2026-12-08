@@ -73,14 +73,20 @@ from five minutes up to 24 hours.
 
 ## On-Demand Loads
 
-The public behavior below is the accepted target. Dashboard and provider-work mechanics remain
-current.
+Public `product.history` reads (and `product.get` with `marketData`) serve stored history
+immediately whenever `products.keepaFetchedAt` is already set. If an active Merch Product is past
+its BSR-tier cadence (`1–14 days` under 1M BSR, or `14 days` at or above 1M BSR when the bucket has
+surplus above `live_reserve_tokens` and active `on_demand` queue depth is under 50), the read
+enqueues (or promotes) a deduplicated row in `keepa_history_refresh_queue` with
+`source = 'on_demand'` (capped at 200 active `on_demand` rows). The per-minute queue processor
+dispatches `on_demand` rows ahead of `scheduled` rows into the same batched `fetch-keepa-history-batch`
+worker (`workClass: 'history'`, up to 100 ASINs per Keepa call, incremental `days`), preserving the
+live token reserve. Deleted, non-Merch, and missing-BSR Products never trigger read-based refreshes.
 
-Public Product and history reads coordinate through durable work internally. They receive
-policy-current stored data immediately and wait transparently when policy requires collection. The
-dashboard retains its existing source-aware and Operation-shaped contracts. The high-priority
-worker calls the shared Keepa ingestion path rather than writing the scheduled queue. It can load
-Products outside automatic BSR eligibility but still respects the 24-hour guard. Retryable provider
+Only cold Products (`keepaFetchedAt` is null) and explicit dashboard syncs (`loadProductHistory`)
+use the high-priority `productHistoryRefresh` Operation worker (`workClass: 'interactive'`),
+respecting a 24-hour cooldown after a `RESOURCE_NOT_FOUND` result on non-forced reads. The
+dashboard retains its existing source-aware and Operation-shaped contracts. Retryable provider
 failures are exhausted in the worker, outside the initiating HTTP request.
 
 ## History admission
