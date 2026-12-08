@@ -89,6 +89,62 @@ describe('dashboard Product-history compatibility surface', () => {
         expect(order.indexOf('points')).toBeLessThan(order.indexOf('product'));
         expect(order.indexOf('operation')).toBeLessThan(order.indexOf('product'));
     });
+
+    it('does not trigger if_missing refresh when an accepted Keepa import already exists for a newer listing', async () => {
+        const requestProductHistoryRefresh = mock(async () => {
+            throw new Error('must not trigger refresh when Keepa already imported the listing');
+        });
+        const response = await getProductHistoryOperationSurface(
+            {
+                marketplaceId: 'ATVPDKIKX0DER',
+                asin: 'B012345678',
+                metric: 'bsrMain',
+                startAt: new Date('2026-05-01T00:00:00.000Z'),
+                limit: 5000,
+                days: 90,
+                format: 'points',
+                bucket: 'auto',
+                refresh: 'if_missing',
+                ownerMerchbaseUserId: 'mbu_test',
+            },
+            {
+                getRequiredProduct: mock(
+                    async () =>
+                        ({
+                            asin: 'B012345678',
+                            amazonListingStatus: 'active',
+                            isMerchListing: true,
+                            rootCategoryBsr: 100_000,
+                            dateFirstAvailable: '2026-07-01T00:00:00.000Z',
+                            keepa: {
+                                fetchedAt: '2026-08-01T12:00:00.000Z',
+                                firstTrackedAt: '2026-07-01T00:00:00.000Z',
+                            },
+                        }) as never
+                ),
+                getProductHistoryPoints: mock(async () => ({
+                    latestImportAt: '2026-08-01T12:00:00.000Z',
+                    categoryNames: {},
+                    points: [
+                        {
+                            categoryId: 7_141_123_011,
+                            categoryName: 'Clothing',
+                            observedAt: '2026-07-10T00:00:00.000Z',
+                            keepaMinutes: 82_624_320,
+                            value: 100_000,
+                            isMissing: false,
+                        },
+                    ],
+                })),
+                hasRecentSuccessfulKeepaImportForAsin: mock(async () => false),
+                requestProductHistoryRefresh,
+                getLatestProductHistoryOperation: mock(async () => null),
+            }
+        );
+
+        expect(response.syncTriggered).toBeFalse();
+        expect(requestProductHistoryRefresh).not.toHaveBeenCalled();
+    });
 });
 
 const createPendingOperation = (): Extract<OperationRecord, { type: 'productHistoryRefresh' }> => ({

@@ -1,7 +1,10 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { products } from '@/db/schema';
-import { getKeepaRefreshDecision } from '@/services/keepa-refresh-policy';
+import {
+    getKeepaRefreshDecision,
+    getReadTriggeredKeepaRefreshDecision,
+} from '@/services/keepa-refresh-policy';
 
 type HistoryEligibility = Pick<
     typeof products.$inferSelect,
@@ -29,6 +32,16 @@ export const shouldKeepaHistoryRefreshAsin = async (identity: {
     const product = await getProductHistoryEligibilitySnapshot(identity);
     return product
         ? getAutomaticHistoryDecision(product)
+        : ({ shouldRefresh: false, reason: 'product_missing' } as const);
+};
+
+export const shouldKeepaHistoryRefreshOnDemandAsin = async (identity: {
+    marketplaceId: string;
+    asin: string;
+}) => {
+    const product = await getProductHistoryEligibilitySnapshot(identity);
+    return product
+        ? getReadTriggeredKeepaRefreshDecision(product)
         : ({ shouldRefresh: false, reason: 'product_missing' } as const);
 };
 

@@ -10,7 +10,10 @@ import {
     recordKeepaHistoryRefreshFailure,
     removeKeepaHistoryRefreshQueueItem,
 } from '@/services/keepa-history-refresh';
-import { shouldKeepaHistoryRefreshAsin } from '@/services/product-history-eligibility';
+import {
+    shouldKeepaHistoryRefreshAsin,
+    shouldKeepaHistoryRefreshOnDemandAsin,
+} from '@/services/product-history-eligibility';
 import { KeepaCapacityDeferredError } from '@/services/providers/keepa/keepa-capacity-types';
 
 export const KEEPA_HISTORY_BATCH_JOB_NAME = 'fetch-keepa-history-batch';
@@ -24,6 +27,7 @@ const defaultDeps = {
     recordKeepaHistoryRefreshFailure,
     removeKeepaHistoryRefreshQueueItem,
     shouldKeepaHistoryRefreshAsin,
+    shouldKeepaHistoryRefreshOnDemandAsin,
 };
 
 type FetchKeepaHistoryBatchDeps = typeof defaultDeps;
@@ -49,10 +53,15 @@ export const fetchKeepaHistoryBatch = async (
 ) => {
     const due: { asin: string; days: number }[] = [];
     for (const asin of asins) {
-        if (!(await deps.getKeepaHistoryRefreshQueueItem({ marketplaceId, asin }))) {
+        const queueItem = await deps.getKeepaHistoryRefreshQueueItem({ marketplaceId, asin });
+        if (!queueItem) {
             continue;
         }
-        if (!(await deps.shouldKeepaHistoryRefreshAsin({ marketplaceId, asin })).shouldRefresh) {
+        const decision =
+            queueItem.source === 'on_demand'
+                ? await deps.shouldKeepaHistoryRefreshOnDemandAsin({ marketplaceId, asin })
+                : await deps.shouldKeepaHistoryRefreshAsin({ marketplaceId, asin });
+        if (!decision.shouldRefresh) {
             await deps.removeKeepaHistoryRefreshQueueItem({ marketplaceId, asin });
             continue;
         }

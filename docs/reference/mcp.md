@@ -54,8 +54,10 @@ then returns any unfinished field as none (`shortName: null`, `cutoutThumbnail:
 { status: 'unavailable' }`) while generation continues; it never returns `TEMPORARILY_UNAVAILABLE`
 just because enrichment is slow or failed. `include` still accepts the removed `'variations'` token
 without error; it resolves to nothing, since owned-listing variant data now comes from
-merchbase-core. `get` and `getMany` return a known Product's last-known listing immediately and
-refresh it in the background; they wait only for Products with no resolved listing.
+merchbase-core. `get` and `getMany` return a known Product's last-known listing immediately and refresh it in the
+background; `history` (and `get` with `marketData`) likewise returns stored history immediately and
+refreshes overdue active Merch Products in the background. They wait only for Products with no
+resolved listing or no prior history yet.
 
 Product `search` returns `items`, `nextCursor`, and `coverage`. Text matches titles only, the
 default sort is `estimatedMonthlySalesDesc`, and a first page that finds nothing for a term never

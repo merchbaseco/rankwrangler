@@ -1,22 +1,20 @@
-import { getLatestProductHistoryOperation, getOperationById } from '@/db/operations.js';
+import { getLatestProductHistoryOperation, getOperationById } from '@/db/operations';
 import {
     KEEPA_FAILURE_RETRY_BASE_MS,
     KEEPA_FETCH_SUCCESS_GUARD_INTERVAL_MS,
-} from '@/services/keepa-refresh-policy.js';
-import type { OperationRecord } from '@/services/operations.js';
-import type {
-    HistoryMetricResult,
-    ProductHistoryFreshness,
-} from '@/services/product-history-agent.js';
+    KEEPA_RESOURCE_NOT_FOUND_COOLDOWN_MS,
+} from '@/services/keepa-refresh-policy';
+import type { OperationRecord } from '@/services/operations';
+import type { ProductHistoryFreshness } from '@/services/product-history-agent';
 import {
     ensureProductHistoryWork,
     PRODUCT_HISTORY_RETRY_AFTER_SECONDS,
-} from '@/services/product-history-operations.js';
+} from '@/services/product-history-operations';
 import {
     coordinateRetrieval,
     RETRIEVAL_DEFAULT_CALLER_TIMEOUT_MS,
     RetrievalRetryableError,
-} from '@/services/retrieval-coordinator.js';
+} from '@/services/retrieval-coordinator';
 
 const PRODUCT_HISTORY_WORK_TIMEOUT_MS = 5 * 60 * 1000;
 const PRODUCT_HISTORY_POLL_INTERVAL_MS = PRODUCT_HISTORY_RETRY_AFTER_SECONDS * 1000;
@@ -30,28 +28,6 @@ export interface ProductHistoryRetrievalDeps {
     now?: () => Date;
     workTimeoutMs?: number;
 }
-
-export const shouldWaitForProductHistory = async ({
-    refresh,
-    points,
-    freshness,
-    coverageStartAt,
-    hasRecentSuccessfulImport,
-}: {
-    refresh: boolean;
-    points: HistoryMetricResult['points'];
-    freshness: ProductHistoryFreshness;
-    coverageStartAt?: Date;
-    hasRecentSuccessfulImport: () => Promise<boolean>;
-}) => {
-    if (refresh && freshness.stale) {
-        return true;
-    }
-    if (hasHistoryCoverage(points, coverageStartAt)) {
-        return false;
-    }
-    return !(await hasRecentSuccessfulImport());
-};
 
 export const buildProductHistoryFreshness = (
     updatedAtValues: Array<string | null>,
@@ -105,12 +81,14 @@ export const awaitProductHistoryRetrieval = async (
                 marketplaceId,
                 asin,
             });
+            const notFoundCooldownMs = refresh
+                ? KEEPA_FAILURE_RETRY_BASE_MS
+                : KEEPA_RESOURCE_NOT_FOUND_COOLDOWN_MS;
             if (
                 latest?.status === 'completed' &&
                 latest.error?.code === 'RESOURCE_NOT_FOUND' &&
-                (!refresh ||
-                    (deps.now?.() ?? new Date()).getTime() - latest.updatedAt.getTime() <
-                        KEEPA_FAILURE_RETRY_BASE_MS)
+                (deps.now?.() ?? new Date()).getTime() - latest.updatedAt.getTime() <
+                    notFoundCooldownMs
             ) {
                 return 'empty' as const;
             }
@@ -199,21 +177,6 @@ const resolveCompletedOperation = (
         'Product history is temporarily unavailable. Retry shortly.',
         { retryAfterSeconds: PRODUCT_HISTORY_RETRY_AFTER_SECONDS }
     );
-};
-
-const hasHistoryCoverage = (
-    points: HistoryMetricResult['points'],
-    coverageStartAt: Date | undefined
-) => {
-    if (points.length === 0) {
-        return false;
-    }
-    if (!coverageStartAt) {
-        return true;
-    }
-
-    const startAtMs = coverageStartAt.getTime();
-    return points.some(point => Date.parse(point.observedAt) <= startAtMs);
 };
 
 const resolveLatestImportAt = (values: Array<string | null>) => {

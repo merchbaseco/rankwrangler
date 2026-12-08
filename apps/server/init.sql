@@ -55,7 +55,8 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- active or deleted),
 -- product_short_names, product_cutout_thumbnails,
 -- product_facet_values, product_facets,
--- product_ingest_queue, keepa_history_refresh_queue, product_history_imports,
+-- product_ingest_queue, keepa_history_refresh_queue (scheduled and read-triggered on-demand
+-- priority rows), product_history_imports,
 -- product_history_series (compact Keepa series, each with its stored lowest point),
 -- keepa_categories,
 --

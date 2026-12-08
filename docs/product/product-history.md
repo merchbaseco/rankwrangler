@@ -24,10 +24,12 @@ Public history resolves a day, week, or month `interval`. Each point is
 `[periodStart, valueAtPeriodEnd]`; each metric summary always exists and contains only `first`,
 `latest`, `min`, and `max`, each nullable.
 
-Current stored coverage returns immediately. Missing or policy-expired coverage starts or joins
-durable collection and waits for the policy-compliant result. Provider failure or request deadline
-exhaustion returns a retryable error; a caller timeout detaches only that caller, and collection may
-continue. Equivalent requests share one durable collection.
+Stored history for any Product that already has an accepted Keepa import returns immediately: if it
+is still within its BSR-tier cadence, no refresh runs; if it is past cadence, RankWrangler enqueues
+a deduplicated background batched refresh while serving the stored series. Only a cold Product with
+no prior Keepa import starts or joins durable collection and waits for the result. Provider failure
+or request deadline exhaustion returns a retryable error; a caller timeout detaches only that
+caller, and collection may continue. Equivalent requests share one durable collection.
 
 A current valid Product with no rank or price history succeeds with `points: []` and a summary whose
 four values are `null`. Price history exposes minor-currency unit, currency code, points, and summary.

@@ -78,7 +78,7 @@ export const getPublicProductHistory = async (
         startAt: canonicalInput.startAt,
         endAt: canonicalInput.endAt,
         format: 'agent',
-        refresh: true,
+        refresh: false,
         ownerMerchbaseUserId: canonicalInput.ownerMerchbaseUserId,
         signal: canonicalInput.signal,
     } satisfies ProductHistorySurfaceInput)) as AgentHistoryResponse;

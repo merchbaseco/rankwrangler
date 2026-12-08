@@ -93,7 +93,7 @@ describe('public Product-history read model', () => {
             asin: input.asin,
             metrics: ['bsr', 'price'],
             format: 'agent',
-            refresh: true,
+            refresh: false,
         });
     });
 

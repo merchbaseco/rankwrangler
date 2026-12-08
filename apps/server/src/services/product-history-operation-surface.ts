@@ -15,7 +15,11 @@ import {
     resolveAgentHistoryWindow,
 } from '@/services/product-history-buckets.js';
 import { buildOperationalLegacyHistoryResponse } from '@/services/product-history-legacy.js';
-import { requestProductHistoryRefresh } from '@/services/product-history-operations.js';
+import { requestProductHistoryRefresh } from '@/services/product-history-operations';
+import {
+    type HistoryDecisionProduct,
+    isHistoryWindowCovered,
+} from '@/services/product-history-read-policy';
 import { getRequiredProduct } from './product-retrieval';
 
 export const productHistoryRefreshModes = ['none', 'if_missing', 'force'] as const;
@@ -66,8 +70,10 @@ export const getProductHistoryOperationSurface = async (
             asin: input.asin,
             maxAgeMs: PRODUCT_HISTORY_PRODUCT_CACHE_MAX_AGE_MS,
         });
-    const readHistory = () =>
-        input.format === 'points' ? getPointsHistory(input, deps) : getMetricHistory(input, deps);
+    const readHistory = (product?: HistoryDecisionProduct) =>
+        input.format === 'points'
+            ? getPointsHistory(input, deps, product)
+            : getMetricHistory(input, deps, product);
 
     // A read that requests no refresh starts no work, so it need not wait for the Product check:
     // both go out together and a missing Product still rejects the read (the dashboard's case).
@@ -75,13 +81,14 @@ export const getProductHistoryOperationSurface = async (
         const [, history] = await Promise.all([requireProduct(), readHistory()]);
         return history;
     }
-    await requireProduct();
-    return await readHistory();
+    const product = await requireProduct();
+    return await readHistory(product);
 };
 
 const getPointsHistory = async (
     input: ProductHistoryOperationSurfaceInput,
-    deps: ProductHistoryOperationSurfaceDeps
+    deps: ProductHistoryOperationSurfaceDeps,
+    product?: HistoryDecisionProduct
 ) => {
     if (!input.metric) {
         throw new TRPCError({
@@ -103,7 +110,14 @@ const getPointsHistory = async (
         }),
         getPendingOperation(input, deps),
     ]);
-    const requested = await requestRefreshIfNeeded(input, result.points, deps);
+    const requested = await requestRefreshIfNeeded(
+        input,
+        result.points,
+        result.latestImportAt,
+        deps,
+        input.startAt,
+        product
+    );
     const operation = requested?.operation ?? pending;
 
     return {
@@ -116,7 +130,8 @@ const getPointsHistory = async (
 
 const getMetricHistory = async (
     input: ProductHistoryOperationSurfaceInput,
-    deps: ProductHistoryOperationSurfaceDeps
+    deps: ProductHistoryOperationSurfaceDeps,
+    product?: HistoryDecisionProduct
 ) => {
     const requestedMetrics = normalizeRequestedMetrics(input.metrics);
     const agentWindow =
@@ -133,7 +148,14 @@ const getMetricHistory = async (
     >;
     const primaryResult = resultsByMetric[resolvePrimaryMetric(requestedMetrics)];
     const requested = primaryResult
-        ? await requestRefreshIfNeeded(input, primaryResult.points, deps, agentWindow?.startAt)
+        ? await requestRefreshIfNeeded(
+              input,
+              primaryResult.points,
+              primaryResult.latestImportAt,
+              deps,
+              agentWindow?.startAt,
+              product
+          )
         : null;
     const operation = requested?.operation ?? (await getPendingOperation(input, deps));
     const syncTriggered = requested?.created ?? false;
@@ -169,13 +191,21 @@ const getMetricHistory = async (
 const requestRefreshIfNeeded = async (
     input: ProductHistoryOperationSurfaceInput,
     points: HistoryMetricResult['points'],
+    latestImportAt: string | null,
     deps: ProductHistoryOperationSurfaceDeps,
-    coverageStartAt = input.startAt
+    coverageStartAt = input.startAt,
+    product?: HistoryDecisionProduct
 ) => {
     const shouldRequest =
         input.refresh === 'force' ||
         (input.refresh === 'if_missing' &&
-            !hasHistoryCoverage(points, coverageStartAt) &&
+            !isHistoryWindowCovered({
+                points,
+                coverageStartAt,
+                keepaFetchedAt: product?.keepa?.fetchedAt ?? latestImportAt,
+                keepaFirstTrackedAt: product?.keepa?.firstTrackedAt,
+                dateFirstAvailable: product?.dateFirstAvailable,
+            }) &&
             !(await deps.hasRecentSuccessfulKeepaImportForAsin({
                 marketplaceId: input.marketplaceId,
                 asin: input.asin,
@@ -219,14 +249,6 @@ const loadMetricEntries = (
             return [metric, result] as const;
         })
     );
-
-const hasHistoryCoverage = (
-    points: HistoryMetricResult['points'],
-    coverageStartAt: Date | undefined
-) =>
-    points.length > 0 &&
-    (!coverageStartAt ||
-        points.some(point => Date.parse(point.observedAt) <= coverageStartAt.getTime()));
 
 const normalizeRequestedMetrics = (metrics: ProductHistoryMetric[] | undefined) =>
     metrics?.length ? Array.from(new Set(metrics)) : (['bsr'] as ProductHistoryMetric[]);

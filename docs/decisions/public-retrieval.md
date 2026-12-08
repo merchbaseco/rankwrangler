@@ -18,12 +18,17 @@ starts or joins durable work and waits. Only an exhausted request deadline or re
 failure returns a retryable error. Durable work may continue after that caller leaves, and retries
 coalesce with it.
 
-Product `get` and `getMany` are the exception for listing data RankWrangler already knows. When a
-Product has a resolved listing (active or deleted), a policy-expired read returns that last-known
-title, thumbnail, and `amazonListingStatus` immediately and queues a background refresh that
-coalesces with any refresh already queued. Only a Product with no resolved listing waits, bounded
-by the caller deadline. An upstream stall therefore cannot turn a Product we already know into a
-retryable error.
+Product `get`, `getMany`, and `history` are the exception for data RankWrangler already knows. When
+a Product has a resolved listing (active or deleted), a policy-expired `get`/`getMany` read returns
+that last-known title, thumbnail, and `amazonListingStatus` immediately and queues a background
+refresh that coalesces with any refresh already queued. Likewise, when a Product already has an
+accepted Keepa import (`keepaFetchedAt` is set), `product.history` (and `product.get` with
+`marketData`) returns stored history immediately; if the Product is past its BSR-tier cadence
+(1–14 days under 1M BSR, or 14 days for ≥1M active Merch when Keepa capacity has surplus), it
+enqueues a deduplicated background refresh into the batched Keepa history queue. Only a Product
+with no resolved listing (for `get`/`getMany`) or no accepted Keepa history yet (for `history` and
+`marketData`) waits, bounded by the caller deadline. An upstream stall therefore cannot turn a
+Product or history series we already know into a retryable error.
 
 Public callers never receive pending Product data, Operations, polling state, provider
 health or timestamps, freshness fields, or a refresh input. `getMany` returns basic listing fields
@@ -56,7 +61,8 @@ Callers still never see a freshness protocol: a last-known listing is simply the
 ## Consequences
 
 - Public consumers handle final data or a retryable error, never a freshness protocol.
-- Product `get`/`getMany` listing data may lag Amazon by up to one background refresh.
+- Product `get`/`getMany` listing data and `product.history` series may lag Amazon/Keepa by up to
+  one background refresh when already stored.
 - A caller that needs short names or cutouts calls `get` once per Product; `get` waits for
   generation up to its deadline and never reports it as pending or retryable.
 - Server-wide generation concurrency limits bound AI provider load; time queued behind them counts
