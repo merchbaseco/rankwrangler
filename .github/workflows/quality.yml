@@ -30,9 +30,9 @@ jobs:
           bun-version: '1.4.4'
 
       # Private @merchbaseco/* packages install with the workflow's own
-      # repository-scoped token, and the licensed @hugeicons-pro scope with its
-      # repository secret; no 1Password access is involved. The production
-      # token lives only in the `production` environment (SEC-51). The licensed
+      # repository-scoped token. The licensed @hugeicons-pro key resolves from
+      # the CI vault through the CI identity, which reads that vault and nothing
+      # else; the production token never reaches pull-request CI (SEC-51). The licensed
       # HeroUI Pro dist download is deliberately NOT done here: nothing in the
       # fast lane imports it (the website's tests are static), and the image
       # build on the Mac mini is the website build's proof.
@@ -40,10 +40,18 @@ jobs:
         timeout-minutes: 5
         env:
           MERCHBASE_GITHUB_NPM_TOKEN: ${{ github.token }}
-          MERCHBASE_HUGEICONS_LICENSE_KEY: ${{ secrets.MERCHBASE_HUGEICONS_LICENSE_KEY }}
+          GH_CI_OP_TOKEN: ${{ secrets.GH_CI_OP_TOKEN }}
         run: |
           set -euo pipefail
-          : "${MERCHBASE_HUGEICONS_LICENSE_KEY:?the MERCHBASE_HUGEICONS_LICENSE_KEY repository secret is not set}"
+          MERCHBASE_HUGEICONS_LICENSE_KEY="$(
+            RANKWRANGLER_RESOLVE_INSTALL_TOKENS=true \
+            bunx varlock@1.16.1 printenv MERCHBASE_HUGEICONS_LICENSE_KEY
+          )"
+          if [ -z "${MERCHBASE_HUGEICONS_LICENSE_KEY}" ]; then
+            echo "MERCHBASE_HUGEICONS_LICENSE_KEY did not resolve; the licensed @hugeicons-pro packages cannot be installed." >&2
+            exit 1
+          fi
+          export MERCHBASE_HUGEICONS_LICENSE_KEY
           bun install --frozen-lockfile
 
       # `check:fast` pins the schema's `test` lifecycle itself, so CI needs no
@@ -84,10 +92,18 @@ jobs:
         timeout-minutes: 5
         env:
           MERCHBASE_GITHUB_NPM_TOKEN: ${{ github.token }}
-          MERCHBASE_HUGEICONS_LICENSE_KEY: ${{ secrets.MERCHBASE_HUGEICONS_LICENSE_KEY }}
+          GH_CI_OP_TOKEN: ${{ secrets.GH_CI_OP_TOKEN }}
         run: |
           set -euo pipefail
-          : "${MERCHBASE_HUGEICONS_LICENSE_KEY:?the MERCHBASE_HUGEICONS_LICENSE_KEY repository secret is not set}"
+          MERCHBASE_HUGEICONS_LICENSE_KEY="$(
+            RANKWRANGLER_RESOLVE_INSTALL_TOKENS=true \
+            bunx varlock@1.16.1 printenv MERCHBASE_HUGEICONS_LICENSE_KEY
+          )"
+          if [ -z "${MERCHBASE_HUGEICONS_LICENSE_KEY}" ]; then
+            echo "MERCHBASE_HUGEICONS_LICENSE_KEY did not resolve; the licensed @hugeicons-pro packages cannot be installed." >&2
+            exit 1
+          fi
+          export MERCHBASE_HUGEICONS_LICENSE_KEY
           bun install --frozen-lockfile
 
       # The runner image ships PostgreSQL's server binaries but leaves them off
