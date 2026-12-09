@@ -29,7 +29,7 @@ jobs:
               env:
                   MERCHBASE_GITHUB_NPM_TOKEN: ${{ github.token }}
                   # The workspace install resolves the website's licensed scope.
-                  CI_OP_TOKEN: ${{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}
+                  GH_CI_OP_TOKEN: ${{ secrets.GH_CI_OP_TOKEN }}
               run: |
                 set -euo pipefail
                 MERCHBASE_HUGEICONS_LICENSE_KEY="$(

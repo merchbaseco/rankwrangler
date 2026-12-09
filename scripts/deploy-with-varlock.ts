@@ -7,7 +7,8 @@ import { requireBakedRevision, requireDeployRevision } from "./deploy-revision";
  * The production deploy runs under the deploy-agent role: every venue that
  * deploys supplies its own 1Password identity under
  * DEPLOY_AGENT_PRODUCTION_OP_TOKEN. The self-hosted GitHub Actions runner
- * injects the GitHub deploy agent's token as a repository secret — the
+ * injects the GitHub deploy agent's token from the `production` environment
+ * (main only) — the
  * preferred path, identical to the Workers repos. When no identity is present
  * this is a supervised operator run, so the script re-execs itself under
  * `op run`, resolving the Mac Mini identity through 1Password desktop
