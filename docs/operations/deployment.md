@@ -62,7 +62,7 @@ Two identities fill the same role slot, `DEPLOY_AGENT_PRODUCTION_OP_TOKEN`:
 
 | Venue | Identity | How it arrives |
 | --- | --- | --- |
-| `Deploy Stack` workflow (preferred) | GitHub deploy agent | Repository secret `GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN` |
+| `Deploy Stack` workflow (preferred) | GitHub deploy agent | `production` environment secret `GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN` (main only) |
 | Operator at the mini | Mac Mini production Varlock | `scripts/deploy-with-varlock.ts` re-execs under `op run` |
 
 The private `@merchbaseco/*` install token reaches the image build as a BuildKit secret mount — never
