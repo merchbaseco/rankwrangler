@@ -22,11 +22,11 @@ download. Three install credentials gate it, all `@internal` schema items resolv
 `HEROUI_PRO_CICD_TOKEN`, which the script bridges onto the vendor installer's `HEROUI_AUTH_TOKEN`.
 `bunfig.toml` sets `ignoreScripts`, so a plain `bun install` leaves `@heroui-pro/react` as a bootstrap
 stub with no `dist/`; rerun `bun run setup` after any dependency change, then restart the website dev
-server so Vite rebuilds its optimized dependencies. The deploy runner puts the fleet deploy identity
-(`GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN`, a `production` environment secret only `main` can read) in
-the schema's `CI_OP_TOKEN` slot, and varlock resolves the licensed tokens from the Development vault.
-Pull-request CI holds no 1Password token: it installs with `github.token` and the
-`MERCHBASE_HUGEICONS_LICENSE_KEY` repository secret.
+server so Vite rebuilds its optimized dependencies. CI and the deploy runner hold no per-token
+secrets. The deploy runner puts the fleet deploy identity (`GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN`, a
+`production` environment secret only `main` can read) in the schema's `CI_OP_TOKEN` slot, and
+varlock resolves the licensed tokens from the Development vault. Pull-request CI uses
+`GH_CI_OP_TOKEN`, which reads only the `CI` vault's copy of the HugeIcons key.
 
 There is no `.env` step. The committed `.env.schema` is the environment contract: it declares every
 variable's canonical name, type, and sensitivity, and resolves values per lifecycle from 1Password.
