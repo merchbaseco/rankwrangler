@@ -29,18 +29,11 @@ jobs:
               env:
                   MERCHBASE_GITHUB_NPM_TOKEN: ${{ github.token }}
                   # The workspace install resolves the website's licensed scope.
-                  CI_OP_TOKEN: ${{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}
+                  # A plain repository secret: this job runs for pull requests.
+                  MERCHBASE_HUGEICONS_LICENSE_KEY: ${{ secrets.MERCHBASE_HUGEICONS_LICENSE_KEY }}
               run: |
                 set -euo pipefail
-                MERCHBASE_HUGEICONS_LICENSE_KEY="$(
-                  RANKWRANGLER_RESOLVE_INSTALL_TOKENS=true \
-                  bunx varlock@1.16.1 printenv MERCHBASE_HUGEICONS_LICENSE_KEY
-                )"
-                if [ -z "${MERCHBASE_HUGEICONS_LICENSE_KEY}" ]; then
-                  echo "MERCHBASE_HUGEICONS_LICENSE_KEY did not resolve; the licensed @hugeicons-pro packages cannot be installed." >&2
-                  exit 1
-                fi
-                export MERCHBASE_HUGEICONS_LICENSE_KEY
+                : "${MERCHBASE_HUGEICONS_LICENSE_KEY:?the MERCHBASE_HUGEICONS_LICENSE_KEY repository secret is not set}"
                 bun install --frozen-lockfile
 
             - name: Validate release metadata
