@@ -73,6 +73,10 @@ phrase only when it is submitted. Background checks adapt to demand and observed
 continuous SP-API acquisition expands through user searches, weekly Amazon Brand Analytics search
 terms and Amazon autocomplete without buying history for every discovery. Shared physical-request capacity protects foreground reads;
 Keepa head/history admission stays separate.
+For pagination with `rankwrangler_keyword`, pass the returned cursor unchanged. The MCP tool
+advertises a single array item schema for clients such as Antigravity and validates each
+position in the cursor key on the server.
+
 Capacity-limited keyword checks retain a retry time without recording a provider failure or a
 successful observation. Freshness health allows that retry and its scheduler grace; actual provider
 failures and abandoned retries still report unhealthy collection.

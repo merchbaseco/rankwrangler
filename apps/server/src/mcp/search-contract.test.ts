@@ -91,6 +91,33 @@ describe('MCP catalog search and keyword evidence', () => {
         }
     });
 
+    it('advertises a portable keyword cursor and validates its positions on the server', async () => {
+        const { client, server } = await connect();
+        try {
+            const name = 'rankwrangler_keyword';
+            const { tools } = await client.listTools();
+            const tool = tools.find(tool => tool.name === name);
+            expect(tool?.inputSchema).toHaveProperty(
+                'properties.cursor.properties.key.items',
+                expect.not.any(Array)
+            );
+
+            const key = [1, 2, 3, 4, 5, 6, 'f21980a8-785a-45d9-98c9-37a66b4b7d04'];
+            const cursor = { asOf: '2026-12-17T12:00:00Z', sort: 'work', key };
+            const args = { operation: 'list', term: 'fishing shirt', cursor };
+            const page = await client.callTool({ name, arguments: args });
+            expect(page.structuredContent).toMatchObject({ data: { cursor } });
+
+            const invalid = await client.callTool({
+                name,
+                arguments: { ...args, cursor: { ...cursor, key: [...key].reverse() } },
+            });
+            expect(invalid.isError).toBe(true);
+        } finally {
+            await Promise.all([client.close(), server.close()]);
+        }
+    });
+
     it('lists keywords by term', async () => {
         const { client, server } = await connect();
         try {

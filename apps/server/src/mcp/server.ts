@@ -1,4 +1,4 @@
-import { keywordDirectoryInput } from '@/api/keyword-directory-input';
+import { keywordDirectoryCursor, keywordDirectoryInput } from '@/api/keyword-directory-input';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
@@ -95,7 +95,15 @@ const keywordFieldsByOperation = {
 const keywordInputSchema = z
     .strictObject(
         {
-            cursor: keywordDirectoryInput.shape.cursor,
+            cursor: keywordDirectoryCursor
+                .extend({
+                    // MCP clients such as Antigravity require a single items schema.
+                    // Keep the exact positional checks when parsing a returned cursor.
+                    key: z
+                        .array(z.union([z.number(), z.string()]))
+                        .pipe(keywordDirectoryCursor.shape.key),
+                })
+                .optional(),
             sort: keywordDirectoryInput.shape.sort.removeDefault().optional(),
             keyword: z.string().trim().min(1).max(200).optional(),
             limit: z.number().int().min(1).max(100).optional(),
