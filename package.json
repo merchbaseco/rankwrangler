@@ -8,7 +8,7 @@
     "packageManager": "bun@1.4.4",
     "scripts": {
         "check": "bun run check:fast && bun run typecheck:website && bun run server:build",
-        "check:fast": "bun run env:check && bun run env:contract && bun run lint:server && bun run test",
+        "check:fast": "bun run env:check && bun run env:contract && bun run lint && bun run test",
         "cli:build": "bun run http-client:build && bun run --filter @rankwrangler/cli build",
         "cli:test:e2e": "bun run cli:build && bun run --filter @rankwrangler/cli test:e2e",
         "db:seed:dev": "varlock run -- bun run --filter @rankwrangler/server database:seed:dev",
@@ -31,9 +31,8 @@
         "http-client:build": "bun run http-client:types && tsc -p packages/http-client/tsconfig.json && node packages/cli/scripts/fix-dist-imports.mjs packages/http-client/dist && cp packages/http-client/src/app-router.d.ts packages/http-client/dist/app-router.d.ts",
         "http-client:test": "bun run --filter @rankwrangler/http-client test",
         "http-client:types": "dts-bundle-generator --no-check -o packages/http-client/src/app-router.d.ts apps/server/src/api/router-public.ts --project tsconfig.http-client.json --external-inlines @merchbaseco/access",
-        "lint": "bun run lint:server && bun run --filter rankwrangler-extension lint",
-        "lint:fix": "bun run --filter rankwrangler-extension lint:fix",
-        "lint:server": "bun run --filter @rankwrangler/server lint",
+        "lint": "oxlint . && node lint/theme/check.mjs",
+        "lint:fix": "oxlint --fix .",
         "extension:preview:chrome": "varlock run -- bun run --filter rankwrangler-extension preview:chrome",
         "release:bump": "node scripts/release/bump-version.mjs",
         "release:check": "node scripts/release/validate-release-metadata.mjs",
@@ -46,7 +45,7 @@
         "typecheck:website": "bun run --filter @rankwrangler/website typecheck",
         "test": "bun run http-client:test && bun run extension:test && bun run test:history-chart && bun run test:lint && bun run test:server && bun run test:release && bun run test:website",
         "test:history-chart": "bun run --filter @rankwrangler/history-chart test",
-        "test:lint": "bun test ./lint",
+        "test:lint": "node --test \"lint/**/*.cases.mjs\"",
         "test:release": "VARLOCK_ENV=test bun test scripts/release --pass-with-no-tests",
         "test:server": "VARLOCK_ENV=test varlock run --no-redact-stdout -- bun test apps/server/src apps/server/test --pass-with-no-tests",
         "test:website": "bun run --filter @rankwrangler/website test",
@@ -54,10 +53,14 @@
         "website:dev": "varlock run -- bun run --filter @rankwrangler/website dev"
     },
     "devDependencies": {
+        "@oxlint/plugins": "1.97.0",
         "@varlock/1password-plugin": "2.0.3",
+        "@zknicker/lint": "file:./tooling/zknicker-lint",
         "concurrently": "8.2.2",
         "dts-bundle-generator": "9.5.1",
+        "oxlint": "1.97.0",
         "typescript": "5.9.3",
+        "ultracite": "8.3.2",
         "varlock": "1.16.1"
     },
     "overrides": {

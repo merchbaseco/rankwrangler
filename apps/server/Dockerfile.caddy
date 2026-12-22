@@ -17,6 +17,7 @@ ENV VITE_RANKWRANGLER_APP_VERSION=${VITE_RANKWRANGLER_APP_VERSION}
 
 COPY package.json bun.lock .npmrc bunfig.toml ./
 COPY patches ./patches
+COPY tooling ./tooling
 COPY scripts/setup-heroui.mjs scripts/heroui-artifacts.mjs ./scripts/
 #
 # Bun workspaces: include referenced workspace manifests so `bun install` can resolve.

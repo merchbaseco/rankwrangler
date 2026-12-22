@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+!/tooling/zknicker-lint/dist/
 
 # Environment variables
 .env
