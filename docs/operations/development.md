@@ -60,6 +60,9 @@ the week to today.
   image. Put new weight in `check` or the separate `Database` job.
 - **Run server tests through `bun run test:server`.** Bare `bun test` lacks the test environment, so one
   import throws and unrelated files fail with `Cannot access 'appRouter' before initialization`.
+- **`tooling/zknicker-lint` is a built copy of the shared lint preset.** Change the source in
+  `~/Programming/agents/packages/lint` and copy the build here. It is vendored because CI and the image
+  build can't reach that repo.
 - **Use the Bun version in `packageManager`.** On 1.4.2, three tests in `trpc-websocket-auth.test.ts` fail
   because its WebSocket client drops the `Origin` header.
 - **A Gitleaks finding on a fake value:** use an obvious placeholder, or allow that one path and pattern.

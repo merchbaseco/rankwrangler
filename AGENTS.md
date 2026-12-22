@@ -42,8 +42,10 @@ trust the code and fix the doc in the same change.
   `apps/website/src/styles/theme/`, then a class there, and a class at the call site only for a true
   one-off. Don't restyle a HeroUI component's padding or gap where you use it.
 - Keep source files under 300 lines. A few older ones are over.
-- When you find a trap the code doesn't show, add a lint rule or a test that catches it. If neither can,
-  write a one-line `// WARNING:` beside the code.
+- No comments: lint allows only a one-line `// WARNING:`. When you find a trap the code doesn't show, add a
+  lint rule or a test that catches it. If neither can, write that line beside the code.
+- `bun run lint` runs the shared `@zknicker/lint` preset and this repo's own rules in `lint/`, each with
+  `.cases.mjs` tests. Exceptions sit in the config with a reason.
 
 ## Checks
 

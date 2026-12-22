@@ -28,6 +28,10 @@ with the date. Read published numbers such as rate limits live:
   up marks live listings deleted during an outage (2026-02-26).
 - **Every size and color shares the parent's sales rank.** Checked on clothing, phone cases, PopSockets,
   mugs, tumblers, yoga mats, pillow covers and backpacks (2026-10-30).
+- **Amazon shows a list price only during a discount.** No list price, or one at or below the current price,
+  means the listing is at its normal price.
+- **The "bought in past month" badge is a floor, not a count.** It climbs in steps, disappears under 50 a
+  month, and is missing on some fast sellers. Keepa passes it on as `monthlySold`.
 - **Catalog search order is not Amazon's search-page order,** and it shifts between calls. Never show it as
   organic rank (2026-10).
 - **Merch listings carry template bullets and standard package sizes, with exceptions.** Amazon rewrote the

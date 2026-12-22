@@ -76,6 +76,9 @@ Delete an entry when the code stops doing it. Facts about Amazon, Keepa and othe
   own limiter drew 429s and slowed scans for ten hours. Bulk work queues a server job instead.
 - **One waiting or running job per entity.** Jobs re-check their state, so a lost or repeated job does no
   harm.
+- **Autocomplete calls leave through a Cloudflare Worker,** so Amazon never sees automated requests from the
+  server's own IP. Their daily ceiling is `daily_limit` in the `autocomplete` row of
+  `keyword_mining_capacity`, and it is raised there, not in code.
 - **Paused means nothing new is admitted.** Work already sent still saves. The weekly import keeps running
   because it uses no scan capacity.
 - **Only schedule queues are recreated when their policy changes.** Entity queues hold real work.
@@ -90,8 +93,8 @@ Delete an entry when the code stops doing it. Facts about Amazon, Keepa and othe
 - **Event counts are folded 15 minutes behind,** so events that commit late are still counted.
 - **Realtime events carry ids, not data,** and are sent inside the transaction that made the change.
 - **LISTEN needs the direct database port.** The pooled port can't hold it.
-- **The stored-answer lint rule has blind spots:** renamed imports, table names built at runtime, tables
-  passed as arguments, and SQL run by hand.
+- **The stored-answer lint rule has blind spots:** table names built at runtime, tables passed as
+  arguments, and SQL run by hand.
 
 ## Website
 
