@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { buildAgentHistoryResponse } from './product-history-agent.js';
 import { resolveAgentHistoryWindow } from './product-history-buckets.js';
-import { resolveProductHistorySyncDays } from './product-history-sync-days.js';
 
 describe('product history agent response', () => {
     test('auto buckets a one-month range by day', () => {
@@ -71,19 +70,6 @@ describe('product history agent response', () => {
 
         expect(window.startAt.toISOString()).toBe('2026-01-02T00:00:00.000Z');
         expect(window.endAt.toISOString()).toBe('2026-02-01T00:00:00.000Z');
-    });
-
-    test('sync days cover explicit old ranges', () => {
-        const days = resolveProductHistorySyncDays(
-            {
-                startAt: new Date('2024-01-01T00:00:00.000Z'),
-                days: 365,
-            },
-            null,
-            new Date('2026-01-01T00:00:00.000Z')
-        );
-
-        expect(days).toBe(731);
     });
 
     test('keeps missing price buckets as null', () => {

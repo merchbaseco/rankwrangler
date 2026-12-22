@@ -156,6 +156,7 @@ const observeKeyword = async (term: string, heads: [string, number, Date?][], of
         heads.map(([asin, rank, firstAvailable]) =>
             discoveryProduct(asin, {
                 rootCategoryBsr: rank,
+                thumbnailUrl: `https://m.media-amazon.com/images/I/${asin}.jpg`,
                 fetchedAt: at.toISOString(),
                 dateFirstAvailable: (firstAvailable ?? new Date(at.getTime() - 400 * DAY))
                     .toISOString()
@@ -207,5 +208,7 @@ const storeShortName = async (asin: string, shortName: string, current: boolean)
         ),
         state: 'ready',
         shortName,
+        claimId: crypto.randomUUID(),
+        attemptedAt: now,
     });
 };

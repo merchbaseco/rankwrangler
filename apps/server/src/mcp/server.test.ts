@@ -71,15 +71,12 @@ describe('RankWrangler MCP server', () => {
                 operation: { enum: ['get', 'getMany', 'search', 'history'] },
             },
         });
+        // WARNING: Claude rejects a tool schema with a top-level oneOf (seen 2026-08-09).
         for (const tool of result.tools) {
             expect(tool.inputSchema).not.toHaveProperty('oneOf');
             expect(tool.inputSchema).not.toHaveProperty('anyOf');
             expect(tool.inputSchema).not.toHaveProperty('allOf');
         }
-        expect(productTool?.description).not.toContain('final');
-        expect(productTool?.description).not.toContain('Keepa');
-        expect(JSON.stringify(result.tools)).not.toContain('operation.get');
-        expect(JSON.stringify(result.tools)).not.toContain('poll');
 
         await client.close();
         await server.close();

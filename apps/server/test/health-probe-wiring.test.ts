@@ -26,4 +26,15 @@ describe('health probe wiring', () => {
         expect(liveHandle).toBeGreaterThan(-1);
         expect(spaHandle).toBeGreaterThan(liveHandle);
     });
+
+    it('sends MCP and OAuth discovery to the server, not the website', () => {
+        const mcpPaths = caddyfile.match(/@mcp path (.+)/)?.[1]?.split(' ');
+        expect(mcpPaths).toEqual([
+            '/mcp',
+            '/.well-known/oauth-protected-resource',
+            '/.well-known/oauth-protected-resource/mcp',
+        ]);
+        expect(caddyfile).toMatch(/handle @mcp \{\s+reverse_proxy server:8080/);
+        expect(caddyfile.indexOf('handle @mcp')).toBeLessThan(caddyfile.indexOf('    handle * {'));
+    });
 });
