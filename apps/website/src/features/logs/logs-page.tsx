@@ -19,12 +19,6 @@ import { LogRowContextMenu } from './log-row-context-menu';
 import { LogToolbar } from './log-toolbar';
 import { useEventLogs } from './use-event-logs';
 
-/**
- * Logs (pane layout on the content surface, no dedicated mock): every event the server records,
- * newest first, as a dense grid. The search rides in the banner;
- * type, level and status filter from the pane bar; selecting a row (click or
- * j/k) opens its full payload in a pane beside the table.
- */
 export const LogsPage = () => {
     const [search, setSearch] = useState('');
     const [levels, setLevels] = useState<EventLogLevel[]>([]);
@@ -32,7 +26,6 @@ export const LogsPage = () => {
     const [type, setType] = useState<EventLogTypeFilter>('all');
     const [isLive, setIsLive] = useState(true);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    // The shell's search pill reports the phrase once typing settles.
     const deferredSearch = search.trim();
 
     const { logs, query } = useEventLogs(
@@ -50,7 +43,6 @@ export const LogsPage = () => {
         setSearch('');
     };
 
-    // Phones show the event in a sheet; selecting a row opens it.
     const sheet = useDetailSheet();
     useRowCursor({
         attribute: 'data-log-row-id',
@@ -167,8 +159,6 @@ const LogsEmptyState = ({
     );
 };
 
-// A filtered page checks a bounded number of the newest events, so an empty one may have older
-// matches: say so rather than "nothing matches".
 const emptyDescription = (hasError: boolean, hasFilters: boolean, hasMore: boolean) => {
     if (hasError) {
         return 'The server did not answer. Refresh to try again.';

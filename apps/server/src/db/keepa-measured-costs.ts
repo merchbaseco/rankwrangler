@@ -1,19 +1,13 @@
 import { type SQL, sql } from 'drizzle-orm';
 import type { db } from './index';
 
-// Recent settled calls each operation's cost is measured over. Keepa prices are fixed per request
-// kind, so a window answers the same as all history while following a price change within days.
 export const KEEPA_MEASURED_COST_WINDOW = 500;
 const olderKept = sql.raw(String(KEEPA_MEASURED_COST_WINDOW - 1));
 
-/** The measured per-item cost of `operation` as a scalar subquery: one primary-key row. */
 export const measuredKeepaCost = (operation: 'product' | 'search'): SQL =>
     sql`(select cost from keepa_measured_costs where operation=${operation})`;
 
-/**
- * Adds one settled call's per-item cost to its operation's window and recomputes the 95th
- * percentile. Callers hold the capacity lock, so the read-modify-write cannot interleave.
- */
+// WARNING: call only under the capacity lock, or concurrent read-modify-writes lose costs
 export const recordKeepaMeasuredCost = async (
     tx: Pick<typeof db, 'execute'>,
     { operation, cost, now }: { operation: 'product' | 'search'; cost: number; now: Date }

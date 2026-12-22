@@ -14,11 +14,8 @@ const probePostgres = async () => {
     await db.execute(sql`SELECT 1`);
 };
 
-/**
- * True when the provider is unreachable: at least `PROVIDER_HEALTH_MIN_CALLS` calls in the window
- * and not one answered. A 429 is an answer (out of tokens or throttled), so it never counts.
- */
 export const probeProviderDown = (provider: ProviderHealthCheckName) => async (now: Date) => {
+    // WARNING: A 429 counts as answered (out of tokens or throttled), so it never marks a provider down.
     const [row] = await db
         .select({
             calls: sql<number>`count(*)::int`,

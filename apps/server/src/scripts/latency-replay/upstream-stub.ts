@@ -1,6 +1,3 @@
-// Preloaded into a local development server by `latency-replay` (`tsx --import`), never imported by
-// the application. Keepa search and product answer from here after calibrated delays; every other
-// non-loopback host fails closed, so a replay never spends a provider key.
 import http from 'node:http';
 import https from 'node:https';
 // @ts-expect-error - SDK doesn't export types properly in package.json
@@ -9,7 +6,6 @@ import { CatalogitemsSpApi } from '@amazon-sp-api-release/amazon-sp-api-sdk-js';
 const keepaSearchMs = Number(process.env.RW_REPLAY_KEEPA_SEARCH_MS ?? 14_000);
 const keepaProductMs = Number(process.env.RW_REPLAY_KEEPA_PRODUCT_MS ?? 2000);
 const spApiCatalogMs = Number(process.env.RW_REPLAY_SPAPI_CATALOG_MS ?? 700);
-// Share of a search's results RankWrangler has never resolved; they need SP-API before answering.
 const newProductShare = Number(process.env.RW_REPLAY_NEW_PRODUCT_SHARE ?? 1);
 const asins = (process.env.RW_REPLAY_ASINS ?? '').split(',').filter(Boolean);
 const resultsPerSearch = 20;
@@ -79,8 +75,6 @@ for (const module of [http, https]) {
     }) as typeof module.get;
 }
 
-// A long-tail term mostly surfaces Products RankWrangler has never resolved: stable new ASINs per
-// term, so a repeated term finds them stored. The rest are seeded, already-resolved Products.
 const productsFor = (term: string) => {
     const start = hash(term) % asins.length;
     const fresh = Math.round(resultsPerSearch * newProductShare);
@@ -95,7 +89,6 @@ const productsFor = (term: string) => {
     }));
 };
 
-// SP-API Catalog search answers through the SDK the provider uses, after a calibrated delay.
 CatalogitemsSpApi.CatalogApi.prototype.searchCatalogItems = async function (
     marketplaceIds: string[],
     options: { identifiers?: string[] }

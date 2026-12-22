@@ -4,19 +4,12 @@ import { collectRequestTiming } from '@/utils/request-timing';
 
 const startedAt = new WeakMap<object, number>();
 const loopAt = new WeakMap<object, ReturnType<typeof nodePerformance.eventLoopUtilization>>();
-// Event-loop delay over the last ten seconds, so a response shows whether the process was stalled.
 const loopDelay = monitorEventLoopDelay({ resolution: 10 });
 loopDelay.enable();
 setInterval(() => loopDelay.reset(), 10_000).unref();
 const authMs = new WeakMap<object, number>();
 const spans = new WeakMap<object, { name: string; ms: number }[]>();
 
-/**
- * Adds `Server-Timing: auth;dur=…, <phase>;dur=…, total;dur=…` to `/api/*` responses so browser
- * timings split request authorization and measured phases from the rest, plus `busy` (percent of
- * the request the event loop spent running other work) and `lag` (worst event-loop delay in the
- * last ten seconds). Durations only.
- */
 export const registerServerTiming = (fastify: FastifyInstance) => {
     fastify.addHook('onRequest', (request, _reply, done) => {
         startedAt.set(request.raw, performance.now());
@@ -48,7 +41,6 @@ export const registerServerTiming = (fastify: FastifyInstance) => {
     });
 };
 
-/** Runs a request's authorization and records how long it took for `Server-Timing`. */
 export const timeAuthorization = async <T>(
     request: FastifyRequest,
     authorize: () => Promise<T>

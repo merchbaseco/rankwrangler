@@ -7,11 +7,6 @@ import { GeneralSettings } from './general-settings';
 import { NotificationSettings } from './notification-settings';
 import { type SettingsPage, settingsSections } from './settings-navigation';
 
-/**
- * Settings: a stock Modal holding vertical Tabs (a horizontal row on a phone),
- * one tab per section. System metrics live on System Status (`/status`), not here.
- * The shell remounts this per open (`key`), so `initialPage` is read once.
- */
 export const SettingsModal = ({
     initialPage = 'general',
     onOpenChange,
@@ -21,7 +16,6 @@ export const SettingsModal = ({
     onOpenChange: (open: boolean) => void;
     open: boolean;
 }) => {
-    // A phone has no room for the rail beside the page, so the sections become a scrolling row.
     const isWide = useMediaQuery('(min-width: 48rem)', { initializeWithValue: true });
     const [section, setSection] = useState<SettingsPage>(initialPage);
 

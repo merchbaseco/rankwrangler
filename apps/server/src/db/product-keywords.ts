@@ -9,14 +9,6 @@ import { familyProductId } from './product/product-family';
 
 export const PRODUCT_KEYWORDS_LIMIT = 200;
 
-/**
- * Keywords a Product (or the family a variant ASIN belongs to) is a retained member of, with its
- * organic placement, the keyword's standing, and the keyword's research shelf (top-ten Merch
- * shelf, its median BSR and fresh count, twelve weekly scores) as the keyword directory shows
- * them, in one statement. Placement comes from the newest Search run of each page for that
- * keyword; a Product missing from those runs has null placement even if an older run placed it.
- * Pages are 1-based. Ordered by placement, then standing score, then term.
- */
 export const listProductKeywords = async (
     identity: { marketplaceId: string; asin: string },
     asOf = new Date().toISOString()

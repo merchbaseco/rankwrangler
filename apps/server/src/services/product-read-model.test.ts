@@ -396,7 +396,6 @@ describe('public Product read model', () => {
             curve
         );
 
-        // 40 · (12,345 / 100,000)^-1 ≈ 324.02 at the current rank, not the 30-day average 15,000.
         expect(result.estimatedMonthlySales).toBe(324);
         expect(result.listing.imageUrl).toBe('https://m.media-amazon.com/images/I/a.jpg');
     });

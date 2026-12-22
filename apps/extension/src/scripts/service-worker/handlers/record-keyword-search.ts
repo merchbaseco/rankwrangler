@@ -2,7 +2,6 @@ import { McpToolError } from "../mcp-client";
 import { rankWranglerMcp } from "../rankwrangler-mcp";
 
 const RECORDED_KEY = "recordedKeywordSearches";
-/** Each term is reported once per browser session; result pages 2, 3… repeat the same term. */
 const recordedThisWorker = new Set<string>();
 
 export const handleRecordKeywordSearch = async (term: string) => {

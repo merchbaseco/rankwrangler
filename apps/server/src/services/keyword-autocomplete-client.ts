@@ -16,8 +16,6 @@ export const parseAutocompleteSuggestions = (seed: string, input: unknown) => {
             responseSchema
                 .parse(input)
                 .suggestions.filter(row => row.type === 'KEYWORD')
-                // A missing value means the format changed and fails loudly; an empty or overlong
-                // value is skipped, since failing the seed would repeat on every retry.
                 .map(row => normalizeDiscoveryKeyword(keywordSuggestionSchema.parse(row).value))
                 .map(term => term.toLowerCase())
                 .filter(term => term.length <= 200)
@@ -32,7 +30,6 @@ export const createAutocompleteRelayUrl = (relayBaseUrl: string, seed: string) =
     return url;
 };
 
-/** Executes a single Amazon autocomplete request strictly through the Cloudflare Worker relay. */
 export const fetchKeywordAutocompleteResponse = (
     seed: string,
     relay: Readonly<{ url: string; token: string }>,

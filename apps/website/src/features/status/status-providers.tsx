@@ -12,11 +12,6 @@ import {
 } from './status-model';
 import { Headline, SegmentedBar, StatusBlock, StatusCard, StatusSection } from './status-panel';
 
-/**
- * One column per provider: the last hour's usage against its allowance, the last day's throttles
- * and errors, and beneath them the refresh tiers that decide when it is called. Both cards read
- * the same way (headline, one bar per row, tier table) and share their row lines.
- */
 export const StatusProviders = ({
     status,
     tiers,
@@ -30,7 +25,6 @@ export const StatusProviders = ({
     </div>
 );
 
-/** Keepa: tokens spent in the last hour by work class, each against the hour's shared refill. */
 const KeepaSection = ({
     status,
     tiers,
@@ -91,7 +85,6 @@ const KeepaSection = ({
     );
 };
 
-/** SP-API: each operation's last hour against its own rate limit, the busiest one leading. */
 const SpApiSection = ({
     status,
     tiers,
@@ -136,10 +129,6 @@ const SpApiSection = ({
     );
 };
 
-/**
- * One line per row: name, a bar of the last hour against its limit, and the count. `showLimit`
- * trails each count with its own limit; rows drawing on one shared allowance leave it to the aside.
- */
 const UsageRows = ({
     rows,
     showLimit = false,

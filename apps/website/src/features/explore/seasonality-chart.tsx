@@ -11,13 +11,6 @@ import {
     seasonWeekLabel,
 } from './seasonality-geometry';
 
-/**
- * A keyword's last year at a glance, in the Grid direction's halftone: the
- * weekly sales-strength line over a dotted fill, month names under it. The
- * pointer reads the week under it. It measures its width and draws at that
- * pixel size so the dots stay round; its frame caps the width so the dot
- * texture never runs on too long.
- */
 export const SeasonalityChart = ({ height, season }: { height: number; season: Season }) => {
     const { ref, width } = useElementWidth<HTMLDivElement>();
     const geometry = useMemo(
@@ -25,7 +18,7 @@ export const SeasonalityChart = ({ height, season }: { height: number; season: S
         [season, height, width]
     );
     const [hovered, setHovered] = useState<number | null>(null);
-    // A fragment-safe id prefix: React's ids carry punctuation `url(#…)` would need escaping.
+    // WARNING: React's useId has punctuation that breaks url(#...) references, so strip it.
     const id = `season${useId().replace(nonWord, '')}`;
     const handlePointerMove = (event: PointerEvent<SVGSVGElement>) => {
         if (geometry) {
@@ -96,7 +89,6 @@ export const SeasonalityChart = ({ height, season }: { height: number; season: S
     );
 };
 
-/** The week under the pointer: its strength as drawn, then the sales behind it. */
 const WeekTip = ({
     geometry,
     season,

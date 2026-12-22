@@ -2,11 +2,6 @@ import { Button, Dropdown, Label, type Selection } from '@heroui/react';
 import { Icon, type IconGlyph } from '@/components/ui/icon';
 import { FilterToken } from '@/features/shell/filter-token-menu';
 
-/**
- * A multi-select filter behind one outline trigger: Level or Status. The
- * trigger shows how many values are on, so an active filter stays visible
- * without opening the menu.
- */
 export const LogFilterMenu = <T extends string>({
     icon,
     label,

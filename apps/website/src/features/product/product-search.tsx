@@ -3,10 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { ShellSearch } from '@/features/shell/shell-search';
 import { useSubmitSearchInterest } from '@/features/shell/use-submit-search-interest';
 
-/**
- * The banner search on a Product page: a product has nothing to filter,
- * so it searches designs and Enter opens Explore's results for the phrase.
- */
 export const ProductSearch = () => {
     const navigate = useNavigate();
     const submit = useSubmitSearchInterest();
@@ -29,5 +25,4 @@ export const ProductSearch = () => {
     );
 };
 
-/** Typing alone stays on the page; only Enter leaves for Explore. */
 const ignoreDraft = () => {};

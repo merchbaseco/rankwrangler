@@ -22,7 +22,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword scheduling
         await retireKeywordAdmissions(now);
         const after = [...(await db.execute<Snapshot>(snapshot))];
         expect(after).toEqual(captured);
-        // The fixture exercises every transition, including two in one tick.
         const reasons = new Set(after.map(row => `${row.tier}:${row.admission_reason}`));
         for (const outcome of [
             'cold:leaseExpired',
@@ -81,7 +80,6 @@ type Snapshot = {
 const snapshot = sql`select id, tier, interval_days, next_due_at::text, admission_reason
     from catalog_queries order by id`;
 
-// The statements retireKeywordAdmissions ran before it became one, kept as the reference.
 const referenceRetire = (moment: Date) => {
     const t = sql.raw(`'${moment.toISOString()}'::timestamp`);
     const inactiveBefore = sql.raw(
@@ -128,8 +126,6 @@ const explainAll = async (statements: ReturnType<typeof sql>[]) =>
         return plans;
     });
 
-// Every combination that matters to the transitions, interleaved by coprime cycles, plus the
-// long tail of stored keywords nobody asked for that makes up most of production.
 const seedQueries = async () => {
     const tiers = ['stored', 'probation', 'hot', 'cold', 'warm'];
     const reasons = [
@@ -156,8 +152,6 @@ const seedQueries = async () => {
             normalizedTerm: `term ${index}`,
             displayTerm: `term ${index}`,
             tier,
-            // Only admission writes researchLease, always with tier hot, and every write that
-            // stores a keyword rewrites its reason, so no stored row carries a research lease.
             admissionReason: tier === 'stored' && reason === 'researchLease' ? null : reason,
             activeUntil: leases[index % leases.length],
             probationUntil: probations[index % probations.length],

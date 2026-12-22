@@ -43,7 +43,6 @@ describe('fitSalesCurve', () => {
         const curve = fitSalesCurve(simulate(truth, 6_000));
         expect(curve).not.toBeNull();
         if (!curve) return;
-        // Bends sit on a ×1.5 grid, so each lands within one step of the truth.
         expect(Math.abs(Math.log(curve.knots[0] / truth.knots[0]))).toBeLessThan(Math.log(1.5));
         expect(Math.abs(Math.log(curve.knots[1] / truth.knots[1]))).toBeLessThan(Math.log(1.5));
         expect(Math.abs(curve.headSlope - truth.headSlope)).toBeLessThan(0.15);
@@ -62,7 +61,6 @@ describe('fitSalesCurve', () => {
         const curve = fitSalesCurve(observations);
         expect(curve).not.toBeNull();
         if (!curve) return;
-        // Typical badged shirt per rank: 10–20K ≈1,400, 20–40K ≈750, 40–80K ≈350, ≈200 at #100K.
         const anchors = [
             [10_000, 1_400],
             [30_000, 700],
@@ -73,7 +71,6 @@ describe('fitSalesCurve', () => {
             const ratio = curveMedianSales(curve, bsr) / typical;
             expect(Math.abs(Math.log(ratio))).toBeLessThan(Math.log(1.6));
         }
-        // The single bend at #300K this curve replaced scored 36,986.0 on the same snapshot.
         expect(salesCurveNegativeLogLikelihood(observations, curve)).toBeLessThan(36_900);
     });
 
@@ -104,7 +101,6 @@ const middleSlope = (curve: SalesCurve) =>
     (curve.logSalesAtKnots[1] - curve.logSalesAtKnots[0]) /
     Math.log(curve.knots[1] / curve.knots[0]);
 
-/** Production observations as the fit reads them: one row per log-rank bin and badge reading. */
 const readSnapshot = (): SalesObservation[] =>
     readFileSync(
         join(import.meta.dir, 'fixtures/sales-curve-observations-2026-11-19.jsonl'),
@@ -115,10 +111,6 @@ const readSnapshot = (): SalesObservation[] =>
         .map(line => JSON.parse(line) as { bin: number; sold: number | null; count: number })
         .map(row => ({ bsr: Math.exp(row.bin / 8), sold: row.sold, count: row.count }));
 
-/**
- * Products at log-uniform ranks, read as Keepa reports Amazon's badge and counted per log-rank
- * bin and badge reading, as readSalesCurveObservations groups them.
- */
 const simulate = (curve: SalesCurve, count: number): SalesObservation[] => {
     const random = seeded(7);
     const rows = new Map<string, SalesObservation>();
@@ -140,7 +132,6 @@ const badgeFloor = (sold: number) => {
     return Math.floor(sold / step) * step;
 };
 
-/** Mulberry32: a small deterministic generator, so the fit sees the same sample every run. */
 const seeded = (seed: number) => {
     let state = seed;
     return () => {

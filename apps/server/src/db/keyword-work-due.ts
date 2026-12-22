@@ -3,22 +3,15 @@ import { db } from './index';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// Read-only lists of keyword-pipeline entities whose next step is due. The scheduler enqueues them;
-// each job then re-checks and claims its entity, so a stale list never duplicates durable work.
 const lease = sql`interval '5 minutes'`;
 
-// Due keyword scans, read from the `scan_due_at` index (see syncKeywordTargets) so the listing
-// touches only the rows it returns. Heads come first, then depth (a continuing pass already past
-// its first page) fills the rest. Oldest due first; targets due at the same instant, like trials
-// registered together, are listed most searched first (Brand Analytics rank).
 export const listDueKeywordScans = async (now: Date, limit: number) => {
     const heads = await listDue(now, false, limit);
     const depth = heads.length < limit ? await listDue(now, true, limit - heads.length) : [];
     return [...heads, ...depth];
 };
 
-// Tracked keyword heads due for recheck, read from `discovery_targets_tracked_scan_due_idx` so a
-// weekly Brand Analytics trial burst cannot bury due tracked checks behind older trial timestamps.
+// WARNING: separate read on purpose, so a weekly trial burst cannot bury due tracked checks behind older trials
 export const listDueTrackedHeadScans = (now: Date, limit: number) =>
     db.execute<{ id: string; depth: boolean; tracked: boolean }>(sql`
         select t.id,false depth,true tracked from discovery_targets t
@@ -27,10 +20,6 @@ export const listDueTrackedHeadScans = (now: Date, limit: number) =>
         order by t.scan_due_at,t.id
         limit ${limit}`);
 
-// Tracked seeds whose one-time autocomplete expansion has not completed. Seeds with a pending
-// expansion come first (a retry or deferral, oldest due first, unclaimed), from the
-// `keyword_autocomplete_due_idx`; seeds never attempted fill the rest, most popular first, from
-// `discovery_targets_autocomplete_due_idx`. Either read touches only the rows it returns.
 export const listDueAutocomplete = async (
     now: Date,
     limit: number,
@@ -44,7 +33,6 @@ export const listDueAutocomplete = async (
     return [...pending, ...fresh];
 };
 
-// Keyword prefixes whose one-time autocomplete expansion has not completed.
 export const listDuePrefixAutocomplete = async (now: Date, limit: number) =>
     db.execute<{ id: string }>(sql`
         select id from keyword_prefixes

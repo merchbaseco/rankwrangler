@@ -5,15 +5,8 @@ import { type KeepaHistorySeries, lowestKeepaPoint } from '@/services/keepa-hist
 
 type Executor = Pick<typeof db, 'insert'>;
 
-/** Which side keeps its value when the stored and incoming series share a Keepa minute. */
 export type SeriesMergePrecedence = 'incoming' | 'stored';
 
-/**
- * Upserts one Product's series, one statement for every metric. An existing series is merged with
- * the incoming one rather than replaced, matching point-level upserts: a fetch with a shorter
- * window never erases older history. The merge runs inside `ON CONFLICT DO UPDATE`, which holds
- * the row lock, so concurrent writers cannot lose each other's points.
- */
 export const writeProductHistorySeries = async (
     executor: Executor,
     productId: string,
@@ -34,6 +27,7 @@ export const writeProductHistorySeries = async (
                 lowestPoint: lowestKeepaPoint(entry),
             }))
         )
+        // WARNING: merge inside ON CONFLICT, under the row lock; read-then-write loses concurrent writers' points
         .onConflictDoUpdate({
             target: [
                 productHistorySeries.productId,
@@ -45,7 +39,6 @@ export const writeProductHistorySeries = async (
         });
 };
 
-/** The `ON CONFLICT DO UPDATE` assignments that merge `excluded` into the stored series. */
 export const mergeSeriesOnConflict = (prefer: SeriesMergePrecedence) => ({
     keepaMinutes: mergedSeriesColumn('m', prefer),
     keepaValues: mergedSeriesColumn('v', prefer),
@@ -56,12 +49,6 @@ export const mergeSeriesOnConflict = (prefer: SeriesMergePrecedence) => ({
     updatedAt: sql`now()`,
 });
 
-/**
- * The lowest `[value, minute]` across a Product family's stored Keepa series for one metric, or
- * null. A series written before `lowest_point` existed has it null; this statement computes it from
- * the arrays once and stores it, so later reads touch one small column. It lives here because this
- * module owns every `product_history_series` write (the `stored-answer-owner` lint rule).
- */
 export const readLowestSeriesPoint = async (
     product: { marketplaceId: string; asin: string },
     metric: string
@@ -90,7 +77,6 @@ export const readLowestSeriesPoint = async (
     return best && best.length === 2 ? ([best[0], best[1]] as const) : null;
 };
 
-/** A Product's stored series for one metric, every category unless one is named. */
 export const readProductHistorySeries = async ({
     marketplaceId,
     asin,
@@ -127,7 +113,6 @@ export const readProductHistorySeries = async ({
     return rows;
 };
 
-/** Stored point counts per metric for one Product, summed across categories. */
 export const countProductHistoryPoints = async (productId: string, source: string) => {
     const rows = await db
         .select({
@@ -145,18 +130,12 @@ export const countProductHistoryPoints = async (productId: string, source: strin
     return Object.fromEntries(rows.map(row => [row.metric, row.count])) as Record<string, number>;
 };
 
-/**
- * One column of the merged series: the union of stored and incoming points by Keepa minute, the
- * preferred side winning a shared minute, ordered by minute. Both columns order the same distinct
- * set the same way, so the arrays stay parallel.
- */
 const mergedSeriesColumn = (column: 'm' | 'v', prefer: SeriesMergePrecedence) =>
     sql.raw(`(
         select array_agg(merged.${column} order by merged.m)
         from ${mergedPoints(prefer)} as merged
     )`);
 
-/** The merged point set as a derived table: one row per minute, the preferred side's value. */
 const mergedPoints = (prefer: SeriesMergePrecedence) => {
     const incomingRank = prefer === 'incoming' ? 0 : 1;
     return `(
@@ -175,8 +154,6 @@ const mergedPoints = (prefer: SeriesMergePrecedence) => {
         )`;
 };
 
-// A stored series' lowest point from its arrays: the lowest non-missing value and its earliest
-// minute, `{}` when every point is missing.
 const lowestPointOf = (minutes: SQL, values: SQL) => sql`(
     select coalesce(min(array[h.v, h.m]) filter (where h.v >= 0), '{}'::int[])
     from unnest(${minutes}, ${values}) h(m, v)

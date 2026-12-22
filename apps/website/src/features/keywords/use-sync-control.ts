@@ -1,12 +1,6 @@
 import { api } from '@/lib/trpc';
 import { useSyncControlChanged } from './use-sync-control-changed';
 
-/**
- * Automatic keyword sync state (`syncControl.get`) and the admin-only toggle
- * (`syncControl.set`). Non-admins read the state; `canManage` gates the toggle.
- * It never polls: `syncControl.changed` refetches it, and a change writes its
- * acknowledged result straight into the cache.
- */
 export const useSyncControl = () => {
     useSyncControlChanged();
     const utils = api.useUtils();

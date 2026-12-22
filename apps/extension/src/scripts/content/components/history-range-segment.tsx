@@ -4,10 +4,6 @@ import {
 	historyRanges,
 } from "@rankwrangler/history-chart/rank-history-axis";
 
-/**
- * The chart's 30d/90d/1y/All windows as a small segmented control, drawn like
- * the website's HeroUI `Segment` (a sunken well, the chosen window raised).
- */
 export const HistoryRangeSegment = ({
 	onChange,
 	value,

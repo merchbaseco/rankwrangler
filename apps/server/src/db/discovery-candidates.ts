@@ -118,7 +118,6 @@ export const recordDiscoveryCandidates = async (
             },
         })
         .returning({ ...getTableColumns(discoveryTargets), inserted: sql<boolean>`(xmax=0)` });
-    // New targets are due now; re-enabled or re-tracked ones take their due time from their passes.
     await syncKeywordTargets(
         tx,
         targets.map(target => target.id)
@@ -211,7 +210,6 @@ export const recordDiscoveryCandidates = async (
                 },
             }))
     );
-    // A keyword that becomes tracked here (user interest) registers its prefix, as graduation does.
     await registerKeywordPrefixes(
         tx,
         targets

@@ -1,6 +1,7 @@
 import { createPublicKey, type KeyObject } from 'node:crypto';
 import { CloudflareAssertionError } from '@merchbaseco/access';
 
+// WARNING: @merchbaseco/access refetches keys in line every five minutes, stalling the next request.
 const REFRESH_MS = 5 * 60_000;
 const UNKNOWN_KEY_COOLDOWN_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 2_000;
@@ -9,13 +10,6 @@ const MAX_KEYS = 32;
 
 type SigningKeys = { fetchedAt: number; byKid: Map<string, KeyObject> };
 
-/**
- * Cloudflare Access signing keys for assertion verification, kept warm. The access package's own
- * resolver fetches the key set in line whenever its five-minute cache lapses, so the first
- * request after a lull waited on Cloudflare. Here the set is fetched once (`warm` at startup),
- * refreshed in the background after five minutes while the current keys keep verifying, and
- * fetched in line only when an assertion names a key the set lacks, at most every 30 seconds.
- */
 export const createCloudflareSigningKeys = ({
     issuer,
     fetchKeySet = () => fetchCloudflareKeySet(issuer),
@@ -68,7 +62,6 @@ const fetchCloudflareKeySet = async (issuer: string) => {
     return JSON.parse(text) as unknown;
 };
 
-/** RS256 signing keys by key id; anything else in the set is ignored. */
 const parseKeySet = (keySet: unknown) => {
     const keys = (keySet as { keys?: unknown })?.keys;
     if (!Array.isArray(keys) || keys.length > MAX_KEYS) {

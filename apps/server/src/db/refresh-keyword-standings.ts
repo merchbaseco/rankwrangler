@@ -38,7 +38,7 @@ export const refreshKeywordStandings = async (now = new Date()) =>
             .innerJoin(catalogQueries, eq(catalogQueries.id, discoveryTargets.queryId))
             .where(
                 and(
-                    // Literal, to match discovery_targets_keyword_cursor_idx.
+                    // WARNING: keep these literals inline, to match discovery_targets_keyword_cursor_idx
                     sql`${discoveryTargets.kind} = 'keyword' and ${discoveryTargets.enabled} and ${discoveryTargets.headObservedAt} is not null`,
                     scan.cursorCreatedAt && scan.cursorProductId
                         ? sql`(${discoveryTargets.createdAt},${discoveryTargets.id})>(${scan.cursorCreatedAt.toISOString()}::timestamp,${scan.cursorProductId}::uuid)`
@@ -118,7 +118,6 @@ export const refreshKeywordStandings = async (now = new Date()) =>
                 tx,
                 changed.map(row => row.query_id)
             );
-            // The scan is not an observation; it only extends score history when the score moved.
             const rescored = changed.filter(
                 row =>
                     rows.find(item => item.target.id === row.id)?.target.popularityScore !==
@@ -155,8 +154,6 @@ export const refreshKeywordStandings = async (now = new Date()) =>
                     }))
             );
         }
-        // The batch's state and shelves, whose Products this scan just read: the shelf's ranks drift
-        // between page checks, and the rewrite also repairs any directory row left behind.
         await syncKeywordTargets(
             tx,
             rows.map(row => row.target.id),

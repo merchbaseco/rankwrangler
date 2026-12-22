@@ -5,12 +5,6 @@ import { type BsrTier, tierClassName } from '@rankwrangler/history-chart/bsr-tie
 import { type HalftoneGeometry, halftoneGeometry } from './halftone-geometry';
 import { nearestSampleIndex, type RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 
-/**
- * A row's 30-day rank as a halftone area (OptsL option 4): the exact 1.5px
- * line over a dotted fill in the tier's halftone ink (`--tier-ht`, darker on
- * paper), a dot on the latest sample, and the nearest day in a cursor
- * tooltip. Renders nothing without a ranked sample.
- */
 export const HalftoneSparkline = ({
     height = 32,
     series,
@@ -18,7 +12,6 @@ export const HalftoneSparkline = ({
     width = 104,
 }: {
     height?: number;
-    /** Daily samples oldest first, e.g. `product.search` `bsr30d`. */
     series: readonly RankPoint[];
     tier: BsrTier;
     width?: number;
@@ -49,12 +42,6 @@ export const HalftoneSparkline = ({
     );
 };
 
-/**
- * The drawing: a 3-unit dot pattern (radius `--halftone-dot`, so
- * paper gets slightly larger dots) filling the area, the line and end dot on
- * top, all in `--halftone-ink` from `inkClass`. Drawn at its viewBox size so
- * the dots stay round.
- */
 const HalftoneArea = ({
     geometry,
     height,
@@ -70,7 +57,7 @@ const HalftoneArea = ({
     tooltip: (index: number) => ReactNode;
     width: number;
 }) => {
-    // A fragment-safe id: React's ids carry punctuation `url(#…)` would need escaping.
+    // WARNING: React's useId has punctuation that breaks url(#...) references, so strip it.
     const pattern = `halftone${useId().replace(nonWord, '')}`;
     const [hovered, setHovered] = useState<number | null>(null);
     if (!geometry) {

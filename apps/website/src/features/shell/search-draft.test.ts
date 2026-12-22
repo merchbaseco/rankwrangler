@@ -11,7 +11,6 @@ const run = (events: readonly SearchDraftEvent[], url = '') =>
 
 describe('search draft', () => {
     test('fast typing keeps every keystroke while late URL updates arrive', () => {
-        // "c" settles and is pushed, then "a", "t" land before the URL echoes "c".
         const state = run([
             { focused: true, type: 'focus' },
             { type: 'type', value: 'c' },

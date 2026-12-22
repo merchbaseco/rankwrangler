@@ -8,7 +8,6 @@ import {
 	type ProductResult,
 } from "@/scripts/types/product-messages";
 
-/** Search badges ask for their Product about a screen before they scroll into view. */
 const VIEWPORT_MARGIN = "800px 0px";
 const RETRY_DELAYS_MS = [4000, 15_000, 45_000] as const;
 
@@ -25,7 +24,6 @@ export const useBadgeProduct = ({
 		queryKey,
 		queryFn: async () => unwrap(await loadProduct({ asin, marketplaceId })),
 		enabled: isNear,
-		// The service worker owns freshness; this only spares repeat messages within a page.
 		staleTime: Number.POSITIVE_INFINITY,
 		retry: (failureCount, error) =>
 			error instanceof ProductLoadError &&

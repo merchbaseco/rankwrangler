@@ -13,7 +13,6 @@ export const keepaCapacityState = pgTable(
         refillRate: integer('refill_rate').notNull(),
         refillInMs: integer('refill_in_ms').notNull(),
         observedAt: timestamp('observed_at', { mode: 'date' }).notNull(),
-        // Tokens background work leaves in the bucket for live requests; change it in place to tune.
         liveReserveTokens: integer('live_reserve_tokens').notNull().default(100),
     },
     table => ({ singleton: check('keepa_capacity_singleton', sql`${table.id} = 1`) })
@@ -35,8 +34,6 @@ export const keepaCapacityAttempts = pgTable(
         reservedAt: timestamp('reserved_at', { mode: 'date' }),
         settledAt: timestamp('settled_at', { mode: 'date' }),
     },
-    // Reservation reads stay index range scans: the last hour's open spend by `reserved_at`, the
-    // day's pilot caps by class. A daily job deletes attempts over seven days old by `created_at`.
     table => ({
         recent: index('keepa_capacity_attempts_recent_idx').on(table.createdAt),
         reserved: index('keepa_capacity_attempts_reserved_idx').on(table.reservedAt),
@@ -47,11 +44,6 @@ export const keepaCapacityAttempts = pgTable(
     })
 );
 
-/**
- * The measured per-item cost of each priced Keepa operation: the 95th percentile of the last
- * `KEEPA_MEASURED_COST_WINDOW` settled calls that reported spend, kept in `recent_costs` (oldest
- * first) and recomputed in the settlement transaction, so reservations read one row.
- */
 export const keepaMeasuredCosts = pgTable(
     'keepa_measured_costs',
     {

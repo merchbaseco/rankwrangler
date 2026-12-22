@@ -41,7 +41,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('ensureJobQueue', (
 
     it('logs the real cause and keeps the old queue when recreation fails', async () => {
         await seedSingletonTicks(boss, tick);
-        // A dead-letter reference makes pg-boss refuse to delete the queue.
         await boss.createQueue(holder, { deadLetter: tick });
         const errors = spyOn(console, 'error').mockImplementation(() => undefined);
         try {
@@ -90,8 +89,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('ensureJobQueue', (
 
 const tickCount = 300;
 
-// The production shape: a singleton tick queue with its schedule, a backlog of waiting ticks, and
-// one tick left active by a stopped instance.
 const seedSingletonTicks = async (boss: PgBoss, name: string) => {
     await boss.createQueue(name, { policy: 'singleton' });
     await boss.schedule(name, '*/5 * * * *');

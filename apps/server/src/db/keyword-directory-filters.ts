@@ -7,11 +7,6 @@ type FilterInput = Pick<
 > &
     Partial<Pick<KeywordDirectoryReadInput, 'shelfElite' | 'merch'>>;
 
-/**
- * The directory's row predicates over `classified`, one per sidebar group so the facet aggregate can
- * count a group without its own filter. Each is `true` when unset. The public input sends one
- * value per group (`all` or a value); the dashboard sends a union (empty means any).
- */
 export const directoryFilters = (input: FilterInput) =>
     ({
         search: input.search ? sql`position(${input.search.toLowerCase()} in term)>0` : sql`true`,
@@ -35,7 +30,6 @@ export const directoryFilters = (input: FilterInput) =>
 
 export type DirectoryFilters = ReturnType<typeof directoryFilters>;
 
-/** Every predicate except the named groups, joined with `and`. */
 export const directoryWhere = (
     filters: DirectoryFilters,
     except: readonly (keyof DirectoryFilters)[] = []

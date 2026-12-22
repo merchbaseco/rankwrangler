@@ -11,7 +11,6 @@ export type McpToolErrorCode =
 	| "NOT_FOUND"
 	| "INTERNAL_ERROR";
 
-/** A RankWrangler MCP tool that did not return data, with the server's standard error code. */
 export class McpToolError extends Error {
 	readonly code: McpToolErrorCode;
 	readonly retryAfterSeconds: number | undefined;
@@ -36,11 +35,6 @@ export interface McpClientDependencies {
 
 const PROTOCOL_VERSION = "2025-06-18";
 
-/**
- * Calls RankWrangler's hosted MCP tools. The server is sessionless, so each call is one
- * `tools/call` POST with no `initialize` round trip; the tool's `data` comes back, or an
- * `McpToolError` carrying the server's standard error code.
- */
 export const createMcpClient = ({
 	url,
 	getToken,
@@ -140,7 +134,6 @@ const jsonRpcMessageSchema = z.object({
 
 type JsonRpcMessage = z.infer<typeof jsonRpcMessageSchema>;
 
-/** The response is one JSON body or an SSE stream whose `data:` events carry JSON-RPC messages. */
 const readJsonRpcMessage = (
 	body: string,
 	contentType: string | null,

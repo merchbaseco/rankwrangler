@@ -1,7 +1,3 @@
-/**
- * The inputs the dashboard sends for its default Explore and Keywords views, which the server
- * warms after a restart. The website's `dashboard-default-views.test.ts` keeps them in step.
- */
 export const defaultExploreFilters = {
     brands: [],
     facets: [],

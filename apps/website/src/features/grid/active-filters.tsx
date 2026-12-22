@@ -2,18 +2,11 @@ import { Button, type Key, Tag, TagGroup } from '@heroui/react';
 import { KPI } from '@heroui-pro/react/kpi';
 import type { ReactNode } from 'react';
 
-/** One active filter: its tag text and its id, which the screen maps back to a removal. */
 export interface ActiveFilter {
     readonly id: string;
     readonly label: string;
 }
 
-/**
- * The KPI header's first cell (over the name columns, HeadO): a label line,
- * then the results' mix bar (`mix`), then the hatch. The label line is the
- * mix's name and result count (`summary`) until filters are set; then it
- * holds the filters in force as removable stock Tags and a Clear button.
- */
 export const ActiveFiltersCell = ({
     actions,
     filters,
@@ -22,14 +15,11 @@ export const ActiveFiltersCell = ({
     onRemove,
     summary,
 }: {
-    /** A trailing control (Track, the narrow-screen Filters button). */
     actions?: ReactNode;
     filters: readonly ActiveFilter[];
-    /** The results' mix bar (`MixBar`). */
     mix?: ReactNode;
     onClear: () => void;
     onRemove: (ids: readonly string[]) => void;
-    /** The label line with nothing filtered: the mix's name and the result count. */
     summary?: ReactNode;
 }) => (
     <KPI className="grid-kpi grid-kpi--results">
@@ -65,7 +55,6 @@ export const ActiveFiltersCell = ({
     </KPI>
 );
 
-/** The label line's default: the mix's name muted, the result count trailing. */
 export const MixSummary = ({
     count,
     label,

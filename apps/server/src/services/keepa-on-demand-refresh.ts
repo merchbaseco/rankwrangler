@@ -123,11 +123,6 @@ const defaultDeps: EnqueueOnDemandKeepaRefreshDeps = {
     now: () => new Date(),
 };
 
-/**
- * Enqueues a read-triggered background Keepa refresh into the batched history queue with
- * `on_demand` priority. Promotes an existing `scheduled` row without duplicating it, bounds
- * queue depth, and requires surplus tokens above the live reserve for long-tail (`≥1M`) reads.
- */
 export const enqueueOnDemandKeepaHistoryRefresh = async (
     {
         marketplaceId,

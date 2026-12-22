@@ -6,15 +6,8 @@ import { exploreFacetsInput } from './explore-search-input';
 
 export type ExploreFacets = RouterOutputs['api']['app']['product']['searchFacets'];
 
-/**
- * The sidebar counts and KPI aggregates for the current filters
- * (`product.searchFacets`; each group counted without its own filter). Paging
- * and sort do not change it, so turning a page never refetches it. While new
- * filters load, the previous filters' facets stay on screen and `isStale` says so.
- */
 export const useExploreFacets = (filters: ExploreFilters) => {
     const { brand, listing, niche, nicheState, price, published, q, tiers } = filters;
-    // Only the narrowing fields key the read; paging and sort are not facet inputs.
     const input = useMemo(
         () => exploreFacetsInput({ brand, listing, niche, nicheState, price, published, q, tiers }),
         [brand, listing, niche, nicheState, price, published, q, tiers]

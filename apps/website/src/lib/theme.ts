@@ -13,7 +13,6 @@ export const writeThemePreference = (theme: ThemePreference) => {
     try {
         window.localStorage.setItem(storageKey, theme);
     } catch {
-        // Storage can be unavailable (private mode); the theme still applies for the session.
     }
 };
 
@@ -24,11 +23,7 @@ export const resolveTheme = (theme: ThemePreference): ResolvedTheme => {
     return window.matchMedia(darkQuery).matches ? 'dark' : 'light';
 };
 
-/**
- * HeroUI reads the theme from three places, so all three move together: the
- * `data-theme` attribute and `.dark` class select its token blocks, and
- * `color-scheme` drives native controls and scrollbars.
- */
+// WARNING: HeroUI reads data-theme, the .dark class and color-scheme, so set all three together.
 export const applyTheme = (theme: ThemePreference) => {
     const resolved = resolveTheme(theme);
     const root = document.documentElement;

@@ -23,7 +23,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             await db.execute(
                 sql`truncate keepa_capacity_state, keepa_capacity_attempts, keepa_measured_costs`
             );
-            // Measured costs are explicit test evidence, not synthesized provider usage.
             await db.insert(keepaMeasuredCosts).values([
                 { operation: 'product', recentCosts: [1], cost: 1, updatedAt: new Date() },
                 { operation: 'search', recentCosts: [10], cost: 10, updatedAt: new Date() },

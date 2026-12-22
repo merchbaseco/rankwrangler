@@ -6,7 +6,6 @@ export const KEYWORD_FRESH_DAYS = 60;
 
 type Sort = AppKeywordDirectoryInput['sort'];
 
-/** The facet value most of a keyword's retained Products carry; ties break by facet, name. */
 export const dominantFacetQuery = (queryId: SQL) => sql`
     select pfv.facet,pfv.name from keyword_products kp
     join product_facets pf on pf.product_id=kp.product_id
@@ -15,15 +14,12 @@ export const dominantFacetQuery = (queryId: SQL) => sql`
     group by pfv.id,pfv.facet,pfv.name
     order by count(*) desc,pfv.facet,pfv.name limit 1`;
 
-/** Ascending jsonb keys; every sort ends with creation time and identity for stable paging. */
 export const directorySortKey = (sort: Sort) => {
     const tail = sql`-extract(epoch from "createdAt")*1000000,id`;
     const score = sql`coalesce(-score::double precision,1)`;
     const median = sql`coalesce(median_bsr,1000000000000)`;
     switch (sort) {
         case 'work':
-            // Graduated keywords first (syncing, then needing sync by due time, then live by next
-            // check), then trials in Brand Analytics rank order, then dropped and untracked.
             return sql`jsonb_build_array(
                 case stage when 'graduated' then 0 when 'trial' then 1 when 'dropped' then 2 else 3 end,
                 case freshness when 'syncing' then 0 when 'needsSync' then 1 when 'live' then 2 else 3 end,

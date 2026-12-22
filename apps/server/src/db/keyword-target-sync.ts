@@ -5,30 +5,11 @@ import { KEYWORD_SHELF_SIZE } from './keyword-directory-sort';
 
 type Transaction = Pick<Parameters<Parameters<typeof db.transaction>[0]>[0], 'execute'>;
 
-// How long a claimed pass stays leased to its job before another job may take it over.
 export const keywordScanLeaseMs = 300_000;
 
-/**
- * The keyword measures a sync also rereads: `shelf` the head Products' shelf, `all` the shelf and
- * the retained Product and Merch counts (one Product lookup per retained Product).
- */
 export type KeywordMeasures = 'shelf' | 'all';
 
-/**
- * Rewrites what is derived from the given discovery targets, their latest pass and their query's
- * autocomplete record, in one statement: the scheduler's `scan_due_at`/`scan_depth`, the
- * `autocompleted` flag, and each keyword target's `keyword_directory` row (with `measures`, its
- * shelf or every measure too). The `stored-answer-owner` lint rule keeps writes to these inputs in
- * modules that call this in the same transaction.
- *
- * `scan_due_at` is the claim's readiness rule (claimKeywordExploration) as one instant: a target
- * with no pass is due from its creation; a continuing pass at its resume time; a finished one at
- * its resume time or the target's next check, whichever is first; a claimed one no earlier than its
- * lease expiry. Every write to a target or its latest pass calls this in the same transaction, and
- * an accepted page passes `all`. A scan-due value left too early costs one job, whose refused claim
- * calls this and corrects it; the column defaults to now(), so a target inserted without it is
- * due, never stranded. Rows that would not change are not written.
- */
+// WARNING: scan_due_at restates claimKeywordExploration's readiness rule; change the two together
 export const syncKeywordTargets = async (
     tx: Transaction,
     targetIds: readonly string[],
@@ -131,14 +112,12 @@ const shelfColumns: readonly (readonly [string, SQL])[] = [
     ['shelf_first_available', sql`sh.first_available`],
 ];
 
-// Retained Products and the active Merch listings among them.
 const countLateral = sql`left join lateral (
     select count(*)::int products,
         count(*) filter(where pr.is_merch_listing and pr.amazon_listing_status='active')::int merch
     from keyword_products kp join products pr on pr.id=kp.product_id
     where kp.query_id=s.query_id) m on true`;
 
-// The shelf: the first ten active Merch head Products in page-one order.
 const shelfLateral = sql`left join lateral (
     select round(percentile_cont(0.5) within group (order by h.bsr))::int median_bsr,
         count(*) filter(where h.bsr between 1 and ${sql.raw(String(bsrTierMax.elite))})::int elite,

@@ -17,16 +17,6 @@ import {
 } from '@/features/niche/niche-facet';
 import type { ProductIdentity } from './product-identity';
 
-/**
- * The Product page's sidebar, in the place and density of the Explore and
- * Keywords filter sidebar (Grid J `.side`): where the product sits (Explore /
- * niche), its art, name, brand and full Amazon title, its two actions, the listing
- * as ruled key/value rows (the caller's `children`), and each niche facet as
- * a row that opens Explore narrowed to it. Save is a placeholder until saved
- * lists exist. It renders at once and keeps its height as the product loads:
- * the name holds two lines and brand and title one each, skeletons until the
- * text arrives, and the listing rows always render.
- */
 export const ProductSidebar = ({
     art,
     brand,
@@ -41,7 +31,6 @@ export const ProductSidebar = ({
 }: {
     art: string | null;
     brand: string | null;
-    /** The brand's designs in the catalog, counted up to a cap (`isCapped` past it). */
     brandDesignCount: { count: number; isCapped: boolean } | null;
     children: ReactNode;
     facets: readonly NicheFacet[];

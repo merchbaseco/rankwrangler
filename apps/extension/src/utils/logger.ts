@@ -11,7 +11,6 @@ const logger = createConsola({
 }).withTag("🤠 RankWrangler");
 
 export const log = {
-	// Standard levels with colors
 	info: (message: string | object, data?: object) => logger.info(message, data),
 	error: (message: string | object, data?: object) =>
 		logger.error(message, data),
@@ -22,12 +21,10 @@ export const log = {
 		logger.success(message, data),
 	fail: (message: string | object, data?: object) => logger.fail(message, data),
 
-	// Special formatting methods
 	box: (message: string) => logger.box(message),
 	start: (message: string) => logger.start(message),
 	ready: (message: string) => logger.ready(message),
 
-	// Create sub-logger with additional tag
 	withTag: (tag: string) => {
 		const subLogger = logger.withTag(tag);
 		return {

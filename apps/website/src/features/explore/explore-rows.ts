@@ -3,33 +3,20 @@ import { type BsrTier, classifyBsr } from '@rankwrangler/history-chart/bsr-tier'
 import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 import type { ExploreProduct } from './use-explore-products';
 
-/** A `product.search` item with the figures the grid derives from it. */
 export interface ExploreRow extends ExploreProduct {
-    /** 1-based place in the whole ordering (page offset included). */
     readonly position: number;
     readonly tier: BsrTier;
-    /**
-     * BSR move over seven days in percent, from the daily `bsr30d` samples:
-     * positive is a better (lower) rank. Null without a sample a week back.
-     */
     readonly delta7d: number | null;
-    /**
-     * Amazon's "bought in past month" bucket when present (shown `900+`), else
-     * the server's sales-curve estimate at the current rank (shown `~787`). `share` is the value over the page's
-     * largest, for the cell's neutral bar.
-     */
     readonly sold: {
         readonly value: number;
         readonly isEstimate: boolean;
         readonly share: number;
     } | null;
-    /** BSR drops over 30 days (each a likely sale), when Keepa has counted them. */
     readonly drops: number | null;
     readonly ageDays: number | null;
 }
 
 const WEEK_MS = 7 * 86_400_000;
-/** A sample counts as "a week back" within a day of it. */
 const WEEK_TOLERANCE_MS = 86_400_000;
 
 export const toExploreRows = (
@@ -52,10 +39,6 @@ export const toExploreRows = (
     });
 };
 
-/**
- * The seven-day BSR move of a daily series: the latest sample against the one
- * nearest a week before it, as a percent of the older rank (the mock's Δ7D).
- */
 export const weekMove = (series: readonly RankPoint[]): number | null => {
     const latest = series.at(-1);
     if (!latest || latest.salesRank <= 0) {
@@ -78,14 +61,6 @@ export const weekMove = (series: readonly RankPoint[]): number | null => {
     return Math.round(((best.salesRank - latest.salesRank) / best.salesRank) * 100);
 };
 
-/** `+12%`, `−8%`, `+0%` with a real minus sign (table cells). */
-
-/**
- * Sold a month for the grid: Amazon's "bought in past month" badge is a
- * bucket floor (Keepa's `monthlySold`: 50, 100, 200 … 900, 1K, 2K …), shown
- * as `900+` / `1K+`; any other reported figure is exact (`781`, never `781+`);
- * the BSR estimate reads `~1,149`.
- */
 export const formatSold = (sold: Pick<NonNullable<ExploreRow['sold']>, 'isEstimate' | 'value'>) => {
     if (sold.isEstimate) {
         return `~${formatCount(sold.value)}`;
@@ -93,12 +68,11 @@ export const formatSold = (sold: Pick<NonNullable<ExploreRow['sold']>, 'isEstima
     return isAmazonBucket(sold.value) ? `${formatCompact(sold.value)}+` : formatCount(sold.value);
 };
 
-/** Amazon's badge buckets: 50, then hundreds below 1K, then whole thousands. */
+// WARNING: Keepa's monthlySold is Amazon's bucket floor (50, 100 to 900, 1K, 2K); other figures are exact.
 const isAmazonBucket = (value: number) =>
     value === 50 ||
     (value >= 100 && value < 1000 ? value % 100 === 0 : value >= 1000 && value % 1000 === 0);
 
-/** `412d`, or `1.2y` past a year. */
 export const formatAge = (days: number | null) => {
     if (days === null) {
         return '—';

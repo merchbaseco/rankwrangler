@@ -6,10 +6,6 @@ import { Check, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { RankChartOptions } from "../hooks/use-rank-chart-options";
 
-/**
- * The rank chart's options behind one icon button, as on the website: the
- * rank axis scale (tier bands or fit to data) and whether price shows.
- */
 export const RankChartOptionsMenu = ({
 	onChange,
 	options,

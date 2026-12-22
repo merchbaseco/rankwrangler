@@ -27,13 +27,6 @@ import {
 import { RetrievalRetryableError } from './retrieval-coordinator';
 import { enqueueSpApiSyncQueueItems } from './spapi-sync-queue';
 
-/**
- * blocking: wait for every stale or unknown Product.
- * background: never wait; queue refreshes.
- * last-known: serve any Product with a known listing at once and refresh it in the background;
- * wait only for Products with no known listing. With `pendingAfterMs`, that wait is capped and
- * a Product still resolving answers `pending` while its resolution carries on.
- */
 export type ProductFetchPolicy = 'blocking' | 'background' | 'last-known';
 export type AmazonListingResolutionStatus = 'pending' | 'active' | 'deleted';
 
@@ -67,8 +60,6 @@ export const persistProductSyncResults = async (
 ) => {
     await deps.ensureProductIdentities(identities);
     const fetchedIdentities = new Set(products.map(product => productKey(product)));
-    // One transaction for the batch: each statement is a round trip to the remote database, and a
-    // caller is usually waiting on this save.
     await deps.upsertProductsInfo(products);
 
     const deletedIdentities = identities.filter(
@@ -121,7 +112,6 @@ export const getProducts = async (
     if (requested.length === 0) {
         return [];
     }
-    // A variant ASIN reads and refreshes its family; nothing is fetched for the variant itself.
     let families = await resolveFamilies(deps, requested);
     const identities = familiesOf(requested, families);
 
@@ -262,7 +252,6 @@ const indexStoredProducts = (stored: StoredProductRead[]) => {
 const productKey = (identity: Pick<ProductIdentity, 'marketplaceId' | 'asin'>) =>
     `${identity.marketplaceId}:${identity.asin}`;
 
-// Without a resolver (unit tests) every ASIN is its own family.
 const resolveFamilies = async (deps: ProductRetrievalDeps, identities: ProductIdentity[]) =>
     deps.resolveFamilies ? await deps.resolveFamilies(identities) : new Map<string, ProductIdentity>();
 

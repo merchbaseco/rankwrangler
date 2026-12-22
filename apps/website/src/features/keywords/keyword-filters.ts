@@ -7,17 +7,10 @@ export type KeywordHeat = NonNullable<DirectoryInput['heat']>[number];
 export type KeywordStage = NonNullable<DirectoryInput['stage']>[number];
 export type KeywordFreshness = NonNullable<DirectoryInput['freshness']>[number];
 
-/**
- * Everything that narrows and pages the Keywords grid, in the URL so a view
- * is linkable (`?q=…&heat=hot,warm&stage=trial&fresh=needsSync&shelf=has&sort=score&page=2`).
- * The grid opens on graduated keywords; `stage=all` shows every stage. `shelf`
- * and `merch` are has/none pairs: neither or both boxes mean any.
- */
 export interface KeywordFilters {
     readonly q: string;
     readonly sort: KeywordSort;
     readonly heat: readonly KeywordHeat[];
-    /** Empty means every stage. */
     readonly stage: readonly KeywordStage[];
     readonly freshness: readonly KeywordFreshness[];
     readonly shelf: 'any' | 'has' | 'none';
@@ -42,7 +35,6 @@ export const keywordStageLabels: Readonly<Record<KeywordStage, string>> = {
     untracked: 'Untracked',
 };
 
-/** The stage the grid opens on, as the server's default work view does. */
 export const defaultKeywordStages: readonly KeywordStage[] = ['graduated'];
 
 export const keywordFreshnesses = [
@@ -91,7 +83,6 @@ export const parseKeywordFilters = (params: URLSearchParams): KeywordFilters => 
     freshness: list(params.get('fresh'), keywordFreshnesses),
 });
 
-/** Writes a patch onto URL params; anything but a page turn returns to page 1. */
 export const writeKeywordFilters = (
     params: URLSearchParams,
     patch: Partial<KeywordFilters>
@@ -135,7 +126,6 @@ export const writeKeywordFilters = (
     return next;
 };
 
-/** The filter half of the directory reads, shared by the grid and its facets. */
 export const keywordFacetsInput = (
     filters: Pick<
         KeywordFilters,
@@ -151,7 +141,6 @@ export const keywordFacetsInput = (
     stage: [...filters.stage],
 });
 
-/** One grid page: the shared filters plus sort and offset paging. */
 export const keywordDirectoryInput = (filters: KeywordFilters): DirectoryInput => ({
     ...keywordFacetsInput(filters),
     page: filters.page,
@@ -159,7 +148,6 @@ export const keywordDirectoryInput = (filters: KeywordFilters): DirectoryInput =
     sort: filters.sort,
 });
 
-/** Whether anything but sort and paging narrows the grid. */
 export const isKeywordFiltered = (filters: KeywordFilters) =>
     filters.q.trim() !== '' ||
     filters.heat.length > 0 ||
@@ -179,7 +167,6 @@ export const clearedKeywordFilters: Partial<KeywordFilters> = {
     freshness: [],
 };
 
-/** Whether the stages are the grid's opening view (graduated only). */
 export const isDefaultStages = (stages: readonly KeywordStage[]) =>
     stages.length === defaultKeywordStages.length &&
     defaultKeywordStages.every(stage => stages.includes(stage));
@@ -195,7 +182,6 @@ const list = <T extends string>(value: string | null, options: readonly T[]): T[
     return options.filter(option => chosen.has(option));
 };
 
-/** No `stage` param is the default view; `all` is every stage. */
 const parseStages = (value: string | null): readonly KeywordStage[] => {
     if (value === null) {
         return defaultKeywordStages;

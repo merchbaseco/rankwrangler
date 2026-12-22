@@ -101,7 +101,6 @@ class JobBuilder<TInput = unknown> {
         return this;
     }
 
-    // Gated jobs are fetched one at a time, only once the provider can start (see gated-worker).
     gate(gate: ProviderGate, { concurrency = 1 }: { concurrency?: number } = {}) {
         this.providerGate = { gate, concurrency };
         return this;
@@ -228,8 +227,7 @@ export const startRegisteredJobs = async (
 
             for (const queuedJob of queuedJobs) {
                 await runJob(queuedJob).catch(() => {
-                    // Intentionally swallow worker errors after runTrackedJob persists failure details.
-                    // Queue-level retries are controlled per job via explicit follow-up scheduling.
+                    // WARNING: Errors are swallowed on purpose after they are recorded; jobs retry by sending follow-ups.
                     return undefined;
                 });
             }

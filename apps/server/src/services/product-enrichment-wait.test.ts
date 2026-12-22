@@ -39,7 +39,6 @@ describe('Product enrichment wait', () => {
         expect(first).toBeNull();
         expect(stored).toBeNull();
 
-        // The next request joins the still-running job instead of starting another.
         const second = await waitForProductEnrichment({
             key,
             work: generation,
@@ -49,7 +48,6 @@ describe('Product enrichment wait', () => {
         expect(second).toBe('Zombiecorn');
         expect(generation).toHaveBeenCalledTimes(1);
 
-        // Once finished, a later request reads the stored value.
         const third = await waitForProductEnrichment({
             key,
             work: async () => stored,
@@ -117,7 +115,6 @@ describe('Product enrichment wait', () => {
         const names = ['a', 'b', 'c', 'd', 'e', 'f'];
         const keys = names.map(() => uniqueKey());
 
-        // Wave one (a, b) finishes at ~40ms; queued waves finish at ~80ms and ~120ms, past 60ms.
         const values = await Promise.all(
             names.map((name, index) =>
                 waitForProductEnrichment({
@@ -132,7 +129,6 @@ describe('Product enrichment wait', () => {
         expect(values).toEqual(['a', 'b', null, null, null, null]);
         expect(peak).toBe(2);
 
-        // Queued jobs keep their turn in the background; the next request joins and finishes.
         const retry = await waitForProductEnrichment({
             key: keys[5] as string,
             work: async () => 'duplicate job',

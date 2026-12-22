@@ -38,7 +38,6 @@ const sellerLeaf = {
 
 describe('classifyMerchListing', () => {
     it('classifies a Merch package with the Merch listing attributes', () => {
-        // Like Swinger Symbol Gear B0HHD1FC9F, which declares batteries and hazmat.
         expect(
             classifyMerchListing({
                 bullets: ['Officially Licensed by Peanuts', 'OPNT-0176'],
@@ -68,7 +67,6 @@ describe('classifyMerchListing', () => {
     });
 
     it('classifies licensed Merch with a template bullet beside a UPC', () => {
-        // Marvel B07KBLWCC1.
         expect(
             classifyMerchListing({
                 bullets: [
@@ -99,7 +97,6 @@ describe('classifyMerchListing', () => {
     });
 
     it('classifies older Merch whose bullets Amazon rewrote by its listing attributes', () => {
-        // Star Wars B07KVKT3LY: no template bullet left and a remeasured package.
         expect(
             classifyMerchListing({
                 bullets: [
@@ -129,7 +126,6 @@ describe('classifyMerchListing', () => {
     });
 
     it('rejects a vendor tee whose package matches Merch', () => {
-        // Bioworld B09RSPKRYY: no manufacturer, part number or list price; a description.
         expect(
             classifyMerchListing({
                 bullets: ['ROYAL BLUE: The royal blue background of this shirt'],
@@ -155,7 +151,6 @@ describe('classifyMerchListing', () => {
     });
 
     it('rejects a seller apparel listing with an arbitrary metric package', () => {
-        // Haloumoning B0DPWKJW1D, part number M7Z659HW120.
         expect(
             classifyMerchListing({
                 bullets: [
@@ -170,7 +165,6 @@ describe('classifyMerchListing', () => {
     });
 
     it('rejects a ruler that carries a UPC', () => {
-        // Phinus B0GY8NVFHN, part number 16TXCZZN001.
         expect(
             classifyMerchListing({
                 bullets: [

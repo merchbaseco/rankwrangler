@@ -45,10 +45,6 @@ export const seedDiscoveryTarget = async (scope: DiscoveryScope, now = discovery
     return target.target;
 };
 
-/**
- * Re-derives every target's scan due time and directory row with all measures, as production
- * writes do in their own transactions, after a test wrote targets, passes or Products directly.
- */
 export const syncDiscoveryFixture = async () => {
     const targets = await db.select({ id: discoveryTargets.id }).from(discoveryTargets);
     await db.transaction(tx =>
@@ -60,7 +56,6 @@ export const syncDiscoveryFixture = async () => {
     );
 };
 
-// Claims the named target, or the only target when the test seeded one.
 export const claimDiscoveryFixture = async (now = discoveryNow, targetId?: string) => {
     const id = targetId ?? (await onlyTargetId());
     const work = await claimKeywordExploration(id, now);
@@ -68,7 +63,6 @@ export const claimDiscoveryFixture = async (now = discoveryNow, targetId?: strin
     return { ...work, claimToken: work.pass.claimToken };
 };
 
-// The started page attempt a scan job holds while its request is in flight.
 export const fetchDiscoveryReceipt = async (
     work: Awaited<ReturnType<typeof claimDiscoveryFixture>>,
     now = discoveryNow

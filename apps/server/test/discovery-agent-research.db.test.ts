@@ -125,7 +125,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                     })
                 )
             );
-            // Amazon was already searched for the empty niche, so its empty page starts no collection.
             await db.execute(sql`with query as (
                 insert into catalog_queries(source,marketplace_id,normalized_term,display_term)
                 values ('keepa','ATVPDKIKX0DER','nonexistentplatypusniche','nonexistentplatypusniche')

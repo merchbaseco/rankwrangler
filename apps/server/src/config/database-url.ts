@@ -1,5 +1,5 @@
 import { env } from '@/config/env';
 import { createDatabaseUrl } from './database-connection';
 
-// pg-boss and operator work need a direct session rather than transaction pooling.
+// WARNING: pg-boss and operator work need a direct session; transaction pooling breaks that.
 export const buildDatabaseUrl = () => createDatabaseUrl(env);

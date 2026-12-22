@@ -58,12 +58,6 @@ export const adminProcedure = appProcedure.use(({ ctx, next }) => {
     return next({ ctx });
 });
 
-/**
- * Fastify runs with `logger: false`, so an `api.app.*` request rejected at the
- * boundary left no trace at all on the server and the browser only saw an empty
- * table. One line, and only the two things that identify the failure: nothing
- * from the credential, the headers, or the request body is reachable from here.
- */
 const logAppAuthFailure = (
     path: string,
     code: 'FORBIDDEN' | 'SERVICE_UNAVAILABLE' | 'UNAUTHORIZED',

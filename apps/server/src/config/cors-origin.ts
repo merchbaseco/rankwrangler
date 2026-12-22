@@ -1,7 +1,6 @@
 import { isDashboardWebOrigin } from './dashboard-origin';
 
-// Safari Web Extensions get a per-install-generated origin UUID, not a
-// key-derived one, so unlike Chrome it cannot be pinned to an exact origin.
+// WARNING: Safari gives each install a random origin UUID, so it cannot be pinned to exact origins like Chrome.
 const safariExtensionOriginPrefix = 'safari-web-extension://';
 
 type CorsOriginCallback = (error: Error | null, allowed: boolean) => void;

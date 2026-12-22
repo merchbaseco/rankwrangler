@@ -9,12 +9,6 @@ import { createDatabaseHealthReaders } from '@/services/service-health-queries';
 
 const healthReaders = createDatabaseHealthReaders();
 
-/**
- * The admin system status: `/api/health`'s verdict, the Product index, the Keepa token
- * allowance, each provider's calls, and each SP-API operation's hourly rate limit. One read for
- * the banner indicator and the top of System Status. Product and provider-call counts come from
- * the stored snapshot (`countedAt`); before its first pass `products` is null and `calls` empty.
- */
 export const getSystemStatus = async (now = new Date()) => {
     const [health, stats, keepa, limiters] = await Promise.all([
         healthReaders.readServiceHealth(),
@@ -33,7 +27,6 @@ export const getSystemStatus = async (now = new Date()) => {
         calls: stats?.providerCalls ?? [],
         keepa: {
             tokensLeft: keepa.estimatedTokensLeft,
-            // Keepa drops tokens older than an hour, so the bucket holds an hour of refill.
             capacity: keepa.refillRate === null ? null : keepa.refillRate * 60,
             refillRate: keepa.refillRate,
             liveReserveTokens: keepa.liveReserveTokens,
@@ -47,7 +40,6 @@ export const getSystemStatus = async (now = new Date()) => {
                 : null,
             admission: stats ? keepaAdmissionStatus(stats, now) : null,
         },
-        // Each operation's configured rate over an hour: the ceiling its calls are measured on.
         spApiLimits: limiters.map(limiter => ({
             operation: mapTelemetryOperation(limiter.operationId),
             hourlyLimit: Math.round(limiter.configuredRps * 3600),
@@ -55,10 +47,6 @@ export const getSystemStatus = async (now = new Date()) => {
     };
 };
 
-/**
- * How much of the catalog is indexed, its active Merch breakdown (auto-tracked `<1M`, on-demand
- * `≥1M`, and listings with no BSR), and sales-history coverage within the `<1M` auto-tracked set.
- */
 export const buildProductIndex = (stats: ProductStats) => {
     const tracked = totalKeepaTracked(stats);
     const waiting = totalKeepaWaiting(stats);
@@ -85,7 +73,6 @@ export const buildProductIndex = (stats: ProductStats) => {
     };
 };
 
-/** Standing daily refresh spend across enrolled `<1M` tiers as a share of total daily refill. */
 export const computeKeepaDailyPlanLoad = (
     stats: ProductStats,
     refillRate: number | null,

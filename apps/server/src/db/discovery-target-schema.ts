@@ -50,13 +50,8 @@ export const discoveryTargets = pgTable(
         emptyCount: integer('empty_count').notNull().default(0),
         enabled: boolean('enabled').notNull().default(false),
         lastSelectedAt: timestamp('last_selected_at', { mode: 'date' }),
-        // When the next scan is due and whether it continues a pass past page one; derived from
-        // the latest pass and next_check_at by syncKeywordTargets for the scheduler's index.
         scanDueAt: timestamp('scan_due_at', { mode: 'date' }).notNull().defaultNow(),
         scanDepth: boolean('scan_depth').notNull().default(false),
-        // Whether the query's one-time autocomplete expansion has completed, derived from
-        // keyword_autocomplete by syncKeywordTargets, so the seeds still to expand are found from an
-        // index rather than a join over every tracked keyword. See listDueAutocomplete.
         autocompleted: boolean('autocompleted').notNull().default(false),
         createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
     },
@@ -70,18 +65,14 @@ export const discoveryTargets = pgTable(
         scanDue: index('discovery_targets_scan_due_idx')
             .on(table.scanDepth, table.scanDueAt)
             .where(sql`${table.enabled}`),
-        // Dedicated due-tracked-head index so weekly trial bursts never starve tracked rechecks.
         trackedScanDue: index('discovery_targets_tracked_scan_due_idx')
             .on(table.scanDueAt, table.id)
             .where(sql`${table.enabled} and ${table.tracking} = 'tracked' and not ${table.scanDepth}`),
-        // Creation-order cursors: the standing refresh (enabled, observed) and the prefix backfill
-        // (tracked) page keyword targets by (created_at, id).
         keywordCursor: index('discovery_targets_keyword_cursor_idx')
             .on(table.createdAt, table.id)
             .where(
                 sql`${table.kind} = 'keyword' and (${table.tracking} = 'tracked' or (${table.enabled} and ${table.headObservedAt} is not null))`
             ),
-        // Tracked seeds not yet expanded, most popular first.
         autocompleteDue: index('discovery_targets_autocomplete_due_idx')
             .on(table.popularityScore.desc().nullsLast(), table.queryId)
             .where(
@@ -98,10 +89,6 @@ export const discoveryTargets = pgTable(
     })
 );
 
-/**
- * One row per recorded standing: every page-one keyword observation, plus stored-rank refreshes
- * that changed the score. Feeds score deltas and weekly trends.
- */
 export const keywordStandingObservations = pgTable(
     'keyword_standing_observations',
     {

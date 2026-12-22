@@ -107,7 +107,6 @@ const App = () => {
 				.catch(() => log.warn("Could not record Amazon keyword search"));
 		}
 
-		// Load initial debug mode state
 		browser.storage.local
 			.get(["debugMode"])
 			.then((result: any) => {
@@ -121,7 +120,6 @@ const App = () => {
 				log.error("Failed to get initial debug mode:", error);
 			});
 
-		// Listen for custom event from injected script (immediate response)
 		const handleDebugModeChange = (event: CustomEvent) => {
 			const newDebugMode = event.detail.debugMode;
 			log.info("Debug mode changed via custom event:", {
@@ -135,12 +133,9 @@ const App = () => {
 			handleDebugModeChange as EventListener
 		);
 
-		// Check if we're on a product detail page or search page
 		const isProductDetailPage = productDetailInjector.isProductDetailPage();
 
-		// Set up MutationObserver to watch for new products (search pages only)
 		const observer = new MutationObserver((mutations) => {
-			// Only observe for search pages
 			if (isProductDetailPage) {
 				return;
 			}
@@ -148,7 +143,6 @@ const App = () => {
 			handleSearchMutations(mutations);
 		});
 
-		// Observe entire body for changes
 		observer.observe(document.body, {
 			childList: true,
 			subtree: true,
@@ -156,10 +150,8 @@ const App = () => {
 			attributeFilter: [...SEARCH_MUTATION_ATTRIBUTE_FILTER],
 		});
 
-		// Initial injection based on page type
 		if (isProductDetailPage) {
 			log.debug("Running initial BSR injection for product detail page");
-			// Use a small delay to ensure the target element exists
 			const tryInject = () => {
 				const targetDiv = document.getElementById(
 					"alternativeOfferEligibilityMessaging_feature_div"
@@ -167,7 +159,6 @@ const App = () => {
 				if (targetDiv) {
 					productDetailInjector.injectBsrBadge();
 				} else {
-					// Retry after a short delay if element not found
 					setTimeout(tryInject, 100);
 				}
 			};
@@ -177,28 +168,23 @@ const App = () => {
 			searchInjector.injectBsrBadges();
 		}
 
-		// Handle browser back/forward cache restoration
 		const handlePageHide = () => {
-			// Close IndexedDB connection before navigation to allow bfcache
 			log.info("Page being hidden, closing IndexedDB connection");
 			db.close();
 		};
 
 		const handlePageShow = (event: PageTransitionEvent) => {
 			if (event.persisted) {
-				// Page was restored from bfcache - components are suspended with stale async operations
+				// WARNING: a page restored from bfcache keeps suspended badges with stale async work; reset and reinject
 				log.info(
 					"Page restored from cache, forcing complete component refresh"
 				);
 
-				// Clear all existing components (removes suspended components)
 				searchInjector.reset();
 				productDetailInjector.reset();
 
-				// Reopen database connection
 				db.open();
 
-				// Re-inject fresh components immediately after DB is ready
 				const isProductDetail = productDetailInjector.isProductDetailPage();
 				if (isProductDetail) {
 					log.info("Re-injecting fresh BSR badge for product detail page");
@@ -225,24 +211,19 @@ const App = () => {
 		window.addEventListener("pagehide", handlePageHide);
 		window.addEventListener("pageshow", handlePageShow);
 
-		// Handle product detail page injection when target div appears
-		// This handles both initial load and SPA navigation
 		const productDetailObserver = new MutationObserver(() => {
 			if (productDetailInjector.isProductDetailPage()) {
 				const targetDiv = document.getElementById(
 					"alternativeOfferEligibilityMessaging_feature_div"
 				);
 				if (targetDiv && !productDetailInjector.hasInjected()) {
-					// Target div exists and we haven't injected yet
 					productDetailInjector.injectBsrBadge();
 				}
 			} else if (productDetailInjector.hasInjected()) {
-				// Not on product detail page, reset if needed
 				productDetailInjector.reset();
 			}
 		});
 
-		// Observe body for changes (target div may appear after initial load)
 		productDetailObserver.observe(document.body, {
 			childList: true,
 			subtree: true,
@@ -260,7 +241,6 @@ const App = () => {
 		};
 	}, []);
 
-	// Log debug mode changes
 	useEffect(() => {
 		log.info("Debug mode state changed to:", { debugMode });
 	}, [debugMode]);

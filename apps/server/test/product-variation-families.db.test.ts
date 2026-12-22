@@ -102,7 +102,6 @@ describeCatalogDb('Product variation families', () => {
                 .map(row => row.asin)
         ).toEqual([PARENT]);
         expect(await aliasesOf(large.id)).toEqual([LARGE, SMALL]);
-        // The surviving row kept a variant's title, so the parent listing is fetched for its own.
         expect(
             (await db.select().from(spApiSyncQueue).where(eq(spApiSyncQueue.asin, PARENT))).map(
                 row => row.asin

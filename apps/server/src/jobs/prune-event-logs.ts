@@ -18,11 +18,6 @@ const defaultDeps: PruneEventLogsDeps = {
     now: () => new Date(),
 };
 
-/**
- * Deletes events, and their folded counts, older than thirty days. Events arrive at about 170,000
- * a day, so a day's deletes are 17 batches of 10,000; a run stops after 30 batches and a backlog
- * drains over the following days instead of one long run.
- */
 export const pruneEventLogs = async (overrides: Partial<PruneEventLogsDeps> = {}) => {
     const deps = { ...defaultDeps, ...overrides };
     const before = new Date(deps.now().getTime() - EVENT_LOG_RETENTION_MS);

@@ -16,8 +16,6 @@ const reprocessStaleProductsJobDeps = {
     createEventLogSafe,
 };
 
-// Both listings are bounded and index-backed (see product-refresh-due), so a long pause leaves a
-// backlog that drains over successive runs rather than one unbounded read and insert.
 export async function reprocessStaleProducts(now = new Date()) {
     const dueProducts = [
         ...(await listDueSpApiRefreshes(now)),

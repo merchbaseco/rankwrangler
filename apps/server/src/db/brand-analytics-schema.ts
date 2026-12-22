@@ -13,8 +13,6 @@ import {
     uuid,
 } from 'drizzle-orm/pg-core';
 
-// One row per kept Brand Analytics search term (latest values only, no weekly history). Weeks are
-// Sunday dates (`YYYY-MM-DD`); the rank and clicked products come from `lastSeenWeek`.
 export const brandAnalyticsSearchTerms = pgTable(
     'brand_analytics_search_terms',
     {
@@ -22,16 +20,11 @@ export const brandAnalyticsSearchTerms = pgTable(
         normalizedTerm: text('normalized_term').notNull(),
         searchFrequencyRank: integer('search_frequency_rank').notNull(),
         apparelClicks: integer('apparel_clicks').notNull(),
-        // The term itself names a Merch product ("teacher blanket"). Kept even without an apparel
-        // click, but registered only once its prefix is a registered keyword prefix.
         merchProductText: boolean('merch_product_text').notNull().default(false),
-        // extractKeywordPrefix(normalizedTerm), matched against keyword_prefixes at registration.
         prefix: text('prefix'),
         clickedAsins: jsonb('clicked_asins').$type<string[]>().notNull(),
         firstSeenWeek: text('first_seen_week').notNull(),
         lastSeenWeek: text('last_seen_week').notNull(),
-        // Set once the term is registered as a keyword trial; listing registers the most searched
-        // unregistered terms first.
         registeredAt: timestamp('registered_at', { mode: 'date' }),
         createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { mode: 'date' }).notNull().defaultNow(),
@@ -41,7 +34,6 @@ export const brandAnalyticsSearchTerms = pgTable(
         unregistered: index('brand_analytics_search_terms_unregistered_idx')
             .on(table.searchFrequencyRank)
             .where(sql`${table.registeredAt} is null and ${table.apparelClicks} >= 1`),
-        // Product-text terms waiting for their prefix to be registered.
         unregisteredPrefix: index('brand_analytics_search_terms_prefix_idx')
             .on(table.prefix)
             .where(sql`${table.registeredAt} is null and ${table.apparelClicks} = 0`),
@@ -52,7 +44,6 @@ export const brandAnalyticsSearchTerms = pgTable(
     })
 );
 
-// One row per requested weekly report: the import's durable state machine and its counts.
 export const brandAnalyticsImports = pgTable(
     'brand_analytics_imports',
     {
@@ -66,7 +57,6 @@ export const brandAnalyticsImports = pgTable(
             .default('pending'),
         reportId: text('report_id'),
         reportDocumentId: text('report_document_id'),
-        // Amazon's last reported processingStatus (IN_QUEUE, IN_PROGRESS, DONE, CANCELLED, FATAL).
         reportStatus: text('report_status'),
         nextAttemptAt: timestamp('next_attempt_at', { mode: 'date' }).notNull().defaultNow(),
         failureCount: integer('failure_count').notNull().default(0),

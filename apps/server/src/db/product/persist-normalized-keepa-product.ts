@@ -23,8 +23,6 @@ export const persistNormalizedKeepaProduct = async (
     return await persistKeepaProductHistory(transaction, productId, normalized, importDetails);
 };
 
-// The Product row alone: identity, listing fields and current Keepa metrics. Live keyword results
-// need only this, so they save it first and the history after (persistKeepaProductHistory).
 export const persistKeepaProductRow = async (
     transaction: DatabaseTransaction,
     normalized: NormalizedKeepaProduct
@@ -33,10 +31,6 @@ export const persistKeepaProductRow = async (
     return productId;
 };
 
-// A page of Product rows in a few statements, not a few per Product: a live search saves its whole
-// page while a caller waits, and each statement is a round trip to the remote database. Returns
-// each Product's family row id in input order; a family seen twice is written once, by its first
-// Product.
 export const persistKeepaProductRows = async (
     transaction: DatabaseTransaction,
     normalizedProducts: readonly NormalizedKeepaProduct[],
@@ -67,7 +61,6 @@ export const persistKeepaProductRows = async (
         ).map(row => [row.asin, row.merch])
     );
     const stored = new Map<string, { id: string; merch: boolean }>();
-    // A decided Merch verdict replaces the stored one; an undecided one leaves it.
     for (const decided of [true, false]) {
         const rows = [...rowsByFamily].filter(
             ([, item]) => (item.merch.kind === 'decided') === decided
@@ -123,8 +116,6 @@ export const persistKeepaProductRows = async (
     });
 };
 
-// The Keepa import record and its history series, replacing earlier successful imports. Each
-// metric's series merges into the stored one in a single upsert per Product.
 export const persistKeepaProductHistory = async (
     transaction: DatabaseTransaction,
     productId: string,
@@ -201,9 +192,7 @@ export const persistKeepaProductHistory = async (
     };
 };
 
-// Keepa answers for a variant: write under its parent, or under a family the variant already maps to.
-// When an aliased ASIN also has a shadowed standalone row, claiming its resolved family folds them
-// together so the standalone row cannot keep re-enqueueing forever.
+// WARNING: folding a shadowed standalone row into its family stops it re-enqueueing forever
 const keepaFamilyAsins = async (
     transaction: DatabaseTransaction,
     items: readonly NormalizedKeepaProduct['product'][]
@@ -271,7 +260,6 @@ const preserveExistingOnNull = (column: { name: string }) => {
     return sql`COALESCE(${sql.raw(`excluded.${column.name}`)}, ${column})`;
 };
 
-// A decided observation replaces the stored status and seller bullets; true can become false.
 const latestMerchVerdict = {
     isMerchListing: sql.raw(`excluded.${products.isMerchListing.name}`),
     bullet1: sql.raw(`excluded.${products.bullet1.name}`),

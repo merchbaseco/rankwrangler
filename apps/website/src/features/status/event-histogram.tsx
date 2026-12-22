@@ -5,11 +5,6 @@ import { formatCount } from './status-model';
 
 type Histogram = RouterOutputs['api']['app']['eventLogHistogram'];
 
-/**
- * Events over the chosen range, one bar per bucket stacked by level. Routine levels sit quiet
- * at the bottom; warnings and errors stack on top in their own colours, so trouble shows as a
- * coloured cap on the bar it happened in.
- */
 export const EventHistogram = ({
     histogram,
     range,

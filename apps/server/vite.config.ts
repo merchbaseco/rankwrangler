@@ -13,9 +13,7 @@ export default defineConfig({
         rollupOptions: {
             input: resolve(currentDirectory, 'src/index.ts'),
             external: [
-                // Node.js built-ins
                 /^node:/,
-                // Fastify and plugins (don't bundle well)
                 'fastify',
                 '@fastify/cors',
                 '@fastify/helmet',
@@ -26,7 +24,6 @@ export default defineConfig({
                 '@modelcontextprotocol/sdk/types.js',
                 // WARNING: The SDK reads ../../package.json beside its own file, so a bundled copy throws at startup.
                 '@amazon-sp-api-release/amazon-sp-api-sdk-js',
-                // pg-boss (PostgreSQL job queue, uses native modules)
                 'pg-boss',
                 'sharp',
             ],

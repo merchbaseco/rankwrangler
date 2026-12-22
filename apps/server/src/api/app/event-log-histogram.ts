@@ -12,7 +12,6 @@ const eventLogHistogramInput = eventLogFiltersSchema.omit({ since: true }).exten
     range: z.enum(rangeKeys),
 });
 
-/** Event counts per time bucket and level over a range, under the event list's filters. */
 export const eventLogHistogram = appProcedure
     .input(eventLogHistogramInput)
     .query(({ input: { range, ...filters } }) =>

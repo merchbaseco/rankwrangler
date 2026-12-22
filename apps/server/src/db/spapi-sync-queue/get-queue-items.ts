@@ -5,8 +5,6 @@ import { spApiSyncQueue } from '@/db/schema.js';
 const US_MARKETPLACE_ID = 'ATVPDKIKX0DER';
 
 export async function getSpApiSyncQueueItems(limit: number = 20) {
-    // Pick the highest-priority marketplace first (US gets priority), then process
-    // a single marketplace per batch so ASIN lookups always use the correct marketplace.
     const [firstMarketplace] = await db
         .select({
             marketplaceId: spApiSyncQueue.marketplaceId,

@@ -52,7 +52,6 @@ export const registerCatalogSearchWakeups = (boss: PgBoss) => {
     catalogSearchBoss = boss;
 };
 
-// Registered where the job runner runs (production runs it in the API process).
 export const registerCatalogSearchRunner = (run: ((operationId: string) => void) | null) => {
     runInProcess = run;
 };
@@ -139,9 +138,6 @@ export const dispatchCatalogSearchOperation = async (operation: CatalogSearchOpe
     if (!claimed) {
         return false;
     }
-    // Someone waits on an interactive search, so it starts now instead of waiting for a worker:
-    // any number run at once, each waiting only on its Keepa token reservation. If the process
-    // dies first, stale-operation recovery sends it to the queue like any other.
     if (operation.input.priority === 'interactive' && runInProcess) {
         runInProcess(operation.id);
         return true;

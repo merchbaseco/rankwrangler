@@ -10,7 +10,6 @@ import {
     requestBrandAnalyticsReport,
 } from './brand-analytics-report';
 
-// Amazon took one to ten minutes to generate a weekly report in the POC; poll every two.
 // WARNING: A report can sit IN_QUEUE for hours; the 2026-03 job dropped one after three and asked again.
 export const BRAND_ANALYTICS_POLL_MS = 2 * 60_000;
 
@@ -23,9 +22,6 @@ const defaults = {
     save: saveBrandAnalyticsImport,
 };
 
-// Advances one weekly import by one step, each a single provider call: request the report, check
-// its status, or download, aggregate and save it. Unfinished steps return a followup time, and the
-// job queues itself again for it; a failed step waits for its backoff and the six-hour check.
 export const advanceBrandAnalyticsImport = async (importId: string, deps = defaults) => {
     const now = new Date();
     const work = await deps.claim(importId, now);
@@ -47,7 +43,6 @@ export const advanceBrandAnalyticsImport = async (importId: string, deps = defau
         }
     } catch (error) {
         const failureCount = work.failureCount + 1;
-        // A document that keeps failing to import is requested afresh rather than retried forever.
         const restart = work.status === 'ready' && failureCount >= maxDocumentFailures;
         await deps.release(
             work,
@@ -122,8 +117,7 @@ const checkReport = async (work: BrandAnalyticsImportWork, deps: Deps, now: Date
             followup: { at: new Date(now.getTime() + BRAND_ANALYTICS_POLL_MS) },
         };
     }
-    // CANCELLED usually means Amazon has not published the week yet; FATAL is a failed report.
-    // Either way the week is requested again later.
+    // WARNING: CANCELLED usually means Amazon has not published the week yet, so request it again later.
     const failureCount = work.failureCount + 1;
     const nextAttemptAt = new Date(now.getTime() + rerequestDelayMs(failureCount));
     await deps.release(

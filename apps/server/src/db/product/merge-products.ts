@@ -4,14 +4,6 @@ import { mergeKeywordProductRows } from '@/db/keyword-directory-notifications';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/**
- * Moves everything that hangs off one Product onto another and deletes the first. Used when two
- * stored rows turn out to be the same variation family. Rows the survivor already has (the same
- * keyword, search run, facet or history series) keep the survivor's copy; listing fields the
- * survivor lacks are filled from the other row. The stored answers that read these rows are kept
- * in the same transaction: `has_niche` is ORed below (the facet links move with it), a series
- * carries its own `lowest_point`, and `mergeKeywordProductRows` recounts the keywords.
- */
 export const mergeProducts = async (
     transaction: Transaction,
     { survivorId, otherId }: { survivorId: string; otherId: string }
@@ -58,13 +50,11 @@ export const mergeProducts = async (
             history_admitted_at=case when s.history_admission_state='notAdmitted'
                 then o.history_admitted_at else s.history_admitted_at end
         from products o where s.id=${survivor} and o.id=${other}`);
-    // Keyword memberships and shelves move last, so the keyword recount reads the survivor's final
-    // Merch and listing status in this transaction.
+    // WARNING: keep keyword rows last: their recount must read the survivor's final Merch and listing status
     await mergeKeywordProductRows(transaction, { survivorId, otherId });
     await transaction.execute(sql`delete from products where id=${other}`);
 };
 
-// Tables unique on (key, product_id): move the other row's entries the survivor lacks, drop the rest.
 const keyedTables: readonly [string, string][] = [
     ['product_facets', 'facet_value_id'],
     ['product_history_series', 'source, metric, category_id'],
@@ -88,7 +78,6 @@ const moveUnlessPresent = async (
     await transaction.execute(sql`delete from ${name} where product_id=${other}`);
 };
 
-// Short names and cutouts are keyed by ASIN: keep the survivor's, else adopt the other's.
 const moveAsinKeyed = async (
     transaction: Transaction,
     table: string,

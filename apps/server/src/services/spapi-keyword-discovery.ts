@@ -64,11 +64,6 @@ export const discoverSpApiKeyword = async (
     return { products, nextPageToken: response.pagination?.nextToken ?? null, observedAt };
 };
 
-/**
- * Stores a scanned page's Merch Products. A Product classified non-Merch is stored only when it
- * already exists, so keyword scans keep known rows current without filling the catalog with other
- * sellers' listings. Counts and the page fingerprint still cover every result on the page.
- */
 export const persistDiscoveredSpApiProducts = async (
     transaction: Transaction,
     products: SpApiProduct[]
@@ -117,8 +112,6 @@ export const persistDiscoveredSpApiProducts = async (
     const newProductIds = [
         ...new Set(identities.filter(identity => identity.inserted).map(identity => identity.id)),
     ];
-    // Keep provider page order: keyword standing stores the head in search-rank order. Variants of
-    // one family on the same page count once, at the family's best position.
     const order = new Map(products.map((product, index) => [product.asin, index]));
     const position = new Map<string, number>();
     for (const identity of identities) {

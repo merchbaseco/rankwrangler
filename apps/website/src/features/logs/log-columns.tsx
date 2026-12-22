@@ -12,16 +12,10 @@ import {
     statusChipColor,
 } from './log-model';
 
-/**
- * The event table's columns, in the figures face: level and status are
- * coloured words rather than chips. The target and message are data a person
- * copies, so they opt back into text selection.
- */
 const logColumns: DataGridColumn<EventLogRow>[] = [
     {
         cell: log => (
             <span className="whitespace-nowrap text-muted" data-log-row-id={log.id}>
-                {/* Phones read the clock alone; the sheet has the full date. */}
                 <span className="max-md:hidden">{formatLogTime(log.occurredAt)}</span>
                 <span className="md:hidden">{formatLogClock(log.occurredAt)}</span>
             </span>
@@ -78,7 +72,7 @@ const logColumns: DataGridColumn<EventLogRow>[] = [
         cell: log => (
             <CursorTooltip
                 content={log.message}
-                // Zero intrinsic width: the message takes the width the other columns leave.
+                // WARNING: w-0 min-w-full gives zero intrinsic width, so Message takes what other columns leave
                 triggerClassName="block w-0 min-w-full truncate"
             >
                 <span data-selectable-text>{log.message}</span>
@@ -97,12 +91,7 @@ const logColumns: DataGridColumn<EventLogRow>[] = [
     },
 ];
 
-/**
- * The columns a viewport shows. A virtualized grid lays its columns out in JS, so a column hidden
- * with CSS would leave its cells behind; narrow screens drop the low-priority columns here
- * instead (below 80rem the wide ones, below 48rem the secondary ones too, and the time column
- * narrows to the clock).
- */
+// WARNING: a virtualized grid lays columns out in JS; a CSS-hidden column leaves its cells behind
 export const responsiveLogColumns = ({
     isPhone,
     isWide,

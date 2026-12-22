@@ -24,14 +24,6 @@ import { captureProviderAttempt } from './providers/provider-telemetry';
 const JEV_ENDPOINT = 'https://api.typesafe.ai/v1/systemone';
 const JEV_TIMEOUT_MS = 8000;
 const POLL_MS = 250;
-/**
- * Process-wide cap on short-name generations (one Gemini observation + one Jev choice each).
- * Neither provider publishes a per-key concurrency limit that binds at this volume (Gemini Flash
- * Lite paid tiers allow thousands of requests per minute), so the cap bounds this process: each
- * job holds a source image of up to 2 MB in memory, and a job claims its row only once it holds a
- * slot, so queueing never burns the 30s claim lease. Eight clears a typical 10-chip message in
- * two ~2.5s waves.
- */
 export const SHORT_NAME_GENERATION_CONCURRENCY = 8;
 const generationSlots = createConcurrencyLimit(SHORT_NAME_GENERATION_CONCURRENCY);
 const choiceSchema = z.object({
@@ -40,10 +32,6 @@ const choiceSchema = z.object({
     }),
 });
 
-/**
- * Waits up to `timeoutMs` for the short name. Slow or failed generation settles as `null` for
- * this response; generation keeps running so a later request reads the finished value.
- */
 export const getProductShortName = async ({
     signal,
     timeoutMs,
@@ -144,6 +132,7 @@ const resolveShortName = async (request: ShortNameRequest): Promise<string | nul
             throw new Error('Product short-name providers are not configured.');
         }
 
+        // WARNING: Claim only after getting a slot, so time queued never burns the 30s claim lease.
         const result = await generationSlots.run(async () => {
             const claimId = randomUUID();
             return (await claimShortNameGeneration({ ...identity, inputFingerprint, claimId }))

@@ -59,7 +59,6 @@ describe('Brand Analytics import steps', () => {
     });
     it('marks a finished report ready for its download step', async () => {
         const d = deps(work({ status: 'requested', reportId: 'report-1' }));
-        // The download step follows straight away.
         expect(followupDelay(await advanceBrandAnalyticsImport('import', d as never))).toBe(0);
         expect(d.release.mock.calls[0][1]).toMatchObject({
             status: 'ready',
@@ -103,6 +102,5 @@ describe('Brand Analytics import steps', () => {
 
 const followupDelay = (result: unknown) => {
     const at = (result as { followup?: { at: Date } }).followup?.at;
-    // A due-now follow-up lands a few ms in the past by the time it is read; never report -0.
     return at ? Math.max(0, Math.round((at.getTime() - Date.now()) / 1000) * 1000) : null;
 };

@@ -57,7 +57,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
         ]) {
             expect(await ids(input, 'row')).toEqual(await ids(input, 'lookup'));
         }
-        // Bullet, brand and keyword-member matches stay out; only the title match is found.
         expect(await ids({ term: 'fishing' }, 'lookup')).toEqual([{ id: title }]);
     });
 
@@ -76,7 +75,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
         await refreshProductSearchFacetSnapshot(NOW);
         expect(await readCachedProductSearchFacets(defaultFacetsInput)).toEqual(exhaustive);
         expect(exhaustive).toMatchObject({ total: 12, totalIsEstimate: false });
-        // A block sample of a table smaller than the page budget reads every page: same counts.
         for (const input of [
             defaultFacetsInput,
             productSearchFacetsInput.parse({ term: 'shirt' }),

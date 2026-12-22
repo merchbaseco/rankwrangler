@@ -46,7 +46,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product refresh du
         expect((await listDueSpApiRefreshes(now, 5)).map(row => row.asin)).toEqual(
             listed.slice(0, 5).map(row => row.asin)
         );
-        // Never fetched sorts first: it has waited longest.
         expect(listed[0].asin).toBe('S-NEVER');
     });
 
@@ -56,8 +55,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product refresh du
         const listed = (await listDueSpApiBlindspots(now, 100_000)).map(row => row.asin);
         const old = reference.map(row => row.asin);
         expect(old.every(asin => listed.includes(asin))).toBe(true);
-        // Created forty days ago and last seen at day fifteen: its day-29 check was missed. The
-        // old rule stopped asking once the first thirty days ended, until day forty-five.
         expect(listed.filter(asin => !old.includes(asin))).toEqual(['B-MISSED-PROBATION']);
         expect(old.length).toBeGreaterThan(3);
     });
@@ -98,7 +95,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product refresh du
     });
 
     it('drains a large backlog in bounded batches without an oversized insert', async () => {
-        // 40,000 rows in one insert would need 80,000 bind parameters, past Postgres's 65,535.
         const items = Array.from({ length: 40_000 }, (_, index) => ({
             marketplaceId: market,
             asin: `Q${String(index).padStart(9, '0')}`,
@@ -117,7 +113,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product refresh du
             enqueuedCount: SPAPI_REFRESH_BATCH,
             errorMessage: null,
         });
-        // The most overdue (fetched longest ago) went first.
         const [{ newest }] = await db.execute<{ newest: string }>(
             sql`select max(asin) newest from product_ingest_queue`
         );
@@ -131,7 +126,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product refresh du
     });
 });
 
-// The selections before the due-at indexes, kept as the reference.
 const at = (date: Date) => sql.raw(`'${date.toISOString()}'::timestamp`);
 const referenceSpApiStale = sql`select asin from products
     where is_merch_listing and amazon_listing_status = 'active' and root_category_bsr is not null and (
@@ -175,7 +169,6 @@ const explainAll = async (statements: SQL[]) =>
         return plans;
     });
 
-// Rows on both sides of every tier boundary and threshold, for all three rules.
 const seedVaried = async () => {
     const rows: (typeof products.$inferInsert)[] = [];
     const add = (asin: string, overrides: Partial<typeof products.$inferInsert>) =>
@@ -273,7 +266,6 @@ const seedVaried = async () => {
     await db.insert(products).values(rows);
 };
 
-// The fresh majority production holds: tier-fresh, admitted and fetched recently.
 const seedFresh = (count: number) =>
     db.execute(sql`insert into products (marketplace_id, asin, is_merch_listing, root_category_bsr,
             sp_api_fetched_at, keepa_fetched_at, history_admission_state, history_admission_reason,

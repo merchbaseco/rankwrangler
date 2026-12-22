@@ -20,23 +20,12 @@ import { rankChangeVsAverage } from './product-format';
 import type { ProductPageDetail } from './use-product-detail';
 import type { ProductKeyword } from './use-product-keywords';
 
-/**
- * The Product page's KPI header (the Grid direction's KPI cells, a figure
- * over its band): rank now in its tier over the 30-day halftone, the 30-day
- * average with the move against it, the 90-day average over its daily ranks,
- * best ever over each month's best, units sold, rank drops over the days they
- * fell on, and keyword reach over one column per keyword. Bands come from the
- * stored rank history; a figure with no series behind it keeps the hatch.
- * Missing figures read as an em dash, and so does every figure until the
- * product loads: the header renders at once at its final size.
- */
 export const ProductFigures = ({
     history,
     keywords,
     keywordTotals,
     product,
 }: {
-    /** The full stored rank history, oldest first. */
     history: readonly RankPoint[];
     keywords: readonly ProductKeyword[];
     keywordTotals: { keywords: number; pageOne: number } | null;
@@ -133,7 +122,6 @@ export const ProductFigures = ({
             />
             <GridKpi
                 band={
-                    // Drawn only beside Keepa's own count, so the band never shows drops under a zero.
                     (keepa?.salesRankDrops?.days30 ?? 0) > 0 &&
                     bands.drops.some(day => day.drops > 0) ? (
                         <DropsBand days={bands.drops} />

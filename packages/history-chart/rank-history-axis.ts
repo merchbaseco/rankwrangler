@@ -1,7 +1,6 @@
 import { formatCompact } from './bsr-format';
 import { type BsrTier, bsrTiers, tierRankRange } from './bsr-tier';
 
-/** The rank chart's windows, oldest bound in days (null is everything stored). */
 export const historyRanges = ['30d', '90d', '1y', 'all'] as const;
 
 export type HistoryRange = (typeof historyRanges)[number];
@@ -23,12 +22,6 @@ export const historyRangeDays: Readonly<Record<HistoryRange, number | null>> = {
 export const isHistoryRange = (key: unknown): key is HistoryRange =>
     typeof key === 'string' && (historyRanges as readonly string[]).includes(key);
 
-/**
- * How rank maps to height. `tiers` (the default) is one fixed axis for every
- * product: each tier gets the same band, so a height means the same rank on
- * every page. `fit` is a log axis padded around this product's own ranks, for
- * reading a narrow range closely.
- */
 export const rankScales = ['tiers', 'fit'] as const;
 
 export type RankScale = (typeof rankScales)[number];
@@ -44,11 +37,9 @@ export const isRankScale = (key: unknown): key is RankScale =>
 export interface RankAxis {
     readonly domain: readonly [number, number];
     readonly ticks: readonly { readonly value: number; readonly label: string }[];
-    /** A rank's height on the axis, 0 at the floor (the best rank) to 1 at the top. */
     readonly fraction: (rank: number) => number;
 }
 
-/** The rank axis for a series on either scale: its domain, labelled ticks and mapping. */
 export const rankAxis = (ranks: readonly number[], scale: RankScale): RankAxis => {
     switch (scale) {
         case 'tiers':
@@ -70,11 +61,9 @@ export const rankAxis = (ranks: readonly number[], scale: RankScale): RankAxis =
     }
 };
 
-/** The tier axis's floor and ceiling; a rank past either pins to that edge. */
 const TIER_AXIS_FLOOR = 1000;
 const TIER_AXIS_CEILING = 5_000_000;
 
-/** The tier axis's band edges, floor to ceiling: each tier's upper bound between. */
 const tierEdges = [
     TIER_AXIS_FLOOR,
     ...bsrTiers.flatMap(tier => {
@@ -84,10 +73,6 @@ const tierEdges = [
     TIER_AXIS_CEILING,
 ];
 
-/**
- * The fixed tier axis: every tier an equal band, log within it, from 1K at
- * the floor to 5M+ at the top, labelled at each tier's edge.
- */
 const tierAxis = (): RankAxis => ({
     domain: [TIER_AXIS_FLOOR, TIER_AXIS_CEILING],
     fraction: rank => {
@@ -109,15 +94,9 @@ const tierAxis = (): RankAxis => ({
     })),
 });
 
-/** Breathing room above and below the line on the log axis (×/÷ this factor). */
 const DOMAIN_PAD = 1.6;
 const DAY_MS = 86_400_000;
 
-/**
- * The log-axis rank domain for a series: its best and worst rank padded by a
- * constant factor, so the line never touches the plot edges. Falls back to the
- * full tier span when there is nothing to plot.
- */
 export const rankDomain = (ranks: readonly number[]): [number, number] => {
     const positive = ranks.filter(rank => rank > 0);
     if (positive.length === 0) {
@@ -128,10 +107,6 @@ export const rankDomain = (ranks: readonly number[]): [number, number] => {
     return [Math.max(1, Math.floor(best / DOMAIN_PAD)), Math.ceil(worst * DOMAIN_PAD)];
 };
 
-/**
- * Log-axis ticks inside the domain, labelled `1K`, `10K`, `100K`: powers of
- * ten, or the 1-2-5 steps when a narrow domain would hold only one.
- */
 export const rankTicks = ([low, high]: readonly [number, number]): number[] => {
     const decades = ticksIn(low, high, [1]);
     return decades.length >= 2 ? decades : ticksIn(low, high, [1, 2, 5]);
@@ -158,7 +133,6 @@ export interface TierBand {
     readonly y2: number;
 }
 
-/** Each tier's rank span clipped to the domain, dropping tiers outside it. */
 export const tierBands = ([low, high]: readonly [number, number]): TierBand[] =>
     bsrTiers.flatMap(tier => {
         const range = tierRankRange(tier);
@@ -167,15 +141,8 @@ export const tierBands = ([low, high]: readonly [number, number]): TierBand[] =>
         return y1 < y2 ? [{ tier, y1, y2 }] : [];
     });
 
-/** The least height, in px, a tier band needs for its name, or it spills over the next. */
 export const MIN_BAND_LABEL_PX = 14;
 
-/**
- * X-axis ticks for a time span: weekly for a month or less (every other week
- * or sparser when `maxTicks` is tight), otherwise the first of each month,
- * thinned on the calendar (every 2, 3, 6 or 12 months counted from January)
- * so at most `maxTicks` labels fit and January always stays.
- */
 export const timeTicks = (start: number, end: number, maxTicks = 13): number[] => {
     if (!(end > start)) {
         return [];
@@ -204,7 +171,6 @@ export const timeTicks = (start: number, end: number, maxTicks = 13): number[] =
 
 const monthSteps = [1, 2, 3, 6, 12] as const;
 
-/** `Oct` for a month tick, `Oct 3` for a weekly one. */
 export const formatTimeTick = (value: number, spanMs: number) =>
     new Intl.DateTimeFormat('en-US', {
         timeZone: 'UTC',

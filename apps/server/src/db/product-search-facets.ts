@@ -17,14 +17,6 @@ export { IMPROVING_SAMPLE_SIZE } from './product-search-facet-sql';
 
 export type ProductSearchFacets = Awaited<ReturnType<typeof readProductSearchFacets>>;
 
-/**
- * Explore's sidebar counts and KPI bands in one statement over the Products matching every
- * non-sidebar filter. Each sidebar group is counted under the other groups' filters but not its
- * own (faceted exclusion), and every KPI aggregate sees all filters; the seven-day improvement
- * share samples the same rows. The read is bounded (see ProductScope): counts are exact when an
- * index finds the matches, and otherwise scaled from a block sample with `totalIsEstimate: true`.
- * `exhaustive` counts every match whatever it costs, for the background default-view snapshot.
- */
 export const readProductSearchFacets = async (
     input: ProductSearchFacetsInput,
     now = new Date(),
@@ -37,7 +29,6 @@ export const readProductSearchFacets = async (
     const scope = await chooseProductScope(input, now, 'base');
     const base = scopeFilters(input, now, scope).base;
     const read = await readFacets(input, now, scope, scopeLimit(scope), base);
-    // The planner expected few matches but the guard was reached: count from a sample instead.
     if (scope === 'all' && read.matchedRows > EXACT_SCOPE_ROWS) {
         const sample = scopeFilters(input, now, 'sample').base;
         return (await readFacets(input, now, 'sample', sql``, sample)).facets;

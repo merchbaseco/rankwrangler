@@ -3,21 +3,12 @@ import { extractKeywordPrefix, merchProductTermKind } from './keyword-prefix';
 
 export const BRAND_ANALYTICS_MARKETPLACE_ID = 'ATVPDKIKX0DER';
 
-// A clicked product counts as apparel when its title names a shirt-like garment. A search term is
-// kept when at least one of its top-3 clicked products does: in the October eval this kept about
-// 197k of 2.95M weekly terms and 83% of the owner's real clicked-search volume, while dropping
-// terms such as "halloween makeup" or "christmas lights". Widening the titles to every Merch
-// product type was measured on a real week and rejected: clicked mugs, cases and bags come from
-// ordinary brands, so it admitted "diamond tester", "glp1", "iphone 16 case", "umbrella" and
-// "storage bin". Other Merch product types arrive through prefixes instead (see keyword-prefix.ts).
 export const APPAREL_TITLE_PATTERN =
     /\b(t-?shirts?|tees?|shirts?|hoodies?|sweatshirts?|tank tops?|raglans?|pullovers?|crewnecks?|v-necks?)\b/i;
 export const MIN_APPAREL_CLICKS = 1;
 const MAX_CLICKED_ASINS = 3;
 const MAX_TERM_LENGTH = 200;
 
-// Amazon publishes a Sunday–Saturday week a day or two after it ends. Requesting earlier returns a
-// cancelled report, which the import retries later.
 export const BRAND_ANALYTICS_PUBLISH_DELAY_DAYS = 2;
 
 export type BrandAnalyticsTerm = {
@@ -25,8 +16,6 @@ export type BrandAnalyticsTerm = {
     rank: number;
     clickedAsins: string[];
     apparelClicks: number;
-    // The search text itself names a Merch product ("teacher blanket"). Such a term is kept even
-    // without apparel clicks, and becomes a trial only once its prefix is a registered prefix.
     merchProductText: boolean;
     prefix: string | null;
 };
@@ -34,7 +23,6 @@ export type BrandAnalyticsTerm = {
 export const normalizeBrandAnalyticsTerm = (value: string) =>
     normalizeDiscoveryKeyword(value).toLowerCase();
 
-// The latest complete Sunday–Saturday week that Amazon has had time to publish, as UTC dates.
 export const latestBrandAnalyticsWeek = (now: Date) => {
     const shifted = new Date(now.getTime() - BRAND_ANALYTICS_PUBLISH_DELAY_DAYS * dayMs);
     const midnight = Date.UTC(
@@ -49,9 +37,6 @@ export const latestBrandAnalyticsWeek = (now: Date) => {
     };
 };
 
-// Aggregates report rows (one per search term and clicked product) into one compact entry per
-// kept search term: one with an apparel click, or whose text names a Merch product. Rows of one term arrive together, so only the current term's rows and the kept
-// terms are held; a whole weekly report never sits in memory.
 export const createBrandAnalyticsAccumulator = () => {
     const kept = new Map<string, Entry>();
     let group: Entry | null = null;
@@ -71,6 +56,7 @@ export const createBrandAnalyticsAccumulator = () => {
             rows += 1;
             const parsed = parseRow(row);
             if (!parsed) return;
+            // WARNING: Amazon sends a term's rows together. Only the current term is held, so split rows can be dropped.
             if (group?.term !== parsed.term) flush();
             const current = group ?? { term: parsed.term, rank: parsed.rank, clicks: [] };
             group = current;

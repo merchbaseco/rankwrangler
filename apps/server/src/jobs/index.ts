@@ -83,9 +83,7 @@ export const startJobs = async (boss: PgBoss) => {
     await boss.unschedule('fetch-top-search-terms-dataset');
     await prepareJobQueues(boss);
     const runtime = await startRegisteredJobs(boss);
-    // pg-boss's own cron dispatch queue keeps one row per tick sent; same retention as ours.
     await ensureJobRetention(boss, '__pgboss__send-it');
-    // Count once now when nothing has been counted, rather than waiting for the first tick.
     const productStatsStatus = [
         await sendMissingProductStatsRefresh(boss),
         await sendMissingProductSearchFacetsRefresh(boss),

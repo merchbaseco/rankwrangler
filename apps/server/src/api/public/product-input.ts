@@ -44,7 +44,6 @@ export const productSummaryInput = z.object({
 export const productGetIncludes = ['marketData', 'shortName', 'cutoutThumbnail'] as const;
 export type ProductGetInclude = (typeof productGetIncludes)[number];
 
-/** Removed include some callers still send; accepted so they don't error, resolved to nothing. */
 const legacyProductGetIncludes = ['variations'] as const;
 
 export const productGetIncludeInput = z

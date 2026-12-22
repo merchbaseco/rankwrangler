@@ -61,7 +61,6 @@ export const ensureProductIdentities = async (identities: ProductIdentity[]) => 
         return 0;
     }
 
-    // A known variant ASIN already has its family row; never give it a row of its own.
     const families = await resolveFamilyIdentities(db, identities);
     const unaliased = identities.filter(
         identity => families.get(familyIdentityKey(identity))?.asin === identity.asin
@@ -96,7 +95,6 @@ export const markProductsDeleted = async (identities: ProductIdentity[], resolve
         return 0;
     }
 
-    // The status change and the keyword recount it implies commit together.
     return db.transaction(async tx => {
         const previous = await tx
             .select({ id: products.id, status: products.amazonListingStatus })

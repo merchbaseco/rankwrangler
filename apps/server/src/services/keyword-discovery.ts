@@ -16,9 +16,6 @@ const defaultDeps = {
     stop: stopDiscoveryWork,
 };
 
-// One SP-API page for one keyword target. `continues` means the pass has another page ready; the
-// scan job then queues that page behind due heads instead of fetching it now. `paused` means sync
-// was paused while the page waited its turn: the page is kept and the job stays queued.
 export const scanKeywordPage = async (targetId: string, deps = defaultDeps) => {
     const work = await deps.claim(targetId);
     if (!work?.pass.claimToken) return { kind: 'notDue' as const, didWork: false };
@@ -73,8 +70,6 @@ export const scanKeywordPage = async (targetId: string, deps = defaultDeps) => {
             attemptId: attemptId ?? undefined,
             reason: 'failure',
         });
-        // Disabled dropped-trial depth passes aren't listed by `listDueKeywordScans`, so return a
-        // retry followup at the recorded backoff instead of stranding the continuation.
         if (work.target?.enabled === false && page > 0 && retryAt) {
             return { kind: 'retry' as const, didWork: false, term, page, retryAt };
         }

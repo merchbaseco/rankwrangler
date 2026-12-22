@@ -2,28 +2,17 @@ import { formatPrice } from './bsr-format';
 import type { PriceStep } from './price-steps';
 
 export interface PriceAxisGeometry {
-    /** What a buyer paid, as steps; broken where there was no offer. */
     readonly line: string;
-    /** The set price over each sale, dashed above the line. */
     readonly list: string;
-    /** The gap between set and paid price during each sale. */
     readonly sales: readonly {
         readonly x: number;
         readonly y: number;
         readonly width: number;
         readonly height: number;
     }[];
-    /** The price axis's labelled steps, for the right edge of the plot. */
     readonly ticks: readonly { readonly y: number; readonly label: string }[];
 }
 
-/**
- * Lays price steps over the rank chart's plot on a second, linear y axis and
- * the rank chart's own time span, so price and rank read against each other.
- * The axis runs over the window's own prices in whole 1-2-5 dollar steps with
- * a step of air above and below, so a flat price still sits mid-plot.
- * Returns null when the window holds no price.
- */
 export const priceAxisGeometry = (
     steps: readonly PriceStep[],
     {
@@ -96,19 +85,15 @@ export const priceAxisGeometry = (
     };
 };
 
-/** About this many steps across the window's own price range. */
 const TICK_TARGET = 3;
-/** The axis never steps finer than a dollar. */
 const MIN_STEP_CENTS = 100;
 
-/** The 1-2-5 step at or above `raw`. */
 const niceStep = (raw: number) => {
     const power = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
     const mantissa = raw / power;
     return (mantissa <= 1 ? 1 : mantissa <= 2 ? 2 : mantissa <= 5 ? 5 : 10) * power;
 };
 
-/** `$18`, or `$17.50` off a whole dollar. */
 const priceLabel = (cents: number, currencyCode: string | null) => {
     const label = formatPrice({ amountMinor: cents, currencyCode }) ?? String(cents / 100);
     return cents % 100 === 0 ? label.replace(wholeCents, '') : label;

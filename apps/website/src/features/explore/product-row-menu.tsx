@@ -16,7 +16,6 @@ import { amazonUrl, productHref } from './product-links';
 
 export type ProductRowFilter = { brand: string } | { niche: string };
 
-/** What a product row needs for its menu; brand and niche unlock the filter items. */
 export interface MenuProduct {
     readonly asin: string;
     readonly marketplaceId: string;
@@ -24,13 +23,6 @@ export interface MenuProduct {
     readonly facets?: readonly NicheFacet[];
 }
 
-/**
- * One context menu for a product grid (useRowMenuTarget): open the design here
- * or on Amazon, copy its ASIN, or (with `onFilter`) narrow Explore to its
- * niche or brand. Opens on right-click or from a focused row with Shift+F10 or
- * the Menu key. Items with nothing to act on are left out. `fill` lets the
- * trigger stretch a pane's main grid; side lists keep their own height.
- */
 export const ProductRowMenu = ({
     attribute,
     children,
@@ -38,7 +30,6 @@ export const ProductRowMenu = ({
     onFilter,
     rows,
 }: {
-    /** The cell attribute carrying each row's ASIN. */
     attribute: string;
     children: ReactNode;
     fill?: boolean;

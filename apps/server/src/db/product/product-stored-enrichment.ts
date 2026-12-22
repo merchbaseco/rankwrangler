@@ -4,11 +4,6 @@ import { getCutoutInputFingerprint } from '@/services/product-cutout-thumbnail';
 import { getCutoutPublicUrl } from '@/services/product-cutout-thumbnail-media';
 import { getShortNameInputFingerprint } from '@/services/product-short-name-request';
 
-/**
- * A Product's already-generated short name and cutout rows as one jsonb object, for selecting
- * beside the Product itself; `storedEnrichment` decides whether they still count. Reading them
- * never starts generation.
- */
 export const storedEnrichmentColumn = (marketplaceId: SQL, asin: SQL) => sql`(
     select to_jsonb(x) from (
         select sn.state "shortNameState",sn.short_name "shortName",
@@ -20,10 +15,6 @@ export const storedEnrichmentColumn = (marketplaceId: SQL, asin: SQL) => sql`(
             and ct.asin=${asin}
     ) x)`;
 
-/**
- * A stored row counts only while its fingerprint matches the Product's current title and image,
- * the same rule the generating read path applies.
- */
 export const storedEnrichment = (
     item: StoredEnrichmentSource,
     row: StoredEnrichmentRow | null
@@ -32,7 +23,6 @@ export const storedEnrichment = (
     cutoutThumbnailUrl: currentCutoutUrl(item, row ?? undefined),
 });
 
-/** One Product's stored short name and cutout. */
 export const readStoredEnrichment = async (item: StoredEnrichmentSource) => {
     const [row] = await db.execute<{ stored: StoredEnrichmentRow | null }>(
         sql`select ${storedEnrichmentColumn(sql`${item.marketplaceId}`, sql`${item.asin}`)} stored`
@@ -64,7 +54,6 @@ export interface StoredEnrichmentRow {
     cutoutFingerprint: string | null;
 }
 
-/** A stored short name counts only while its fingerprint matches the Product's title and image. */
 export const storedShortName = (
     item: Pick<StoredEnrichmentSource, 'title' | 'thumbnailUrl'>,
     row?: Pick<StoredEnrichmentRow, 'shortNameState' | 'shortName' | 'shortNameFingerprint'>

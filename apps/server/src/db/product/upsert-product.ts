@@ -22,11 +22,6 @@ export const upsertProductInfo = async (
     return identity;
 };
 
-/**
- * Writes SP-API observations as variation families. A listing with a parent is stored under the
- * parent ASIN (every variant shares its rank) and remembered as an alias; a parent or a listing
- * without variants is stored under its own ASIN. Returns one identity per observed ASIN.
- */
 export const upsertProductsInfo = async (
     productInfos: readonly SpApiProduct[],
     database: ProductWriteDatabase = db
@@ -48,8 +43,6 @@ const writeFamilies = async (
     marketplaceId: string,
     infos: readonly SpApiProduct[]
 ) => {
-    // An observation omitting parentAsin still resolves through an existing variant alias so
-    // SP-API never recreates a shadowed standalone row alongside its family.
     const plain = infos.filter(info => !info.parentAsin);
     const knownAliases = plain.length
         ? await resolveFamilyIdentities(
@@ -114,7 +107,6 @@ const writeFamilies = async (
         marketplaceId,
         infos.map(info => ({ asin: info.asin, familyAsin: familyOf.get(info.asin) ?? info.asin }))
     );
-    // A family first met through a variant carries the variant's title; fetch the parent itself.
     const newFromVariants = written.filter(row => row.inserted && row.fromVariant);
     if (newFromVariants.length)
         await transaction
@@ -150,8 +142,6 @@ const writeRows = async (
     kind: 'own' | 'variant'
 ) => {
     if (!infos.length) return [];
-    // A variant's listing fields (its title names the size and color) only fill gaps; the
-    // family's rank applies either way, and the latest Merch verdict replaces the stored one.
     const listing = kind === 'own' ? incoming : fillMissing;
     const rows = await transaction
         .insert(products)
@@ -176,7 +166,6 @@ const writeRows = async (
                     rootCategoryBsr: info.rootCategoryBsr,
                     spApiFetchedAt: fetchedAt,
                     spApiResolvedAt: fetchedAt,
-                    // Every catalog call asks for relationships, so any fetch checks variations.
                     variationsCheckedAt: fetchedAt,
                 };
             })

@@ -6,22 +6,10 @@ import {
     type CatalogQueryStatus,
 } from '@/services/catalog-query-refresh-policy';
 
-/**
- * Catalog queries and their immutable Search-run evidence.
- *
- * The Catalog page is mostly a status board, so the queries are laid out to
- * cover every state `deriveCatalogQueryStatus` can return rather than to look
- * uniformly healthy. Each generated status is produced by arranging the fields
- * the policy actually reads — activity window, last successful run, deferred
- * attempt, latest Operation outcome — so the badges stay correct if the policy
- * changes shape.
- */
-
 const NORMALIZER_VERSION = 1;
 const MAX_RESULTS_PER_RUN = 20;
 const MIN_RESULTS_PER_RUN = 11;
 
-/** One query per status, then the remainder spread across the healthy states. */
 const COVERED_STATUSES: readonly CatalogQueryStatus[] = [
     'waiting',
     'due',
@@ -63,8 +51,6 @@ export const buildSearch = (
         let latestSuccessfulRunAt: Date | null = null;
 
         for (let runIndex = runCount - 1; runIndex >= 0; runIndex -= 1) {
-            // The newest run lands on the query's declared last-success time so
-            // the status the policy derives matches the evidence on screen.
             const completedAt =
                 runIndex === 0
                     ? shape.latestSuccessfulRunAt
@@ -128,8 +114,6 @@ export const buildSearch = (
             }
         }
 
-        // The state-carrying Operation is written after the runs so it is the
-        // newest row for this query, which is the one the read model reads.
         if (status === 'pending') {
             const dispatchedAt = shiftMs(now, -random.int(1, 25) * MINUTE_MS);
             operations.push({
@@ -241,11 +225,6 @@ const shapeForStatus = (context: BuilderContext, status: CatalogQueryStatus): Qu
     }
 };
 
-/**
- * A term's results: its own niche (designs whose audience the term is about),
- * shuffled per run so placement moves between runs. A niche too thin to fill a
- * page falls back to a random handful, as a sparse real search would.
- */
 const placeForTerm = (
     context: BuilderContext,
     seedProducts: readonly SeedProduct[],

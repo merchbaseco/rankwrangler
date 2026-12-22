@@ -53,7 +53,6 @@ export interface RankWranglerMcpDataSource {
         getMany(input: ProductGetManyMcpInput): Promise<Record<string, unknown>>;
         search(input: ProductSearchMcpInput): Promise<Record<string, unknown>>;
         history(input: ProductHistoryMcpInput): Promise<Record<string, unknown>>;
-        /** A contact sheet of these images in order; null when none can be built. */
         contactSheet(imageUrls: ReadonlyArray<string | null>): Promise<ContactSheet | null>;
     };
     keyword: {

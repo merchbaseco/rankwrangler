@@ -9,11 +9,6 @@ import { readHistoryCached } from "../history-cache";
 import { McpToolError } from "../mcp-client";
 import { rankWranglerMcp } from "../rankwrangler-mcp";
 
-/**
- * Everything stored, as far back as the public history reaches (its `days`
- * ceiling), one reading per day. One request serves every chart window, so
- * switching 30d/90d/1y/All spends no credit and draws at once.
- */
 const HISTORY_DAYS = 3650;
 
 export const handleFetchProductHistory = (

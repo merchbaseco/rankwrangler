@@ -6,7 +6,6 @@ import { ItemSearchResultsSchema } from './search-catalog-items-schema';
 
 const spApiProvider = createSpApiProvider();
 
-// Get product info using searchCatalogItems API (supports single or multiple ASINs)
 export const searchCatalogItemsByAsins = async (
     marketplaceId: string,
     asins: string[],

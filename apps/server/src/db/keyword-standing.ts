@@ -13,12 +13,6 @@ import { products } from './product-schema';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/**
- * Judges a keyword's page one: its standing, cadence, tracking and shelf. Records the standing
- * observation, events and prefixes, and returns the target's new columns as `patch` for the
- * checkpoint to write with its own target write, so the checkpoint that also re-syncs the
- * keyword's directory row is the one module writing the target.
- */
 export const observeKeywordStanding = async (
     tx: Transaction,
     input: {
@@ -45,7 +39,6 @@ export const observeKeywordStanding = async (
                   )
               )
         : [];
-    // Head ids keep page-one search order so readers can show the shelf as Amazon ranked it.
     const position = new Map(input.productIds.map((id, index) => [id, index]));
     const rows = [...unordered].sort(
         (a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0)

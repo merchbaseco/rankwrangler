@@ -12,29 +12,14 @@ import {
 } from './product-search-grid';
 import { type ProductScope, samplePercent, scopeSource } from './product-search-scope';
 
-/** Products sampled (uniformly, by random UUID order) for the seven-day improvement share. */
 export const IMPROVING_SAMPLE_SIZE = 2_000;
 const DAY_MS = 86_400_000;
-/** Latest points read first for the improvement share; a week of rank changes rarely exceeds it. */
 const SERIES_TAIL = 256;
-/**
- * Lower bounds of the monthly-sold histogram on Amazon's "bought in past month" badge steps (50,
- * hundreds below 1K, then thousands), so a badge never straddles two buckets. The first bucket
- * holds the 50+ badge; the last is open-ended.
- */
 export const SOLD_BUCKET_FLOORS = [
     0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1_000, 2_000, 3_000, 4_000, 5_000, 10_000,
     20_000, 50_000,
 ] as const;
 
-/**
- * The facet statement: `matched` holds the scope's Products under every non-sidebar filter
- * (`base`), carrying rank, monthly sold, first-available date and niche; the outer aggregate
- * counts each sidebar group under the other groups' filters with FILTER clauses; the improvement
- * share samples the first IMPROVING_SAMPLE_SIZE matches of every filter in UUID order from the
- * same rows. `limit` caps `matched` (the `all` scope's guard). Also returns how many rows
- * `matched` holds and the share of pages read, to scale a sample's counts.
- */
 export const productFacetStatement = ({
     base,
     input,
@@ -132,19 +117,11 @@ export const productFacetStatement = ({
         from matched`;
 };
 
-/** The 60 UTC days of the published-per-day band, oldest first. */
 export const facetDays = (now: Date) =>
     Array.from({ length: PUBLISHED_RECENT_DAYS }, (_, index) =>
         utcDayStart(now, PUBLISHED_RECENT_DAYS - 1 - index)
     );
 
-/**
- * Of the first IMPROVING_SAMPLE_SIZE matches in UUID order (uniform, since ids are random), how
- * many compare and how many improved: the main BSR in force now against the one in force seven
- * days ago. Series are sorted, so only the tail matters: when its first point is at or before a
- * week ago, the whole answer is inside it, and only longer weeks scan the full series.
- * max(array[minute, value]) picks the latest point at or before each instant in one pass.
- */
 const improvementShare = (all: SQL, now: Date) => {
     const current = lastKeepaMinuteAt(now);
     const weekAgo = lastKeepaMinuteAt(new Date(now.getTime() - 7 * DAY_MS));

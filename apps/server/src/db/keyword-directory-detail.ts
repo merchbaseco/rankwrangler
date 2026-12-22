@@ -9,12 +9,6 @@ import { storedShortName } from './product/product-stored-enrichment';
 export const SCORE_TREND_WEEKS = 12;
 const DAY_MS = 86_400_000;
 
-/**
- * Research detail columns for directory rows, as correlated subqueries over `queryId`: the top-ten
- * Merch shelf, the dominant facet, and score history from keyword_standing_observations. The page
- * read selects them for its returned rows only, so detail costs no extra round trip;
- * `withKeywordDetail` shapes them.
- */
 export const keywordDetailColumns = (queryId: SQL, asOf: string) => sql`
     ${keywordShelfColumns(queryId, asOf)},
     (select to_jsonb(f) from (${dominantFacetQuery(queryId)}) f) "detailFacet",
@@ -22,11 +16,6 @@ export const keywordDetailColumns = (queryId: SQL, asOf: string) => sql`
         where o.query_id=${queryId} and o.observed_at<=${asOf}::timestamp-interval '7 days'
         order by o.observed_at desc limit 1) "detailScore7d"`;
 
-/**
- * The shelf and weekly score trend alone, for reads that list a keyword without its facet or
- * seven-day change (a Product's keywords): the top-ten Merch shelf in page-one order with each
- * Product's stored short name, and twelve weekly scores. `withShelfDetail` shapes them.
- */
 export const keywordShelfColumns = (queryId: SQL, asOf: string) => sql`
     coalesce((select jsonb_agg(s order by s.ord) from (
         select h.ord,pr.marketplace_id "marketplaceId",pr.asin,pr.title,
@@ -46,10 +35,6 @@ export const keywordShelfColumns = (queryId: SQL, asOf: string) => sql`
             where query_id=${queryId} and observed_at<=${asOf}::timestamp-w.back*interval '7 days'
             order by observed_at desc limit 1) o),'[]'::jsonb) "detailTrend"`;
 
-/**
- * Shapes `keywordDetailColumns` for one row: the shelf detail (`withShelfDetail`), the dominant
- * facet and the seven-day score change.
- */
 export const withKeywordDetail = <T extends DetailColumns & { score: number | null }>(
     row: T,
     asOf: string
@@ -64,10 +49,6 @@ export const withKeywordDetail = <T extends DetailColumns & { score: number | nu
     };
 };
 
-/**
- * Shapes `keywordShelfColumns` for one row: the shelf with current short names, its median BSR
- * and fresh count, and the weekly trend.
- */
 export const withShelfDetail = <T extends ShelfColumns>(row: T, asOf: string) => {
     const { detailShelf, detailTrend, ...item } = row;
     const asOfMs = new Date(asOf).getTime();
@@ -119,7 +100,6 @@ export interface ShelfRow {
     shortNameFingerprint: string | null;
 }
 
-/** Matches the directory sort: middle value, or the rounded mean of the two middle values. */
 const median = (values: number[]) => {
     if (!values.length) return null;
     const sorted = [...values].sort((left, right) => left - right);

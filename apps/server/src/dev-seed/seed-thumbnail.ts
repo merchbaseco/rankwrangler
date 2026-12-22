@@ -1,12 +1,5 @@
 import type { BuilderContext } from '@/dev-seed/types';
 
-/**
- * A tiny inline SVG rather than an Amazon image URL: the catalog grid renders
- * a real thumbnail, and a seeded dashboard makes no outbound image request.
- * It draws what a Merch cutout looks like (the Explore mock's tee): a shirt in
- * a garment colour on a transparent ground, a sunset mark and the title set
- * on it. One random draw picks the look, so the rest of the seed is unchanged.
- */
 export const buildThumbnailDataUri = (context: BuilderContext, title: string) => {
     const pick = context.random.int(0, 359);
     const shirt = garmentColors[pick % garmentColors.length] ?? garmentColors[0];
@@ -42,7 +35,6 @@ export const buildThumbnailDataUri = (context: BuilderContext, title: string) =>
 const teePath =
     'M84 14 L100 8 Q120 28 140 8 L156 14 L214 46 L196 94 L174 86 L174 238 Q120 246 66 238 L66 86 L44 94 L26 46 Z';
 
-/** Merch garment colours (the Explore mock's shirts); light ones take dark ink. */
 const garmentColors = [
     { hex: '#263354', light: false },
     { hex: '#1e1e20', light: false },
@@ -64,13 +56,11 @@ const garmentColors = [
 
 const accentColors = ['#f08a3c', '#e8a24a', '#f2c14e', '#e0533a', '#5fb3a1', '#7aa7e8', '#c86fd0'];
 
-/** Two words when they fit the chest, else the first alone. */
 const fitLine = (words: readonly string[]) => {
     const both = words.join(' ');
     return both.length <= 12 ? both : (words[0] ?? '');
 };
 
-/** Shrinks a long line so it stays inside the 100px print area. */
 const lineSize = (line: string, max: number) =>
     Math.min(max, Math.floor(100 / (0.55 * Math.max(line.length, 1))));
 

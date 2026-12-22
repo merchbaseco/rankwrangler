@@ -12,7 +12,6 @@ import {
 	productKey,
 } from "../types/product-messages";
 
-/** Badges that become visible together share one service-worker round trip. */
 const BATCH_WINDOW_MS = 16;
 
 interface Waiter {

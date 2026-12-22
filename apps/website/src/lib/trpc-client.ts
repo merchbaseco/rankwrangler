@@ -43,8 +43,7 @@ export const createWebsiteTrpcRuntime = ({
 			splitLink({
 				condition: isSubscriptionOperation,
 				true: wsLink({ client: wsClient }),
-				// Unbatched: each read resolves on its own, so a page's grid never waits for
-				// a slower aggregate requested in the same tick.
+				// WARNING: keep reads unbatched, or a page's grid waits for a slower aggregate requested in the same tick.
 				false: httpLink({
 					url: `${normalizedBaseUrl}/api`,
                     fetch: (url, init) => {

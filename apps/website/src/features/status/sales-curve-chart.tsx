@@ -7,15 +7,6 @@ import { useElementWidth } from '@rankwrangler/history-chart/use-element-width';
 import { cn } from '@/lib/utils';
 import { type CurveEvidence, salesCurveGeometry } from './sales-curve-geometry';
 
-/**
- * Sales a month by rank, both on log scales: the fitted curve solid where
- * Amazon's badges back it and dotted where it projects past them, over a fill
- * that fades down from each tier slice's ink. Rings mark the ranks the KPI
- * cells report; each tier is named above its slice and railed below; the
- * typical badged shirt per rank is a dot in its tier's swatch. The pointer
- * reads any rank's pace in a cursor tooltip. It measures its width and draws
- * at that pixel size.
- */
 export const SalesCurveChart = ({
     curve,
     evidence,
@@ -31,7 +22,7 @@ export const SalesCurveChart = ({
         [curve, evidence, height, width]
     );
     const [rank, setRank] = useState<number | null>(null);
-    // A fragment-safe id prefix: React's ids carry punctuation `url(#…)` would need escaping.
+    // WARNING: React's useId has punctuation that url(#…) would need escaped, so strip it
     const id = `curve${useId().replace(nonWord, '')}`;
     const handlePointerMove = (event: PointerEvent<SVGSVGElement>) => {
         if (geometry) {
@@ -40,7 +31,6 @@ export const SalesCurveChart = ({
         }
     };
     const cursor = rank === null ? null : geometry?.pointAt(rank);
-    // Narrow charts pack the rank bins closer, so the badge dots and rings shrink to stay apart.
     const isNarrow = width < NARROW_WIDTH;
     return (
         <div className="sales-curve" ref={ref}>

@@ -4,11 +4,6 @@ import { type PriceStep, priceAt } from './price-steps';
 import type { RankChartPrice } from './rank-chart-price';
 import type { RankPoint } from './sparkline-geometry';
 
-/**
- * One sample's readout for the rank chart's tooltip: the rank in its tier's
- * ink, the price then (when the chart shows price), and `Tier · date`. Styled
- * by `rank-chart.css`, so any host's tooltip surface can carry it.
- */
 export const RankChartTip = ({
     point,
     price,
@@ -33,7 +28,6 @@ export const RankChartTip = ({
     );
 };
 
-/** The tooltip's price line for one step: `$17.99 $19.99` with the set price struck on a sale. */
 const PriceTip = ({
     currencyCode,
     step,

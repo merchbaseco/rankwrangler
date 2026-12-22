@@ -13,7 +13,6 @@ import { useDensity } from '@/hooks/use-density';
 import { cn } from '@/lib/utils';
 import { heatDisplay, isRatedHeat, type KeywordRow, type RankedKeywordRow } from './keyword-model';
 
-/** Set on the rank cell so the row menu and the j/k cursor find a row's keyword. */
 export const keywordRowIdAttribute = 'data-keyword-row-id';
 
 export const KeywordRankCell = ({ row }: { row: RankedKeywordRow }) => (
@@ -22,7 +21,6 @@ export const KeywordRankCell = ({ row }: { row: RankedKeywordRow }) => (
     </span>
 );
 
-/** The term (copyable), the full phrase in a cursor tooltip when it truncates. */
 export const KeywordCell = ({ row }: { row: KeywordRow }) => (
     <CursorTooltip content={row.term} triggerClassName="flex min-w-0">
         <span className="keyword-cell" data-selectable-text>
@@ -31,12 +29,6 @@ export const KeywordCell = ({ row }: { row: KeywordRow }) => (
     </CursorTooltip>
 );
 
-/**
- * The standing score as a stock ProgressCircle ring, its figure, and the heat
- * as a soft Chip in the heat's status colour (Grid I SCORE). The tooltip adds
- * the Brand Analytics search frequency rank when Amazon ranks the term; an
- * unscored trial shows that rank in place of the score.
- */
 export const ScoreCell = ({
     row,
 }: {
@@ -76,7 +68,6 @@ export const ScoreCell = ({
                 </ProgressCircle>
                 <span className="grid-figure">{score}</span>
                 {isRatedHeat(row.heat) ? (
-                    // Phones keep the ring and figure; the chip's word gives the keyword its room.
                     <span className="max-md:hidden">
                         <Chip color={heatChipColor[row.heat]} size="sm" variant="soft">
                             {heatDisplay[row.heat].label}
@@ -88,7 +79,6 @@ export const ScoreCell = ({
     );
 };
 
-/** Twelve weeks of score as halftone dot columns, at the density's size. */
 export const WeeksCell = ({ row }: { row: Pick<KeywordRow, 'scoreTrend12w'> }) => {
     const { density } = useDensity();
     return density === 'compact' ? (
@@ -98,12 +88,6 @@ export const WeeksCell = ({ row }: { row: Pick<KeywordRow, 'scoreTrend12w'> }) =
     );
 };
 
-/**
- * The shelf's median BSR as Grid I's tier chip: a stock Meter in the tier's
- * fill, as long as the rank is strong (log scale, #600 full to #6M empty),
- * with a tier dot and the figure in the tier ink over it. `asOfLastCheck`
- * marks a dropped or untracked keyword, whose shelf is not refreshed.
- */
 export const MedianBsrCell = ({
     medianBsr,
     asOfLastCheck = false,
@@ -136,7 +120,6 @@ export const MedianBsrCell = ({
     );
 };
 
-/** New designs on the shelf, out of its ten slots; `asOfLastCheck` as for `MedianBsrCell`. */
 export const FreshCell = ({
     value,
     asOfLastCheck = false,

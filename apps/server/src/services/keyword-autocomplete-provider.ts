@@ -21,7 +21,7 @@ export const isAutocompleteRelayConfigured = () =>
 export const fetchKeywordAutocomplete = async (seed: string) => {
     const url = env.RANKWRANGLER_AUTOCOMPLETE_RELAY_URL;
     const token = env.RANKWRANGLER_AUTOCOMPLETE_RELAY_TOKEN;
-    // Fail closed: never send Amazon autocomplete traffic from the server's own IP.
+    // WARNING: Fail closed: never send Amazon autocomplete traffic from the server's own IP.
     if (!url || !token) {
         throw new AutocompleteDeferred(new Date(Date.now() + RELAY_REQUIRED_DEFER_MS));
     }

@@ -9,20 +9,11 @@ import serverPackageJson from '../server/package.json' with { type: 'json' };
 const rootDir = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const envDir = resolve(rootDir, '../..');
 
-// Varlock supplies every value as process environment, so no .env file is
-// read here. `envDir` stays unset for the same reason: a developer's stray
-// .env.local must not override the resolved contract.
+// WARNING: leave envDir unset so a stray .env.local can't override the values varlock supplies.
 export default defineConfig(() => {
     const apiProxyTarget =
         process.env.RANKWRANGLER_WEBSITE_API_PROXY_TARGET ?? 'http://localhost:8080';
-    // `RANKWRANGLER_DEV_HOST` is the repository's contract for this server's
-    // bind address, and it defaults to loopback. Vite's own default of
-    // `localhost` is not the same thing: on a host that resolves `localhost` to
-    // `::1` first, it binds IPv6 only, which is invisible both to an IPv4
-    // client and to a port forwarder watching for listening sockets. An
-    // environment reached through such a forwarder sets `0.0.0.0` for its own
-    // dev command; everywhere else the loopback default keeps the dev server —
-    // and the synthetic seed data behind it — off the network.
+    // WARNING: not 'localhost', which can bind only ::1. Loopback keeps the dev server and seed data off the network.
     const devHost = process.env.RANKWRANGLER_DEV_HOST ?? '127.0.0.1';
     const appVersion =
         process.env.VITE_RANKWRANGLER_APP_VERSION || serverPackageJson.version;

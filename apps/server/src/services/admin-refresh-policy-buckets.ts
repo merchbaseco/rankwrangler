@@ -12,7 +12,6 @@ export interface SpApiRefreshPolicyBucketStat {
     key: SpApiRefreshPolicyBucketKey | 'merchMissingBsr' | 'nonMerch';
     label: string;
     refreshEveryLabel: string;
-    /** The long explanation the short label leaves out, shown on hover. */
     hint: string | null;
     count: number;
     isAutoRefresh: boolean;
@@ -22,10 +21,8 @@ export interface KeepaRefreshPolicyBucketStat {
     key: KeepaRefreshPolicyBucketKey;
     label: string;
     refreshEveryLabel: string;
-    /** The long explanation the short label leaves out, shown on hover. */
     hint: string | null;
     count: number;
-    /** Active Merch listings in this band eligible for auto-refresh but not yet admitted. */
     waiting: number;
     isAutoRefresh: boolean;
 }
@@ -69,7 +66,6 @@ export const getSpApiRefreshPolicyBuckets = (
     ];
 };
 
-// Keepa's daily tier is every standing listing under 300k BSR, twice-daily ones included.
 export const getKeepaRefreshPolicyBuckets = (
     stats: ProductStats
 ): KeepaRefreshPolicyBucketStat[] => {

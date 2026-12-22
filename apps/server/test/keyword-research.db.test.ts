@@ -196,7 +196,6 @@ const attachFacet = async (asin: string, facet: string, name: string) => {
     await db.insert(productFacets).values({ productId: product.id, facetValueId: value.id });
 };
 
-/** A ready short name, fingerprinted to the Product's title and image unless `current` is false. */
 const storeShortName = async (asin: string, shortName: string, current: boolean) => {
     const [product] = await db.select().from(products).where(eq(products.asin, asin));
     await db.insert(productShortNames).values({

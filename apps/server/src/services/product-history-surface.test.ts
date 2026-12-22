@@ -33,7 +33,6 @@ describe('Product-history request surface', () => {
             now: () => new Date('2026-08-06T12:01:00.000Z'),
         };
 
-        // 90-day request on a newer listing fetched 3 days ago (>12h, within 7d weekly tier).
         const response = (await getProductHistorySurface(
             {
                 marketplaceId: 'ATVPDKIKX0DER',

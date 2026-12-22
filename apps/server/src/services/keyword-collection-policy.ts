@@ -53,11 +53,7 @@ export const keywordRetryAt = (failures: number, now: Date, retryAfterMs = 0) =>
             Math.max(retryAfterMs, Math.min(KEYWORD_DAY_MS, 300_000 * 2 ** Math.min(failures, 9)))
     );
 
-// A pass stops at this many pages even while pages keep finding new Merch; lowYield stops
-// unproductive passes much earlier. Later checks start a new pass from the first page.
 export const PASS_MAX_PAGES = 20;
-// Popular Brand Analytics terms (top 100k) get a one-time deeper look even when page 1 is
-// brand-heavy and drops the trial, and can re-trial when their weekly BA rank surges.
 export const POPULAR_RANK_MAX = 100_000;
 export const DROPPED_POPULAR_MAX_PAGES = 5;
 export const SEASONAL_SURGE_MAX_RANK = POPULAR_RANK_MAX;
@@ -95,8 +91,6 @@ export const isBrandAnalyticsRankSurge = ({
     return Number.isFinite(gapDays) && gapDays >= SEASONAL_SURGE_ABSENCE_DAYS;
 };
 
-// newMerchCount is Merch new to the whole catalog on this page: once a niche's products are
-// already stored, deeper pages stop paying for themselves even if they are new to this keyword.
 export const explorationCheckpoint = ({
     page,
     nextPage,

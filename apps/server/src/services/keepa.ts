@@ -137,7 +137,7 @@ const loadKeepaProductHistoryOnce = async ({
     }
 
     const productId = productRow[0].id;
-    // A family is asked for through one variant: only a buyable ASIN carries price and monthly sales.
+    // WARNING: Ask Keepa for a family through a variant: only a buyable ASIN has price and monthly sales.
     const requestAsin = productRow[0].keepaAsin;
     const recentImport = await getRecentSuccessfulKeepaImport(
         productId,
@@ -307,7 +307,6 @@ export const getProductHistoryPoints = async ({
     endAt,
     limit,
 }: GetProductHistoryPointsParams) => {
-    // Price metrics are not category-scoped; writers store them only under the -1 sentinel.
     const isPriceMetric = metric !== 'bsrMain' && metric !== 'bsrCategory';
     const [series, latestImportAt] = await Promise.all([
         readProductHistorySeries({

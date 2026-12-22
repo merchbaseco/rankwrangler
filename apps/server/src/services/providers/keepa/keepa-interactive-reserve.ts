@@ -7,8 +7,6 @@ import {
 const INTERACTIVE_RESERVE_WAIT_MS = 90 * 1000;
 const INTERACTIVE_RESERVE_RETRY_MS = 5 * 1000;
 
-// Someone is waiting on interactive work, so a short bucket is waited out here (the attempt stays
-// open and background work yields) instead of failing back to a caller who would retry minutes later.
 export const reserveKeepaCapacity = async ({
     capacity,
     attemptId,

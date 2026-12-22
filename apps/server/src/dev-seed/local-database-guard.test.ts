@@ -3,25 +3,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'bun:test';
 import { assertLocalSeedTarget, SeedTargetRefusedError } from '@/dev-seed/local-database-guard';
 
-/**
- * The guard is the only thing standing between a destructive clear-and-refill
- * and a database that matters, so it is tested as a refusal list rather than a
- * happy path. Every case here is a way the seed could have been pointed
- * somewhere it must never run.
- */
-
 const localTarget = {
     database: 'rankwrangler',
     host: '127.0.0.1',
     port: 5433,
 };
 
-/**
- * The production host as the environment contract actually declares it, read
- * from `.env.schema` rather than copied here, so the test keeps tracking the
- * real value if it changes. Only the host is read — never a credential — and
- * `RANKWRANGLER_DATABASE_HOST` is a `@public` schema item.
- */
 const readProductionDatabaseHost = () => {
     const schemaPath = fileURLToPath(new URL('../../../../.env.schema', import.meta.url));
     const declaration = readFileSync(schemaPath, 'utf8')

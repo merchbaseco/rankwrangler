@@ -13,33 +13,15 @@ import {
     lowestKeepaPoint,
 } from '@/services/keepa-history-series';
 
-/**
- * Keepa change points for the Products the catalog marks as having history, so
- * the Product history chart draws a real curve instead of an empty axis.
- *
- * Keepa records change points, not samples: a value appears only when it moved.
- * Ranks move most days and prices rarely, so the two series are generated at
- * different densities and the chart's carry-in behaviour gets exercised.
- * Before the last quarter, ranks follow the design's audience season back to
- * the start of last year (or its launch, if later), so Explore's seasonality
- * chart has a whole year to draw.
- */
-
 const HOURS_PER_RANK_POINT = 6;
-/** Daily rank points before the dense week, so the 30-day sparkline spans its window. */
 const SPARKLINE_DAYS = 30;
-/** Sparser rank points back to 90 days, so the preview's 90-day chart is drawn, not carried in. */
 const QUARTER_DAYS = 90;
 const QUARTER_STEP_DAYS = 3;
-/** Days between the seasonal points before the quarter. */
 const SEASON_STEP_DAYS = 3;
-/** Calendar years of seasonal history before this one; the chart reads the last 52 weeks. */
 const SEASON_YEARS_BACK = 1;
 const PRICE_CHANGE_RATE = 0.12;
-// Of the price changes, the share that start or end a sale (a markdown under the list price).
 const SALE_RATE = 0.3;
 const SALE_DISCOUNT = 0.85;
-/** One Product carries a category series so `bsrCategory` has something to show. */
 const CATEGORY_SERIES_PRODUCTS = 1;
 
 export interface HistoryBuild {
@@ -62,8 +44,6 @@ export const buildHistory = (
         let rank = Math.max(1, Math.round(baseRank * random.between(1.05, 1.4)));
         let listPrice = product.currentNewPrice + random.int(-400, 400);
         let onSale = false;
-        // Sales draw from their own stream so the shared one, which later builders read, is
-        // consumed exactly as before.
         const sales = createSeededRandom(`sales:${product.id}`);
         const rankPairs: [number, number][] = [];
         const categoryPairs: [number, number][] = [];
@@ -89,8 +69,6 @@ export const buildHistory = (
                 })
             );
         }
-        // The quarter's walk rides the season too, so the last year keeps its shape; the season
-        // is 1 today, so the dense week still lands on the catalog's rank.
         const seasonalPoint = (observedAt: Date, value: number) =>
             rankPoint(
                 observedAt,
@@ -113,8 +91,6 @@ export const buildHistory = (
 
         for (let step = pointCount; step >= 0; step -= 1) {
             const observedAt = shiftMs(now, -step * HOURS_PER_RANK_POINT * HOUR_MS);
-            // Drift toward the Product's current rank so the series lands where
-            // the catalog row says it should.
             const pull = (baseRank - rank) * 0.12;
             rank = Math.max(1, Math.round(rank + pull + random.normal() * baseRank * 0.06));
             rankPoint(observedAt, rank);
@@ -135,7 +111,6 @@ export const buildHistory = (
                     listPrice = Math.max(999, listPrice + change);
                 }
                 const price = onSale ? Math.round(listPrice * SALE_DISCOUNT) : listPrice;
-                // A missing point is Keepa's "no offer", and the chart has to survive one.
                 pricePairs.push([
                     dateToKeepaMinute(observedAt),
                     outOfStock ? KEEPA_MISSING_VALUE : price,
@@ -188,9 +163,6 @@ export const buildHistory = (
         );
     });
 
-    // Keepa answered for the history-less Products too, just with no rank series:
-    // without a successful import the Product page reads them as never synced
-    // and starts a real Keepa refresh on open.
     for (const product of seedProducts) {
         if (!product.hasHistory) {
             imports.push(
@@ -204,7 +176,6 @@ export const buildHistory = (
         }
     }
 
-    // One failed import, so the activity surfaces have a real error to render.
     const failing = tracked.at(-1);
     if (failing) {
         imports.push(

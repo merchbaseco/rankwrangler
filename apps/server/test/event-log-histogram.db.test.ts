@@ -18,7 +18,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('event log histogra
         await insertEvent({ level: 'error', minutesAgo: 0.5 });
         await insertEvent({ level: 'info', minutesAgo: 10 });
         await insertEvent({ level: 'warn', minutesAgo: 59 });
-        // Outside the hour: before the first bucket.
         await insertEvent({ level: 'info', minutesAgo: 75 });
 
         const histogram = await readEventLogHistogram({

@@ -5,18 +5,6 @@ import { useTheme } from '@/hooks/use-theme';
 import { cn } from '@/lib/utils';
 import { bandValueIndex, dotMatrixGeometry } from './dot-matrix-geometry';
 
-/**
- * A KPI cell's dot-matrix band (Grid J/K/I): values in 0..1 as columns of
- * dots lit from the bottom. Lit dots take the ink of their key's scope class
- * (`keyClass(key)`, e.g. `tier-hot` or `heat-warm`, which points
- * `--band-ink`), or `ink` for a single-series band; unlit dots draw in
- * `--dot-off`, which is transparent on paper (the light mock shows only the
- * shape). It measures the cell and draws at that pixel width, so dots stay
- * round whatever the column widths are. With `tooltip`, the pointer reads the
- * value under it (a bucket, a day) in a mouse-following tooltip. With
- * `axis`, the band's two ends are named under it (`#1` … `#2M+`) so its scale
- * reads without hovering.
- */
 export const DotMatrixBand = ({
     axis,
     height = 58,
@@ -28,25 +16,18 @@ export const DotMatrixBand = ({
     tooltip,
     values,
 }: {
-    /** What the first and last columns stand for, drawn under the band. */
     axis?: readonly [ReactNode, ReactNode];
     height?: number;
-    /** The single-series ink (`band-ink-*`; `tier` takes the enclosing tier scope), when no `keys`. */
     ink?: 'accent' | 'steady' | 'elite' | 'tier';
-    /** Maps a value's key to its scope class. */
     keyClass?: (key: string) => string;
     keys?: readonly string[];
-    /** Accessible description; omit for a band its KPI figure already states. */
     label?: string;
-    /** A scope class on the band (a `tier-*` for `ink="tier"`). */
     scope?: string;
-    /** What the value at an index means ("#2,501–#4,000 · Hot · 12 designs"). */
     tooltip?: (index: number) => ReactNode;
     values: readonly (number | null)[];
 }) => {
     const [hovered, setHovered] = useState<number | null>(null);
     const { ref, width } = useElementWidth<HTMLSpanElement>();
-    // Paper draws only the lit shape, so its dots run a touch larger (Grid K).
     const radius = useTheme().resolvedTheme === 'dark' ? 1.5 : 1.9;
     const band = useMemo(
         () => dotMatrixGeometry(values, { height, keys, radius, width }),

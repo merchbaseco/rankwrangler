@@ -4,10 +4,6 @@ import type { EventLogFilters } from '@/features/logs/use-event-logs';
 import { api } from '@/lib/trpc';
 import type { EventRange } from './event-range';
 
-/**
- * Event counts per bucket over `range`, under the event list's filters. Like the list it never
- * polls: while live, `activity.created` invalidates it (see `useEventLogCreated`).
- */
 export const useEventHistogram = (filters: EventLogFilters, range: EventRange) => {
     const { levels, search, statuses, type } = filters;
     const input = useMemo(

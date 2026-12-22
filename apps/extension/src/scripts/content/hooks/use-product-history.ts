@@ -14,16 +14,9 @@ import type {
 	ProductHistoryResponse,
 } from "@/scripts/types/product-history";
 
-/** A Product's history is read once per open and reused while it stays this fresh. */
 const HISTORY_STALE_MS = 10 * 60 * 1000;
 const DAY_MS = 86_400_000;
 
-/**
- * The rank chart's data for one Product: its whole daily history, fetched once
- * when the chart first shows and cached, then windowed to `range` on the
- * client so changing the range never asks the server again. Price is the new
- * price as steps (the public history has no list price, so it never shows a sale).
- */
 export const useProductHistory = ({
 	enabled,
 	productIdentifier,
@@ -74,14 +67,12 @@ const fetchProductHistory = async ({
 	if (!response) {
 		throw new Error("RankWrangler did not answer. Reload the page and retry.");
 	}
-	// The extension compiles without strict mode, which keeps `success` from narrowing the union.
 	if ("error" in response) {
 		throw new Error(response.error);
 	}
 	return response.data;
 };
 
-/** The ranked days inside the window, oldest first. */
 const windowSeries = (
 	history: ProductHistory | undefined,
 	range: HistoryRange

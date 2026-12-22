@@ -6,10 +6,6 @@ import { ProductPage } from '@/features/product/product-page';
 import { AppShell } from '@/features/shell/app-shell';
 import { StatusPage } from '@/features/status/status-page';
 
-/**
- * Client routes. The static host (apps/server/Caddyfile) falls back to
- * index.html for every non-API path, so deep links load the app.
- */
 export const createAppRouter = () =>
     createBrowserRouter([
         {

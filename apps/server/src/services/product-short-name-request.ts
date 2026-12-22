@@ -8,7 +8,6 @@ import { buildShortNameCandidates } from './product-short-name-candidates';
 
 export const SHORT_NAME_GENERATOR_VERSION = 'gemini-3.1-flash-lite-low+jev-1.13.0:v2';
 
-/** Returns null when the Product has nothing to name; the short name is then final `null`. */
 export const prepareShortNameRequest = ({
     marketplaceId,
     asin,
@@ -32,10 +31,6 @@ export const prepareShortNameRequest = ({
     };
 };
 
-/**
- * Classifies a stored row for the current input. `failed` means generation failed within the
- * retry window; `missing` means generation has not finished for this input.
- */
 export const readStoredShortName = (
     stored: StoredShortName | null,
     inputFingerprint: string

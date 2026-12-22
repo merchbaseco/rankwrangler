@@ -9,13 +9,6 @@ import { PageToolbarProvider } from './page-toolbar';
 import { usePrefetchViews } from './use-prefetch-views';
 import { useViewShortcuts } from './use-view-shortcuts';
 
-/**
- * The app frame (Grid J/K): Pro AppLayout with no sidebar, the dark banner on
- * top and the routed screen inside one rounded content surface inset from the
- * window edges (`.app-frame` and `.app-surface` in the theme). React Aria's
- * RouterProvider sends every HeroUI link (view tabs, menu items) through
- * react-router instead of a page load.
- */
 export const AppShell = () => {
     const navigate = useNavigate();
     useViewShortcuts();
@@ -56,6 +49,5 @@ export const AppShell = () => {
 
 interface SettingsRequest {
     readonly page: SettingsPage | null;
-    /** Bumped per open so the modal remounts on the requested page. */
     readonly request: number;
 }

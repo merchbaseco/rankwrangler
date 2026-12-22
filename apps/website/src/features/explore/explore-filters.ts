@@ -1,19 +1,10 @@
 import { type BsrTier, bsrTiers } from '@rankwrangler/history-chart/bsr-tier';
 
-/**
- * Everything that narrows and pages the Explore grid, as it lives in the URL
- * so a view is linkable:
- * `?q=fishing&tier=elite,hot&published=last60d&nicheState=has&brand=…&price=under20&listing=all&sort=newest&page=2&rows=100`.
- * `niche` is one niche facet (`hobby:fishing`, from a row's menu) on top of
- * the sidebar's has/none choice. `listing` narrows by Merch classification
- * and opens on Merch. Defaults are omitted from the URL.
- */
 export interface ExploreFilters {
     readonly q: string;
     readonly tiers: ReadonlySet<BsrTier>;
     readonly published: PublishedWindow;
     readonly nicheState: NicheState;
-    /** A `nicheFacetKey`, e.g. `hobby:fishing`. */
     readonly niche: string | null;
     readonly brand: string | null;
     readonly price: PriceBand;
@@ -46,7 +37,6 @@ export const priceBandLabels: Readonly<Record<PriceBand, string>> = {
     under15: 'Under $15',
 };
 
-/** Each band as the search's `price` range, in cents (inclusive). */
 export const priceBandRanges: Readonly<
     Record<Exclude<PriceBand, 'any'>, { readonly min?: number; readonly max?: number }>
 > = {
@@ -65,7 +55,6 @@ export const listingTypeLabels: Readonly<Record<ListingType, string>> = {
     notMerch: 'Not Merch',
 };
 
-/** Each listing type as the search's `isMerchListing` filter. */
 export const listingTypeInputs = {
     all: 'all',
     merch: true,
@@ -90,7 +79,7 @@ export const exploreSortInputs = {
 } as const satisfies Record<ExploreSort, string>;
 
 export const pageSizes = [25, 50, 100] as const;
-/** Rows the server skips at most by offset (`MAX_SEARCH_OFFSET`); the pager stops there. */
+// WARNING: must match the server's MAX_SEARCH_OFFSET, or the pager offers pages the server rejects.
 export const maxSearchOffset = 10_000;
 export type PageSize = (typeof pageSizes)[number];
 
@@ -126,11 +115,6 @@ export const parseExploreFilters = (params: URLSearchParams): ExploreFilters => 
     ),
 });
 
-/**
- * Writes a patch onto URL params, dropping keys that return to their default.
- * Any change but a page turn returns to page 1, so a narrower result never
- * strands the grid past its last page.
- */
 export const writeExploreFilters = (
     params: URLSearchParams,
     patch: Partial<ExploreFilters>
@@ -179,7 +163,6 @@ export const writeExploreFilters = (
     return next;
 };
 
-/** Whether anything but sort and paging narrows the grid. */
 export const isExploreFiltered = (filters: ExploreFilters) =>
     filters.q.trim() !== '' ||
     filters.tiers.size > 0 ||
@@ -190,7 +173,6 @@ export const isExploreFiltered = (filters: ExploreFilters) =>
     filters.listing !== 'merch' ||
     filters.published !== 'any';
 
-/** The patch that clears every narrowing filter (sort and page size stay). */
 export const clearedExploreFilters: Partial<ExploreFilters> = {
     brand: null,
     listing: 'merch',

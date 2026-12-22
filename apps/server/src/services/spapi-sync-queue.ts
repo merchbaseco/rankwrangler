@@ -21,9 +21,8 @@ export const enqueueSpApiSyncQueueItems = async (queueItems: SpApiSyncQueueItem[
         return 0;
     }
 
-    // One statement per chunk keeps every insert far below Postgres's 65,535 bind parameters
-    // (two per row) however many items a caller passes.
     let inserted = 0;
+    // WARNING: Insert in chunks: Postgres allows 65,535 bind parameters per statement (two per row here).
     for (let start = 0; start < queueItems.length; start += INSERT_CHUNK) {
         const rows = await db
             .insert(spApiSyncQueue)

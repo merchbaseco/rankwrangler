@@ -6,11 +6,6 @@ import { buildSalesCurveReport } from './sales-curve-report';
 
 const US_MARKETPLACE_ID = 'ATVPDKIKX0DER';
 
-/**
- * The rank-to-sales curve refits from the catalog's current badges, so it follows the season:
- * fresh for six hours, then served for a day more while a background fit replaces it. A fit
- * builds its Status report in the same pass, so every read is a stored value.
- */
 const cachedFit = createSwrCache<Awaited<ReturnType<typeof fitCurrentSalesCurve>>>({
     freshMs: 6 * 3_600_000,
     staleMs: 24 * 3_600_000,
@@ -18,26 +13,15 @@ const cachedFit = createSwrCache<Awaited<ReturnType<typeof fitCurrentSalesCurve>
     runRefresh: runBackground,
 });
 
-/**
- * The current fit and its Status report. The curve (see SalesCurve) is fitted from Amazon's sold
- * badges on the marketplace's Merch shirts; `curve` and `report` are null while too few badges
- * exist to fit. `products` and `badged` say how much evidence it rests on.
- */
 export const readSalesCurveFit = (marketplaceId = US_MARKETPLACE_ID) =>
     cachedFit(marketplaceId, () => fitCurrentSalesCurve(marketplaceId));
 
-/** The curve alone, for the dashboard's sales estimates. */
 export const readSalesCurve = async (marketplaceId = US_MARKETPLACE_ID) => {
     const { report: _report, ...curve } = await readSalesCurveFit(marketplaceId);
     return curve;
 };
 
-/**
- * The curve's median monthly sales at a rank, rounded and at least 1: an order of magnitude,
- * never a count. Null without a positive rank or a curve. Callers pass the current rank (the
- * 30-day average lags a seasonal surge) and only for Clothing, the category the curve is fitted
- * on. estimatedMonthlySalesColumn is the same estimate in SQL.
- */
+// WARNING: estimatedMonthlySalesColumn is the same estimate in SQL; change both or they disagree.
 export const estimateMonthlySales = (curve: SalesCurveShape | null, rank: number | null) => {
     if (!curve || rank === null || rank <= 0) {
         return null;

@@ -17,13 +17,6 @@ export interface ClassifiedCatalogItem {
     readonly merch: MerchListingClassification;
 }
 
-/**
- * Classifies catalog items as Merch. Most variation parents carry no package data, so a parent
- * with no Merch evidence of its own, no product identifier and no description takes its first
- * child's verdict, seller bullets included. Children missing from `items` come from the ASIN
- * catalog search at the caller's priority; a child that isn't returned leaves the parent's own
- * verdict.
- */
 export const classifyCatalogItems = async ({
     items,
     marketplaceId,

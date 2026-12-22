@@ -1,8 +1,3 @@
-/**
- * Package dimensions and weight that the Merch on Demand pipeline sets on every listing of a
- * product type. A listing whose package matches a row is packed like Merch; providers report the
- * same values in different units, so observations convert to inches and pounds first.
- */
 export interface PackageMeasure {
     readonly value: number;
     readonly unit: string;
@@ -13,7 +8,6 @@ export interface PackageObservation {
     readonly weight: PackageMeasure;
 }
 
-/** Dimensions in inches, sorted ascending; weight in pounds. */
 export interface PackageProfile {
     readonly dimensionsInches: readonly [number, number, number];
     readonly weightPounds: number;
@@ -39,6 +33,7 @@ const POUNDS_PER_UNIT: Readonly<Record<string, number>> = {
     grams: 1 / 453.592_37,
 };
 
+// WARNING: Rows are inches sorted ascending, and pounds. An unsorted row never matches.
 export const MERCH_PACKAGE_PROFILES: readonly MerchPackageProfile[] = [
     {
         dimensionsInches: [1, 8, 10],
@@ -98,7 +93,6 @@ export const MERCH_PACKAGE_PROFILES: readonly MerchPackageProfile[] = [
     { dimensionsInches: [7, 10, 18], weightPounds: 1.1, productTypes: ['throw pillow'] },
 ];
 
-/** Converts an observation to inches and pounds; an unknown unit or a non-positive value is no profile. */
 export const toPackageProfile = (observation: PackageObservation): PackageProfile | null => {
     const dimensions = observation.dimensions.map(measure => convert(measure, INCHES_PER_UNIT));
     const weightPounds = convert(observation.weight, POUNDS_PER_UNIT);

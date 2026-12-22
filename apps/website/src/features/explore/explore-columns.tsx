@@ -15,13 +15,6 @@ import {
 import type { ExploreSort } from './explore-filters';
 import type { ExploreRow } from './explore-rows';
 
-/**
- * The ranked grid's columns in Grid J's order. Widths are theme tokens
- * (`--col-*`, set per column class in grid.css) so the KPI cells above span
- * exactly their column groups; `grid-col--wide` columns go below 80rem and
- * `grid-col--secondary` ones on phones. BSR, Sold/mo and Age sort on the
- * server (each one way, best first), like the sidebar's Sort select.
- */
 export const exploreColumns: DataGridColumn<ExploreRow>[] = [
     gridColumn<ExploreRow>('rank', '#', row => <RankCell row={row} />, { align: 'end' }),
     gridColumn<ExploreRow>('design', 'Design', row => <DesignCell row={row} />, {
@@ -55,13 +48,11 @@ export const exploreColumns: DataGridColumn<ExploreRow>[] = [
     }),
 ];
 
-/** The header sort arrow for the active server sort (none for Recently updated). */
 export const exploreSortDescriptor = (sort: ExploreSort): DataGridSortDescriptor | undefined => {
     const entry = Object.entries(sortColumns).find(([, value]) => value.sort === sort);
     return entry ? { column: entry[0], direction: entry[1].direction } : undefined;
 };
 
-/** The server sort a header press picks. */
 export const exploreSortForColumn = (column: unknown): ExploreSort | null =>
     typeof column === 'string' && column in sortColumns
         ? sortColumns[column as keyof typeof sortColumns].sort

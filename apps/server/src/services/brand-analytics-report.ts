@@ -8,8 +8,6 @@ import {
     createBrandAnalyticsAccumulator,
 } from './brand-analytics-terms';
 
-// SP-API Reports calls for the weekly Brand Analytics search terms report. Each is one provider
-// call; the import job sequences them durably.
 export const requestBrandAnalyticsReport = async (week: { weekStart: string; weekEnd: string }) => {
     const response = createReportSchema.parse(
         await createSpApiProvider().createReport({
@@ -31,7 +29,6 @@ export const readBrandAnalyticsReport = async (reportId: string) => {
     };
 };
 
-// Downloads the report document and aggregates it while streaming; returns only the kept terms.
 export const downloadBrandAnalyticsTerms = async (reportDocumentId: string) => {
     const provider = createSpApiProvider();
     const document = documentSchema.parse(await provider.getReportDocument(reportDocumentId));
@@ -50,7 +47,6 @@ export const downloadBrandAnalyticsTerms = async (reportDocumentId: string) => {
     return accumulator.finish();
 };
 
-// Time to receive the document's response headers; streaming the body is not cut off.
 const downloadTimeoutMs = 120_000;
 const createReportSchema = z.object({ reportId: z.string().min(1) });
 const getReportSchema = z.object({

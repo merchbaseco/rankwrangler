@@ -18,14 +18,8 @@ import {
 import { searchAppProducts } from './product-app-search';
 import { readSalesCurveFit } from './sales-curve';
 
-/** After start-up's own connections settle; the database allows few connections in all. */
 const DASHBOARD_WARM_DELAY_MS = 15_000;
 
-/**
- * Warms what the first dashboard request after a restart would otherwise wait for: Cloudflare
- * signing keys at once (not in development, which has no issuer), and the dashboard's default
- * reads shortly after.
- */
 export const scheduleStartupWarmup = (warmSigningKeys: () => Promise<void>) => {
     if (process.env.NODE_ENV !== 'development') {
         warmSigningKeys().catch(error =>
@@ -37,12 +31,7 @@ export const scheduleStartupWarmup = (warmSigningKeys: () => Promise<void>) => {
     }, DASHBOARD_WARM_DELAY_MS).unref();
 };
 
-/**
- * Runs the dashboard's default reads once after a restart, one at a time inside the interactive
- * scope: the aggregate caches fill (seconds of work when cold), and the request pool opens a
- * connection and prepares its statements, so the first visit after a deploy is as fast as later
- * ones. Inputs go through the procedures' schemas, so cache keys match what the dashboard sends.
- */
+// WARNING: The database allows few connections, so keep these reads one at a time.
 const warmDashboard = () =>
     runInteractive(async () => {
         const started = performance.now();

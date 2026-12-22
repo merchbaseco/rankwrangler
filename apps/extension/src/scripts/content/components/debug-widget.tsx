@@ -111,7 +111,6 @@ export const DebugWidget = () => {
 				className="overflow-hidden rounded-lg border border-white/30 bg-white/80 shadow-lg backdrop-blur-md"
 				style={{ backdropFilter: "blur(12px)" }}
 			>
-				{/* Header */}
 				<div className="flex items-center justify-between gap-2 p-2">
 					<span className="font-medium text-gray-800 text-xs">
 						Rank Wrangler
@@ -146,7 +145,6 @@ export const DebugWidget = () => {
 
 				{isExpanded ? (
 					<div className="space-y-2 p-2">
-						{/* Cache stat */}
 						<div className="flex items-center justify-between">
 							<div className="flex items-center gap-2">
 								<div className="flex h-4 w-4 items-center justify-center rounded bg-blue-500/20 backdrop-blur-sm">
@@ -159,7 +157,6 @@ export const DebugWidget = () => {
 							</span>
 						</div>
 
-						{/* Queue stat */}
 						<div className="flex items-center justify-between">
 							<div className="flex items-center gap-2">
 								<div className="flex h-4 w-4 items-center justify-center rounded bg-orange-500/20 backdrop-blur-sm">
@@ -172,7 +169,6 @@ export const DebugWidget = () => {
 							</span>
 						</div>
 
-						{/* React Roots stat */}
 						<div className="flex items-center justify-between">
 							<div className="flex items-center gap-2">
 								<div className="flex h-4 w-4 items-center justify-center rounded bg-purple-500/20 backdrop-blur-sm">

@@ -13,14 +13,6 @@ import { directorySource } from './keyword-directory-source';
 const SCORE_BUCKETS = 20;
 const SCORE_BUCKET_WIDTH = 100 / SCORE_BUCKETS;
 
-/**
- * The Keywords sidebar counts and KPI band in one aggregate over the directory source, a single
- * scan of the `keyword_directory` projection with no per-keyword lookups. Each
- * sidebar group is counted under every other filter but not its own (faceted exclusion); `total`,
- * the score histogram, `minedLast24h` and `medianShelfBsr` see all filters. `needsSync` and
- * `syncing` are the freshness counts, so the band keeps showing the queue under a freshness
- * filter. `minedLast24h` counts keywords whose latest page check is under a day old.
- */
 export const readKeywordDirectoryFacets = async (
     input: KeywordDirectoryFacetsInput,
     asOf = new Date().toISOString()
@@ -102,7 +94,6 @@ export const readKeywordDirectoryFacets = async (
     };
 };
 
-/** A bucket's heat is the tier its lower bound scores into; buckets never straddle a threshold. */
 const scoreHeat = (low: number): (typeof keywordDirectoryHeats)[number] =>
     low >= KEYWORD_HOT_SCORE ? 'hot' : low >= KEYWORD_WARM_SCORE ? 'warm' : 'cold';
 

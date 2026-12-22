@@ -29,10 +29,6 @@ export const keywordDirectoryInput = keywordDirectoryFilters.extend({
     cursor: keywordDirectoryCursor.optional(),
 });
 
-/**
- * The dashboard directory adds research sorts and a dominant-facet filter. The public keyword
- * surface keeps the base input above.
- */
 export const appKeywordDirectorySorts = [
     'work',
     'newest',
@@ -46,11 +42,6 @@ const appKeywordDirectoryCursor = keywordDirectoryCursor.extend({
 });
 export const keywordDirectoryHeats = ['hot', 'warm', 'cold'] as const;
 
-/**
- * The Keywords sidebar. `heat`, `stage` and `freshness` are unions (empty means any).
- * `shelfElite` asks whether the top-ten Merch shelf holds an Elite-tier Product (BSR ≤ 25,000);
- * `merch` whether the keyword has any retained active Merch Product.
- */
 const appKeywordDirectoryFilters = {
     heat: z.array(z.enum(keywordDirectoryHeats)).max(keywordDirectoryHeats.length).default([]),
     stage: z.array(z.enum(keywordStages)).max(keywordStages.length).default([]),
@@ -59,7 +50,6 @@ const appKeywordDirectoryFilters = {
     merch: z.enum(['tracked', 'none']).optional(),
     facet: z.enum(productFacetKeys).optional(),
 };
-/** `page` (1-based) switches to offset paging and ignores `cursor`; `pageSize` overrides `limit`. */
 export const appKeywordDirectoryInput = keywordDirectoryInput.extend({
     sort: z.enum(appKeywordDirectorySorts).default('work'),
     cursor: appKeywordDirectoryCursor.optional(),
@@ -81,10 +71,6 @@ export const keywordDirectoryFacetsInput = appKeywordDirectoryInput.pick({
 export type KeywordDirectoryFacetsInput = z.infer<typeof keywordDirectoryFacetsInput>;
 
 type PublicKeywordDirectoryInput = z.infer<typeof keywordDirectoryInput>;
-/**
- * What the directory read accepts: the dashboard input, or the public one whose `heat`, `stage`
- * and `freshness` are single values (`all` or one value) and which has no sidebar filters.
- */
 export type KeywordDirectoryReadInput = Omit<
     AppKeywordDirectoryInput,
     'heat' | 'stage' | 'freshness' | 'page' | 'pageSize'
@@ -95,6 +81,5 @@ export type KeywordDirectoryReadInput = Omit<
         freshness: AppKeywordDirectoryInput['freshness'] | PublicKeywordDirectoryInput['freshness'];
     };
 
-/** The snapshot a loaded directory page was read at; row reads reuse it to keep sort keys stable. */
 export const keywordDirectoryView = appKeywordDirectoryCursor.omit({ key: true });
 export type KeywordDirectoryView = z.infer<typeof keywordDirectoryView>;

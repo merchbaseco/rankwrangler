@@ -29,13 +29,6 @@ import { useKeywordFacets } from './use-keyword-facets';
 import { useKeywordFilters } from './use-keyword-filters';
 import { useKeywordTrack } from './use-keyword-track';
 
-/**
- * Keywords (`/keywords`, Grid I): the filter sidebar, the KPI header and one
- * page of the mined-keyword directory with a pager, all bound to the URL.
- * Realtime directory events patch the page in place. ⏎ in the search tracks
- * a new phrase; a click or ⏎ on a row opens Explore's results for it; `t`
- * tracks a dropped or untracked row; right-click opens the row menu.
- */
 export const KeywordsPage = () => {
     const navigate = useNavigate();
     const { filters, update } = useKeywordFilters();
@@ -55,7 +48,6 @@ export const KeywordsPage = () => {
             tracking.track(term);
         }
     };
-    // ⏎ in the search tracks what was typed, settled or not.
     const trackSubmitted = (value: string) => {
         const submitted = normalizeTerm(value);
         if (submitted.length > 0 && !directory.isLoading && !isKnown(submitted)) {
@@ -164,7 +156,6 @@ export const KeywordsPage = () => {
                         )}
                         scrollContainerClassName="overflow-y-auto"
                         selectedKeys={cursor ? new Set([cursor]) : new Set()}
-                        // Toggle behaviour: a click (or ⏎) is the row action; j/k set the cursor.
                         selectionBehavior="toggle"
                         selectionMode="single"
                         sortDescriptor={keywordSortDescriptor(filters.sort)}

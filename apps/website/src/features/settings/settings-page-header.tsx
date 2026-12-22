@@ -1,7 +1,3 @@
-/**
- * A settings page's identity: title and one line of what it covers. Sections
- * under it are stock ItemCardGroup/ItemCard, which own their own spacing.
- */
 export const SettingsPageHeader = ({
     description,
     title,

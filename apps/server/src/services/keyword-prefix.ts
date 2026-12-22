@@ -1,9 +1,3 @@
-// Deterministic keyword prefixes. A prefix broadens a keyword by dropping the Merch product it
-// names and its audience or filler words: "funny pickleball dad shirts for women" and "pickleball
-// dad mug" share the prefix "pickleball dad". Autocomplete expands a prefix back out to other Merch
-// product types, and a Merch-proven prefix vouches for searches of it on them, which title rules
-// cannot do.
-
 export type MerchProductKind =
     | 'apparel'
     | 'headwear'
@@ -13,9 +7,7 @@ export type MerchProductKind =
     | 'drinkware'
     | 'stationery';
 
-// Product names for all 41 Merch on Demand product types, with plurals and common synonyms. Each
-// phrase is matched as whole words after normalization (hyphens become spaces, so "t-shirt" is
-// "t shirt" and "1/4 zip" becomes "quarter zip").
+// WARNING: Phrases match normalized text: write spaces, not hyphens ("t shirt", "quarter zip").
 export const MERCH_PRODUCT_PHRASES: Readonly<Record<MerchProductKind, readonly string[]>> = {
     apparel: [
         ...plural('shirt', 't shirt', 'tshirt', 'tee shirt', 'tee', 'tank', 'tank top', 'top'),
@@ -52,8 +44,6 @@ export const MERCH_PRODUCT_PHRASES: Readonly<Record<MerchProductKind, readonly s
     stationery: plural('journal', 'notebook', 'pen'),
 };
 
-// Audience and filler words dropped from either end of a term. Style words such as "vintage" and
-// "retro" stay: they are part of what a design is about.
 export const PREFIX_FILLER_WORDS: ReadonlySet<string> = new Set([
     'a',
     'an',
@@ -94,21 +84,12 @@ export const PREFIX_FILLER_WORDS: ReadonlySet<string> = new Set([
     'graphic',
 ]);
 
-// The prefix of a search, or null when nothing meaningful remains. Trailing filler is dropped, then
-// at most one product phrase at the end (longest first), then filler at either end. A product word
-// inside the prefix survives ("hat trick hockey shirt" is "hat trick hockey").
 export const extractKeywordPrefix = (term: string) => parseTerm(term).prefix;
 
-// Which Merch product type the search text itself names, judged by the product phrase at its end
-// once trailing filler is dropped ("teacher shirts for women" names apparel), or null.
 export const merchProductTermKind = (term: string) => parseTerm(term).kind;
 
-// Whether a prefix is the seed prefix or contains it as whole words ("teacher life" contains
-// "teacher", "teachers" does not).
 export const prefixContains = (prefix: string, seed: string) => ` ${prefix} `.includes(` ${seed} `);
 
-// Autocomplete suggestions for a prefix worth trying as keywords: each names a Merch product and
-// keeps the seed prefix.
 export const prefixTrialTerms = (seed: string, suggestions: readonly string[]) =>
     suggestions.filter(suggestion => {
         const parsed = parseTerm(suggestion);

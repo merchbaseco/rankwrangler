@@ -116,16 +116,8 @@ export const createEventLogsSafe = async (inputs: EventLogCreateInput[]) => {
     }
 };
 
-/** Rows a page examines at most when a filter no index answers is set; see listEventLogs. */
 export const EVENT_LOG_SCAN_ROWS = 10_000;
 
-/**
- * Events newest first, one cursor page at a time. Account, time floor, type, ASIN and job run walk
- * an `(account_id, X, occurred_at)` index. Level, status, action, marketplace and free-text
- * filters are checked row by row over at most EVENT_LOG_SCAN_ROWS of those rows, so a rare match
- * never walks the whole table: when the scan ends before the page fills, the page holds what it
- * found and `nextCursor` continues from the last row examined.
- */
 export const listEventLogs = async (input: EventLogListInput) => {
     const parsedInput = eventLogsListInputSchema.parse(input);
     const indexed = eventLogIndexedConditions(parsedInput.accountId, parsedInput);
@@ -186,12 +178,6 @@ const listColumns = {
     requestId: eventLogs.requestId,
 };
 
-/**
- * One statement: the newest EVENT_LOG_SCAN_ROWS rows the index selects, numbered as they are
- * read, then the matching ones plus the last row examined when the scan used its whole budget
- * (the `edge` a short page continues from). The edge is the oldest scanned row, so it can only
- * follow the matches and never displaces one from the page.
- */
 const readScannedPage = async (indexed: SQL[], scan: SQL[], limit: number) => {
     const scanned = db.$with('scanned').as(
         db

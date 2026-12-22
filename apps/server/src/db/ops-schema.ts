@@ -118,7 +118,6 @@ export const jobExecutions = pgTable(
             table.jobName,
             table.startedAt
         ),
-        // Retention deletes the oldest runs by start time.
         startedAtIdx: index('job_executions_started_at_idx').on(table.startedAt),
     })
 );

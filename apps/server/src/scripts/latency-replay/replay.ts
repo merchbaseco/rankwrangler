@@ -6,9 +6,6 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { loadReplayPlan, type ReplayBurst, type ReplayCall } from './replay-plan';
 
-// Replays Factory's recorded RankWrangler MCP bursts against a local server and reports per-call and
-// per-burst wall time. `--client factory` reproduces Factory's MCP runner (a fresh client per call,
-// one call at a time per connection and factory); `--client parallel` lets a burst run together.
 const { values } = parseArgs({
     options: {
         server: { type: 'string', default: 'http://127.0.0.1:37172' },
@@ -97,7 +94,6 @@ const replayBurst = async (
     );
 };
 
-// Factory's runner: connect, initialize, call, close for every call.
 const callTool = async (server: URL, call: ReplayCall) => {
     const client = new Client({ name: 'Factory', version: '0.3.0' });
     const transport = new StreamableHTTPClientTransport(new URL('/mcp', server), {
@@ -119,8 +115,6 @@ const callTool = async (server: URL, call: ReplayCall) => {
     }
 };
 
-// The MCP route admits only its hosted names, and fetch will not send a Host header, so requests
-// to the loopback server go through node:http with the hosted name.
 const hostedFetch = async (input: string | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input));
     const headers = Object.fromEntries(new Headers(init?.headers).entries());

@@ -5,12 +5,10 @@ import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Get the workspace root directory
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const workspaceRoot = resolve(__dirname, "..");
 
-// Check if Xcode is properly set up
 try {
 	execSync("xcode-select -p", { stdio: "pipe" });
 } catch (_error) {
@@ -26,7 +24,6 @@ try {
 
 console.log("🏗  Building RankWrangler...\n");
 
-// Build the web extension
 console.log("📦 Building web extension...");
 execSync("bun run build", {
 	stdio: "inherit",
@@ -47,7 +44,6 @@ console.log("\n📋 Copying extension to Safari...");
 rmSync(RESOURCES_DIR, { recursive: true, force: true });
 mkdirSync(RESOURCES_DIR, { recursive: true });
 
-// Copy the extension files (includes icons)
 console.log("📦 Copying extension files...");
 cpSync(EXTENSION_DIST, RESOURCES_DIR, { recursive: true });
 

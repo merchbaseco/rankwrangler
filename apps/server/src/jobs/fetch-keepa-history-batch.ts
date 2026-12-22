@@ -127,7 +127,6 @@ export const fetchKeepaHistoryBatch = async (
     return { synced: synced.length, failed: failed.length };
 };
 
-// A first sync needs the full history; later syncs share one request at the longest gap.
 const groupByRequestDays = (due: readonly { asin: string; days: number }[]) => {
     const initial = due.filter(item => item.days >= KEEPA_INITIAL_HISTORY_DAYS);
     const incremental = due.filter(item => item.days < KEEPA_INITIAL_HISTORY_DAYS);

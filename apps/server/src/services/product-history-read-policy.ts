@@ -86,7 +86,6 @@ export const isHistoryWindowCovered = ({
     keepaFirstTrackedAt?: string | null;
     dateFirstAvailable?: string | null;
 }) => {
-    // Every initial Keepa ingestion fetches full backwards history and later syncs merge forward.
     if (keepaFetchedAt) {
         return true;
     }

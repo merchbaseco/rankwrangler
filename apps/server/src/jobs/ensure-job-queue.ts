@@ -8,15 +8,10 @@ type QueueDefinition = {
 
 const pgBossSchema = 'pgboss';
 
-// pg-boss keeps an existing queue as created: `createQueue` does nothing when the name exists and
-// `updateQueue` refuses a policy change. A scheduled job's queue holds only ticks its schedule
-// re-sends, so when its declared policy differs from the stored one the queue is dropped and
-// recreated, discarding waiting ticks and the schedule row, which the caller registers next. Entity
-// queues hold real work and are never recreated here. A failed recreation is logged with its cause
-// and leaves the queue as it was; startup continues on the old policy.
 export const ensureJobQueue = async (boss: PgBoss, definition: QueueDefinition) => {
     const { jobName, schedule } = definition;
     const queueOptions = { deleteAfterSeconds: JOB_RETENTION_SECONDS, ...definition.queueOptions };
+    // WARNING: createQueue ignores new options on an existing queue, and updateQueue refuses a policy change.
     await boss.createQueue(jobName, queueOptions);
     const current = await ensureJobRetention(boss, jobName, queueOptions.deleteAfterSeconds);
     if (!schedule) return;
@@ -40,17 +35,9 @@ export const ensureJobQueue = async (boss: PgBoss, definition: QueueDefinition) 
         console.error(`[Jobs] ${jobName} queue still has policy ${recreated}, not ${declared}`);
 };
 
-/**
- * How long pg-boss keeps a finished job row. pg-boss defaults to seven days, which at the keyword
- * scan rate is over half a million rows that its once-a-minute monitor scans; run history lives in
- * job_executions, so a day is enough to inspect a recent failure.
- */
+// WARNING: pg-boss keeps finished rows 7 days by default: 500k+ rows at scan rate, scanned every minute.
 export const JOB_RETENTION_SECONDS = 86_400;
 
-/**
- * Applies a retention to an existing queue: `createQueue` keeps the stored one. Each job copies its
- * queue's retention when sent, so rows sent earlier keep theirs until they expire.
- */
 export const ensureJobRetention = async (
     boss: PgBoss,
     name: string,
@@ -62,10 +49,6 @@ export const ensureJobRetention = async (
     return { ...queue, deleteAfterSeconds };
 };
 
-// `PgBoss.deleteQueue` discards every error, so recreation runs pg-boss's own `delete_queue` and
-// `create_queue` functions directly. One `DO` statement is one transaction on any connection or
-// pooler: the queue is either recreated with the declared policy or left untouched, and any
-// failure reaches the caller. The queue name has passed pg-boss's name check in `createQueue`.
 const buildRecreateQueueSql = (name: string, options: Omit<Queue, 'name'>) => {
     const queueName = quoteLiteral(name);
     return `

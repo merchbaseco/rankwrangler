@@ -17,15 +17,6 @@ const KEY_RANKS = [
     { dot: 'tier-steady', label: '#1M', rank: 1_000_000 },
 ] as const;
 
-/**
- * Sales curve: what a Best Sellers Rank means in sales right now, refitted
- * every six hours from Amazon's "bought in past month" badges. One panel in
- * the Product page's grid: KPI cells for sales a day at three ranks and the
- * badged shirts behind the fit, the curve (solid where badges back it, dotted
- * where it projects), then the check that it still matches Amazon range by
- * range. Everything comes from the stored fit; nothing is analysed while the
- * page loads.
- */
 export const StatusSalesCurve = () => {
     const fit = useSalesCurveFit();
     const refit = useLiveRelativeTime(fit.data?.fittedAt);

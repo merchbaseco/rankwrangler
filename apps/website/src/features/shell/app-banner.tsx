@@ -16,14 +16,6 @@ import { ThemeToggle } from './theme-toggle';
 import { ViewTabs } from './view-tabs';
 import { resolveSelectedView, views } from './view-tabs-model';
 
-/**
- * The full-width banner on every route (Grid J/K, Handmade-style): the hat,
- * the view tabs, the page's ⌘K search (portalled in through PageToolbarSlot),
- * then the admin system status, saved (not built), theme, settings and account. It is
- * the graphite scheme in both themes: the `dark` class re-points every HeroUI
- * token inside it (palette.css), and `.app-banner` sets its near-black ground.
- * On a phone the view tabs move into the stock Navbar menu.
- */
 export const AppBanner = ({ onOpenSettings }: { onOpenSettings: (page: SettingsPage) => void }) => {
     const { pathname } = useLocation();
     const current = resolveSelectedView(pathname);
@@ -34,7 +26,6 @@ export const AppBanner = ({ onOpenSettings }: { onOpenSettings: (page: SettingsP
                     <MenuToggleIcon />
                 </Navbar.MenuToggle>
                 <Navbar.Brand>
-                    {/* The hat alone is the mark; it names the product and leads home. */}
                     <Link className="flex items-center" to="/explore">
                         <img alt="RankWrangler" height={26} src="/cowboy-hat.png" width={26} />
                     </Link>
@@ -45,8 +36,8 @@ export const AppBanner = ({ onOpenSettings }: { onOpenSettings: (page: SettingsP
                 <Navbar.Content>
                     <SystemStatusIndicator />
                     <Tooltip>
-                        {/* A disabled button takes no pointer, so the span carries the tooltip. */}
                         <Tooltip.Trigger<'span'>
+                            // WARNING: a disabled button takes no pointer, so the span carries the tooltip
                             render={props => <span {...props} className="max-md:hidden" />}
                         >
                             <Button
@@ -100,7 +91,6 @@ export const AppBanner = ({ onOpenSettings }: { onOpenSettings: (page: SettingsP
     );
 };
 
-/** The phone menu's toggle in the product's icon set: a menu glyph, a cross while open. */
 const MenuToggleIcon = () => {
     const { isMenuOpen } = useNavbar();
     return <Icon icon={isMenuOpen ? Cancel01Icon : Menu01Icon} />;

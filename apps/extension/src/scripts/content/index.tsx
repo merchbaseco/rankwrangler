@@ -7,7 +7,6 @@ import { adoptExtensionStyles } from "./services/shadow-styles";
 
 console.log("RankWrangler content script loading...");
 
-// Products are cached by the service worker now; drop the old per-site copy Amazon's origin held.
 indexedDB.deleteDatabase("RankWranglerDB");
 
 const isProduction: boolean = process.env.NODE_ENV === "production";
@@ -47,7 +46,6 @@ const injectReact = (rootId: string): void => {
 	}
 };
 
-// Keep ping functionality for other extension features
 console.log("Registering runtime message listener");
 browser.runtime.onMessage.addListener(
 	(

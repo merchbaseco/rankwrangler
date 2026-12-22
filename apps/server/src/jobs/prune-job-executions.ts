@@ -6,7 +6,6 @@ const JOB_EXECUTION_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 const JOB_EXECUTION_DELETE_BATCH_SIZE = 10_000;
 const JOB_EXECUTION_DELETE_MAX_BATCHES = 20;
 
-// Entity jobs record roughly one run per external call, so run history needs a retention bound.
 export const pruneJobExecutions = async (
     deleteBatch = deleteExpiredJobExecutions,
     now = new Date()

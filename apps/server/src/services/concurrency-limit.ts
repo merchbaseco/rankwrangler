@@ -4,7 +4,6 @@ export interface ConcurrencyLimit {
     readonly queued: number;
 }
 
-/** Runs at most `max` jobs at once; later jobs wait in FIFO order for a free slot. */
 export const createConcurrencyLimit = (max: number): ConcurrencyLimit => {
     if (!Number.isInteger(max) || max < 1) {
         throw new Error(`Concurrency limit must be a positive integer (received ${max}).`);
@@ -17,7 +16,6 @@ export const createConcurrencyLimit = (max: number): ConcurrencyLimit => {
             active += 1;
             return;
         }
-        // The releasing job hands its slot directly to the next waiter, so `active` is unchanged.
         await new Promise<void>(resolve => waiting.push(resolve));
     };
 

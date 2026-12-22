@@ -56,7 +56,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('committed keyword 
             expect(rows.items[0].sortKey).toEqual(
                 all.items.find(row => row.term === 'fishing')?.sortKey
             );
-            // Row reads ignore the stage filter so the client can drop rows that left its view.
             await db.execute(sql`update discovery_targets set tracking='dropped',enabled=false`);
             await syncDiscoveryFixture();
             const dropped = await readKeywordDirectory(keywordDirectoryInput.parse({}), {
@@ -153,7 +152,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('committed keyword 
         }
     });
 });
-// Subscribing returns at once; the first resync marks the LISTEN as live.
 const listening = async <T>(
     subscribe: (listener: (event: RealtimeEvent<T>) => void) => () => void,
     listener: (event: RealtimeEvent<T>) => void

@@ -81,9 +81,7 @@ export const createChromeManifest = ({
 
 export const OAUTH_ORIGIN_RULES_FILE = "oauth-origin-rules.json";
 
-// Cloudflare Managed OAuth rejects registration, token, and revocation requests
-// whose Origin is chrome-extension:// ("Origin not allowed") and accepts them
-// without one, so the extension drops Origin from its own OAuth requests.
+// WARNING: Cloudflare Managed OAuth rejects a chrome-extension:// Origin ("Origin not allowed"); this strips it
 export const createOAuthOriginRules = (config: ChromeAuthBuildConfig) => [
 	{
 		id: 1,

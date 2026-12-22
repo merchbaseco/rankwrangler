@@ -4,21 +4,12 @@ import { formatShortDate } from '@rankwrangler/history-chart/bsr-format';
 import { bandValueIndex, dotMatrixGeometry, seriesLevels } from './dot-matrix-geometry';
 import type { ScorePoint } from './halftone-geometry';
 
-/**
- * A keyword's twelve weekly scores as halftone dot columns (Grid I `12 weeks`):
- * each week a column of accent dots lit to its level, scaled min to max so the
- * shape reads; unlit dots in `--dot-off` (none on paper). Drawn at its viewBox
- * size so dots stay round; the week under the pointer (the latest by
- * default) and its score sit in a cursor tooltip. Renders nothing for an
- * empty series.
- */
 export const WeekDots = ({
     height = 30,
     series,
     width = 112,
 }: {
     height?: number;
-    /** Weekly samples oldest first, e.g. `keywordDirectory` `scoreTrend12w`. */
     series: readonly ScorePoint[];
     width?: number;
 }) => {

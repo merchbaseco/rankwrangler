@@ -15,48 +15,23 @@ import { RANK_CHART_INSET, type RankChartInset, rankChartGeometry } from './rank
 import { nearestSampleIndex, type RankPoint } from './sparkline-geometry';
 import { useElementWidth } from './use-element-width';
 
-/** What a host's tooltip wraps and shows. */
 export interface RankChartTooltipProps {
-    /** The chart's drawing, to wrap as the tooltip's trigger. */
     readonly children: ReactElement;
-    /** The hovered sample's readout, or the latest one while the pointer is away. */
     readonly content: ReactNode;
-    /** The hovered sample in drawing px, null while the pointer is away. */
     readonly anchor: { readonly x: number; readonly y: number } | null;
-    /** The drawing's width in px. */
     readonly width: number;
 }
 
-/** The host's tooltip around the drawing: a cursor tooltip, or a tip placed at `anchor`. */
 export type RankChartTooltip = (props: RankChartTooltipProps) => ReactNode;
 
-/** Room right of the plot for the price axis's labels (`$22`, `$17.50`), before the tier rail. */
 const PRICE_AXIS_WIDTH = 48;
 
-/**
- * The area under the line: the website's tier-inked `halftone` dots, or one neutral `wash`,
- * which reads quieter at small sizes and on other sites' pages (the extension on Amazon).
- */
 export type RankChartFill = 'halftone' | 'wash';
 
-/** A narrow chart's room: the rail without tier names, short rank labels, tighter dates. */
 const COMPACT_INSET: RankChartInset = { bottom: 22, left: 38, right: 14, top: 8 };
 
-/** The least room, in px, one date label takes on the time axis. */
 const TIME_TICK_PX = 48;
 
-/**
- * BSR over time with the best rank at the floor (fixed tier bands or fit), in the Grid
- * direction's halftone: the exact line over a dotted fill whose dots take the
- * ink of the tier band they sit in, so a spike reads how high it climbed (`fill="wash"`
- * swaps the dots for one neutral wash). A
- * thin rail and name at the right edge mark each band, dashed rules its
- * thresholds. The best sample is ringed, the latest dotted in its tier; the
- * pointer reads the nearest sample through the host's `tooltip`. With `price`, the price
- * draws over the plot on its own right-hand axis and the tooltip adds the price then.
- * `compact` drops the tier names for a narrow drawing. It measures its width and
- * draws at that pixel size so the dots stay round. Styled by `rank-chart.css`.
- */
 export const RankHistoryChart = ({
     compact = false,
     fill = 'halftone',
@@ -68,9 +43,7 @@ export const RankHistoryChart = ({
 }: {
     compact?: boolean;
     fill?: RankChartFill;
-    /** Drawing height in px. */
     height: number;
-    /** Price to draw over the rank, or null for none. */
     price: RankChartPrice | null;
     scale: RankScale;
     series: readonly RankPoint[];
@@ -94,7 +67,7 @@ export const RankHistoryChart = ({
         });
     }, [series, height, inset, rightAxis, scale, width]);
     const [hovered, setHovered] = useState<number | null>(null);
-    // A fragment-safe id prefix: React's ids carry punctuation `url(#…)` would need escaping.
+    // WARNING: React useId has punctuation that url(#...) would need escaped; keep it stripped
     const id = `rank${useId().replace(nonWord, '')}`;
     const ranked = useMemo(() => series.filter(point => point.salesRank > 0), [series]);
     const latest = ranked.at(-1);

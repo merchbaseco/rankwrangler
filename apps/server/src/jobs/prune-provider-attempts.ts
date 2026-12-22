@@ -21,7 +21,6 @@ const defaultDeps: PruneProviderAttemptsDeps = {
     now: () => new Date(),
 };
 
-/** Deletes provider attempts and Keepa capacity attempts older than seven days, in bounded batches. */
 export const pruneProviderAttempts = async (overrides: Partial<PruneProviderAttemptsDeps> = {}) => {
     const deps = { ...defaultDeps, ...overrides };
     const before = new Date(deps.now().getTime() - PROVIDER_ATTEMPT_RETENTION_MS);

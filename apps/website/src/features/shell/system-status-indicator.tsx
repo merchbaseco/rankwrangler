@@ -11,11 +11,6 @@ import { useSystemStatus } from '@/features/status/use-system-status';
 import { useAdminAccess } from '@/hooks/use-admin-access';
 import { cn } from '@/lib/utils';
 
-/**
- * The banner's system status (admins only): a small "Live" pill with a green dot while every
- * health check passes, amber with a short label naming what failed. It links to System Status;
- * hovering shows each dependency's reachability and the Keepa tokens left.
- */
 export const SystemStatusIndicator = () => {
     const { isAdmin } = useAdminAccess();
     const status = useSystemStatus({ enabled: isAdmin });
@@ -115,7 +110,6 @@ const StatusHover = ({ status }: { status: SystemStatus }) => {
 
 const checks = ['postgres', 'keepa', 'spapi'] as const;
 
-/** "Live" while healthy; otherwise the one failing dependency, or how many failed. */
 const pillLabel = (status: SystemStatus | undefined) => {
     if (!status) {
         return 'Status';

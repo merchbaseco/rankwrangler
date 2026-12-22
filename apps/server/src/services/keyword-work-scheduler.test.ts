@@ -34,7 +34,6 @@ describe('keyword work scheduler', () => {
             await scheduleKeywordWork(queues, { ...overrides, isPaused: async () => true })
         ).toEqual({ didWork: false, paused: true, prefixesRegistered: 0 });
         expect(inserted).toEqual({});
-        // The prefix backfill is database-only and keeps running while paused.
         expect(overrides.backfillPrefixes).toHaveBeenCalled();
     });
     it('queues re-checks above trial heads above depth, and autocomplete seeds and prefixes', async () => {

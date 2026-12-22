@@ -8,10 +8,6 @@ import { SpApiLimiterManager, type SpApiOperationRateLimiterStat } from './sp-ap
 import { CATALOG_INCLUDED_DATA } from './sp-api-catalog-included-data';
 import { CatalogLimiter } from './sp-api-catalog-limiter';
 import type { SpApiKeywordSearchRequest } from './sp-api-keyword-request';
-// Reports API per-operation limits:
-// - createReport: 0.0167 RPS, burst 15
-// - getReport: 2 RPS, burst 15
-// - getReportDocument: 0.0167 RPS, burst 15
 const REPORTS_CREATE_LIMIT = {
     maxConcurrent: 1,
     reservoir: 15,
@@ -33,7 +29,6 @@ const REPORTS_GET_DOCUMENT_LIMIT = {
     reservoirIncreaseInterval: 60_000,
     reservoirIncreaseMaximum: 15,
 } as const;
-// searchCatalogItems: 2 RPS, burst 2. Our own pace is set in sp-api-catalog-limiter.
 const CATALOG_SEARCH_DOCUMENTED_RPS = 2;
 type ReportsOperation = 'createReport' | 'getReport' | 'getReportDocument';
 interface LimiterSettings {
@@ -60,8 +55,7 @@ export class SpApiProvider {
     constructor() {
         this.catalog = new CatalogitemsSpApi.ApiClient('https://sellingpartnerapi-na.amazon.com');
         this.reports = new ReportsSpApi.ApiClient('https://sellingpartnerapi-na.amazon.com');
-        // Disable SDK's built-in limiter because it can drop requests under load.
-        // Our own limiters queue each call until its slot.
+        // WARNING: The SDK's built-in limiter can drop requests under load; keep it disabled.
         this.catalog.disableRateLimiter();
         this.reports.disableRateLimiter();
         this.catalog.timeout = 45_000;

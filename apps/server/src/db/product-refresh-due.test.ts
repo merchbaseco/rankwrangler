@@ -18,7 +18,6 @@ describe('product refresh due expressions', () => {
         }
     });
 
-    // Index expressions must be immutable and identical to the listing's, so no bound parameters.
     it('renders every due expression without parameters, one interval per BSR tier', () => {
         const spApi = render(spApiRefreshDueAt(products));
         expect(spApi.params).toEqual([]);

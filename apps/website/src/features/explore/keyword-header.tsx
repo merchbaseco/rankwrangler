@@ -5,12 +5,6 @@ import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { SeasonalityChart } from './seasonality-chart';
 import { type Season, seasonPeakWeek, seasonWeekLabel } from './seasonality-geometry';
 
-/**
- * A keyword search's page head on Explore: the keyword as the page's name (not
- * a filter chip beside others; user feedback), its design count and busiest
- * week, and its last year as one halftone line at a capped width. The close
- * button leaves the keyword for all designs; the other filters stay.
- */
 export const KeywordHeader = ({
     isLoading,
     keyword,
@@ -25,7 +19,6 @@ export const KeywordHeader = ({
     total: number | null;
 }) => {
     const peak = read ? seasonPeakWeek(read) : null;
-    // A season with no ranked week draws nothing, so it reads as no season.
     const season = peak ? read : null;
     return (
         <section aria-label={`Keyword ${keyword}`} className="keyword-header">
@@ -78,5 +71,5 @@ export const KeywordHeader = ({
     );
 };
 
-/** The chart's drawing height in px; `.keyword-header__chart` holds the same. */
+// WARNING: .keyword-header__chart in CSS holds this same height; change both.
 const chartHeight = 88;

@@ -8,7 +8,6 @@ import '@fontsource-variable/onest/index.css';
 import '@fontsource-variable/geist-mono/index.css';
 import './styles/global.css';
 
-// Apply the saved theme and density before first paint so nothing flashes or jumps.
 applyTheme(readThemePreference());
 applyDensity(readDensity());
 

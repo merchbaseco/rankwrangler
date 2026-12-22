@@ -18,14 +18,6 @@ import { productHref } from './product-links';
 import { type ProductRowFilter, ProductRowMenu } from './product-row-menu';
 import type { ExploreProduct } from './use-explore-products';
 
-/**
- * The best-ranked designs sharing a niche, on the Product page: Explore's
- * own cells (art and name, tier figure, 30-day halftone, seven-day move,
- * sold a month) in the same hairline grid. A row opens its Product page (and
- * prefetches it while the pointer rests on it);
- * right-click gives the product menu, whose filters open Explore narrowed to
- * the niche or brand.
- */
 export const NicheNeighbours = ({
     isLoading,
     nicheLabel,

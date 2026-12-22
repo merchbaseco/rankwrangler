@@ -2,8 +2,6 @@ import { sql } from 'drizzle-orm';
 import { pgTable, uuid, text, timestamp, integer, jsonb, index, check } from 'drizzle-orm/pg-core';
 import { catalogQueries } from './catalog-search-schema';
 
-// Once-per-seed Amazon autocomplete expansion. The saved suggestions record provenance; each one
-// became a keyword trial with `autocomplete` discovery evidence naming this seed.
 export const keywordAutocomplete = pgTable(
     'keyword_autocomplete',
     {
@@ -30,17 +28,13 @@ export const keywordAutocomplete = pgTable(
     })
 );
 
-// Durable autocomplete pacing and daily ceiling. The table keeps its earlier name, from when it
-// also paced Amazon Ads and Jev; autocomplete is now its only provider.
 export const keywordProviderCapacity = pgTable('keyword_mining_capacity', {
     provider: text('provider').$type<'autocomplete'>().primaryKey(),
     nextStartAt: timestamp('next_start_at', { mode: 'date' }).notNull().defaultNow(),
     starts: integer('starts').notNull().default(0),
-    // Starts admitted on `day` (UTC). Null `dailyLimit` uses the default ceiling.
     dailyLimit: integer('daily_limit'),
     day: text('day'),
     dayStarts: integer('day_starts').notNull().default(0),
-    // Adaptive pacing: spacing between starts grows on throttling and eases back on success.
     spacingMs: integer('spacing_ms'),
     consecutiveThrottles: integer('consecutive_throttles').notNull().default(0),
 });

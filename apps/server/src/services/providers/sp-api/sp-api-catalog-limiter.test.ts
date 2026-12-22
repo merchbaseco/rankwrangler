@@ -22,7 +22,6 @@ describe('Catalog limiter', () => {
         const scans = Array.from({ length: 10 }, () => limiter.acquire('background'));
         const queuedAt = Date.now();
         await limiter.acquire('foreground');
-        // One token interval at 20/s, plus timer slack.
         expect(Date.now() - queuedAt).toBeLessThan(120);
         expect(limiter.snapshot().queued).toBeGreaterThan(5);
         await Promise.all(scans);
@@ -36,7 +35,6 @@ describe('Catalog limiter', () => {
                 limiter.acquire('background').then(() => starts.push(Date.now()))
             )
         );
-        // 40/s overall but 10/s for background: one start per ~100ms, never a burst.
         const gaps = starts.slice(1).map((at, index) => at - starts[index]);
         expect(gaps.every(gap => gap >= 90)).toBe(true);
     });
@@ -48,7 +46,6 @@ describe('Catalog limiter', () => {
         expect(snapshot.effectiveRps).toBe(0.5);
         expect(snapshot.backgroundRps).toBe(0.375);
         expect(snapshot.cooldownUntil!.getTime() - Date.now()).toBeGreaterThan(110_000);
-        // A second 429 from a request already in flight does not halve again.
         limiter.observe({ kind: 'throttled', observedRate: null, retryAfterMs: 0 });
         expect(limiter.snapshot().effectiveRps).toBe(0.5);
         await expect(limiter.acquire('foreground')).rejects.toBeInstanceOf(SpApiLimiterWaitError);
@@ -65,7 +62,6 @@ describe('Catalog limiter', () => {
         limiter.observe({ kind: 'ok', observedRate: 2 });
         for (let i = 0; i < 10; i += 1) limiter.observe({ kind: 'ok', observedRate: 2 });
         expect(limiter.snapshot().effectiveRps).toBe(0.5);
-        // A plain failure (not a 429) leaves the rate alone.
         limiter.observe({ kind: 'failed', observedRate: null });
         expect(limiter.snapshot().effectiveRps).toBe(0.5);
     });

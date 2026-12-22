@@ -10,7 +10,6 @@ export interface ProductResolverDeps {
 	read: (
 		identities: readonly ProductIdentifier[]
 	) => Promise<Map<string, StoredProduct>>;
-	/** Fetches one batch from RankWrangler and stores what succeeds. */
 	fetchBatch: (
 		identities: readonly ProductIdentifier[]
 	) => Promise<Record<string, ProductResult>>;
@@ -20,11 +19,6 @@ export interface ProductResolverDeps {
 	onBackgroundError?: (error: unknown) => void;
 }
 
-/**
- * Resolves Products cache-first. Fresh entries cost nothing; aging entries are served at once
- * while one background request refreshes them; anything older or missing is fetched. A Product
- * already being fetched joins that request instead of starting another, across every tab.
- */
 export const createProductResolver = (deps: ProductResolverDeps) => {
 	const now = deps.now ?? Date.now;
 	const inFlight = new Map<string, Promise<ProductResult>>();
@@ -81,7 +75,6 @@ export const createProductResolver = (deps: ProductResolverDeps) => {
 		);
 		for (const [key, result] of fetched) {
 			const entry = stored.get(key);
-			// A failed refresh of an old entry still beats an error badge.
 			results[key] =
 				(!result || isProductFailure(result)) && entry
 					? { ok: true, product: freshProduct(entry, at, deps.freshMs) }

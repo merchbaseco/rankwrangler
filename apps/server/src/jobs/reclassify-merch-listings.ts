@@ -11,16 +11,12 @@ import {
 import { reclassifyMerchListings } from '@/services/merch-reclassification';
 import { searchCatalogItemsByAsins } from '@/services/spapi/search-catalog-items-by-asins';
 
-// Operator-started (`src/scripts/reclassify-merch-listings.ts`): re-fetches every active US Product
-// and writes the current Merch verdict. Each job checks one chunk and queues the next, so the run
-// lives in the server process, shares the one Catalog limiter as background work, and survives
-// deploys. A paused sync ends the chunk early and the next one waits a minute.
 export const reclassifyMerchListingsJob = defineJob(RECLASSIFY_MERCH_LISTINGS_JOB, {
     startupSummary:
         'operator-started Merch reclassification, one chunk per job (background SP-API)',
 })
     .input(reclassifyMerchListingsInput)
-    // One run at a time: a chunk may queue its successor while it is still active.
+    // WARNING: stately, not exclusive: a chunk queues its successor while it is still active.
     .queue({ policy: 'stately' })
     .options({ singletonKey: RECLASSIFY_MERCH_LISTINGS_JOB, retryLimit: 5, retryBackoff: true })
     .work(async (job, _signal, log, { boss }) => {
@@ -73,7 +69,6 @@ export const reclassifyMerchListingsJob = defineJob(RECLASSIFY_MERCH_LISTINGS_JO
     });
 
 const US_MARKETPLACE_ID = 'ATVPDKIKX0DER';
-// About 25 Catalog calls: a few minutes behind keyword scans, well inside the job's expiry.
 const chunkSize = 500;
 const pausedRetrySeconds = 60;
 

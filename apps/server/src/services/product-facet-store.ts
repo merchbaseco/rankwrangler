@@ -64,7 +64,6 @@ export const replaceProductFacetsByMarketplaceAsin = async ({
                 .onConflictDoNothing();
         }
 
-        // has_niche mirrors whether any facet link remains, in the same transaction as the links.
         await tx
             .update(products)
             .set({

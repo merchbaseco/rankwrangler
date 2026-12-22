@@ -1,7 +1,3 @@
-// HeroUI React Pro ships a bootstrap package; the real dist is downloaded by a
-// postinstall step that bunfig.toml's `ignoreScripts` suppresses. The setup
-// script runs that step explicitly, so setup and every build that needs the
-// dist share one answer to "are the artifacts actually here?".
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 

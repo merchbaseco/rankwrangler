@@ -2,7 +2,6 @@ import { describe, expect, it, mock, spyOn } from 'bun:test';
 import type { PgBoss } from 'pg-boss';
 import { ensureJobQueue, JOB_RETENTION_SECONDS } from './ensure-job-queue';
 
-// Recreation itself runs against real pg-boss in test/ensure-job-queue.db.test.ts.
 describe('ensureJobQueue', () => {
     it('leaves a scheduled queue alone when its policy already matches', async () => {
         const boss = fakeBoss({ tick: 'standard' });

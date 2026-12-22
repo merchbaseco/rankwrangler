@@ -58,7 +58,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                 keepaWaitingBiweekly: 0,
             });
 
-            // A later run plans with them: daily 1 + two-day 0.5 + weekly 1/7 + 14-day 1/14 tokens/day.
             await insert('B0ADMIT005', { rootCategoryBsr: 20_000 });
             const tight = {
                 refillRate: (1.5 + 1 / 7 + 1 / 14 + 0.5) / (60 * 24 * 0.9),
@@ -101,7 +100,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                           : {}),
                 });
             }
-            // Ties on BSR fall back to creation time, then id.
             rows.push({
                 marketplaceId: market,
                 asin: 'B0CANDTIE1',
@@ -109,7 +107,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                 rootCategoryBsr: 7 * 7919,
             });
             await db.insert(products).values(rows);
-            // The query admission ran before the partial index existed, kept as the reference.
             const reference = await db
                 .select({ id: products.id })
                 .from(products)

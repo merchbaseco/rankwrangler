@@ -20,8 +20,7 @@ export const admitKeywordCandidates = async (now = new Date()) => {
         let initialSlots = Math.max(0, 20 - load.unobserved);
         let forecast = load.daily;
         let count = 0;
-        // The last clause bounds the read to keywords with recent interest
-        // (`catalog_queries_requested_idx`) or a live lease (`..._active_refresh_due_idx`).
+        // WARNING: the last where clause looks redundant but bounds the read to indexed recent interest or live leases
         const candidates = await tx
             .select()
             .from(catalogQueries)
@@ -95,11 +94,7 @@ export const admitKeywordCandidates = async (now = new Date()) => {
     });
 };
 
-// Applies, in one statement over the admitted rows, what were four ordered transitions: an
-// expired research lease turns cold; a probation that ended without Merch is stored, one with
-// Merch turns cold; then anything (including rows just turned cold) with no live lease and no
-// interest for 90 days is stored as inactive. Each flag is evaluated on the row as it stands, so a
-// concurrent write is re-checked by the update itself.
+// WARNING: decide and write in one UPDATE so a concurrent write is re-checked; do not select then update
 export const retireKeywordAdmissions = async (now = new Date()) => {
     const at = sql`${now.toISOString()}::timestamp`;
     const q = catalogQueries;

@@ -6,11 +6,6 @@ import { exploreSearchInput } from './explore-search-input';
 
 export type ExploreProduct = RouterOutputs['api']['app']['product']['search']['items'][number];
 
-/**
- * One page of the Explore grid: `product.search` with offset paging, so the
- * pager can say "1–50 of N · Page x of y". The previous page stays on screen
- * while the next loads instead of flashing empty.
- */
 export const useExploreProducts = (filters: ExploreFilters) => {
     const input = useMemo(() => exploreSearchInput(filters), [filters]);
     const query = api.api.app.product.search.useQuery(input, {

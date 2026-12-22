@@ -45,7 +45,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('dashboard Product 
     it('samples a daily BSR sparkline with carry-in and omits days before history', async () => {
         const product = await insertProduct('B0APP00001');
         await insertRank(product, now.getTime() - 40 * DAY, 9_000);
-        // Keepa time resolves to the minute, so the two points straddle the sample by one.
         await insertRank(product, now.getTime() - 3 * DAY - 60_000, 4_000);
         await insertRank(product, now.getTime() - 3 * DAY + 60_000, 0, true);
         const fresh = await insertProduct('B0APP00002');
@@ -164,7 +163,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('dashboard Product 
         expect(result.keywords.slice(1).map(row => row.position)).toEqual([null, null]);
         expect(result.keywords.slice(1).map(row => row.shelf)).toEqual([[], []]);
 
-        // A variant ASIN reads its family's keywords, resolved inside the statement.
         await db
             .insert(productAsinAliases)
             .values({ marketplaceId: market, asin: 'B0APPVAR01', productId: product });

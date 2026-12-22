@@ -46,7 +46,6 @@ export const fetchKeepaJson = async <T>({
         });
         return result.payload;
     } finally {
-        // Settlement does not depend on valid products, HTTP success, or downstream ingestion.
         await capacity.settle(attemptId, usage);
     }
 };

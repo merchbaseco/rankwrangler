@@ -5,8 +5,6 @@ export const KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD = 50000;
 export const KEEPA_DAILY_AUTO_BSR_THRESHOLD = 300000;
 export const KEEPA_WEEKLY_AUTO_BSR_THRESHOLD = 600000;
 export const KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD = 1000000;
-// Four-tier cadence (<50k daily, 50k–300k every 2 days, 300k–600k weekly, 600k–1M every 14 days)
-// preserves weekly coverage for mid-tier sellers while keeping standing load well under refill.
 export const KEEPA_TWICE_DAILY_ENQUEUE_MIN_REFRESH_INTERVAL_MS = DAY_IN_MS;
 export const KEEPA_DAILY_ENQUEUE_MIN_REFRESH_INTERVAL_MS = 2 * DAY_IN_MS;
 export const KEEPA_WEEKLY_ENQUEUE_MIN_REFRESH_INTERVAL_MS = 7 * DAY_IN_MS;
@@ -16,8 +14,6 @@ export const KEEPA_FETCH_SUCCESS_GUARD_INTERVAL_MS = DAY_IN_MS / 2;
 export const KEEPA_RESOURCE_NOT_FOUND_COOLDOWN_MS = DAY_IN_MS;
 export const KEEPA_FAILURE_RETRY_BASE_MS = 5 * MINUTE_IN_MS;
 export const KEEPA_FAILURE_RETRY_MAX_MS = DAY_IN_MS;
-// The scheduled top-up keeps about this much refill queued: enough that the bucket drains between
-// scans when a backlog of due work exists, short enough to stay a cheap read.
 export const KEEPA_REFRESH_QUEUE_TARGET_MINUTES = 30;
 export const KEEPA_REFRESH_QUEUE_FALLBACK_TARGET = 600;
 

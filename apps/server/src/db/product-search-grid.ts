@@ -6,11 +6,6 @@ const DAY_MS = 86_400_000;
 export const PUBLISHED_RECENT_DAYS = 60;
 export const PUBLISHED_YEAR_DAYS = 365;
 
-/**
- * Explore's sidebar predicates, written over caller-supplied columns so the search can apply them
- * to `products` and the facet aggregate can re-evaluate them per row inside one scan. Each returns
- * `true` when its filter is unset.
- */
 export const productGridPredicates = (
     input: Pick<ProductCatalogFilterInput, 'tiers' | 'published' | 'niche'>,
     columns: Readonly<{ bsr: SQLWrapper; firstAvailableAt: SQLWrapper; hasNiche: SQLWrapper }>,
@@ -40,7 +35,6 @@ export const productGridPredicates = (
     } satisfies Record<string, SQL>;
 };
 
-/** Inclusive tier range; `slow` also holds unranked Products, matching the website. */
 export const bsrTierCondition = (bsr: SQLWrapper, tier: BsrTier) => {
     const { min, max } = bsrTierRange(tier);
     return max === null
@@ -48,7 +42,6 @@ export const bsrTierCondition = (bsr: SQLWrapper, tier: BsrTier) => {
         : sql`(${bsr} >= ${sql.raw(String(min))} and ${bsr} <= ${sql.raw(String(max))})`;
 };
 
-/** Start of the UTC calendar day `days - 1` days before `now`: a window of `days` days. */
 export const utcDayStart = (now: Date, daysBack: number) => {
     const day = new Date(now);
     day.setUTCHours(0, 0, 0, 0);

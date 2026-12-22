@@ -1,7 +1,6 @@
 import type { StoredProductRead } from '@/db/product/get-products';
 import type { AmazonListingResolutionStatus } from './product-retrieval';
 
-// Whether a stored Product's listing is known, and whether it is stale enough to fetch again.
 export const getAmazonListingStatus = (
     stored: StoredProductRead | undefined
 ): AmazonListingResolutionStatus => {

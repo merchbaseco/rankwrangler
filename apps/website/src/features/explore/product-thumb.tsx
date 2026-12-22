@@ -1,16 +1,6 @@
 import { cn } from '@/lib/utils';
 import { artUrl } from './art-url';
 
-/**
- * A design's art on the sunken well, at row size (20px), a grid row's density
- * size (40px comfortable, 20px compact), the detail size or the Product
- * page's full width. `crop="print"` (the default for 20px rows) zooms toward
- * the chest print; `crop="garment"` (the default elsewhere, Grid J) shows the
- * whole shirt. In a grid row, Amazon's white photo (no cutout yet) sits on an
- * inset light tile so the white reads as intentional on graphite (OptsL
- * thumbnails); a cutout sits straight on the well. An empty well holds the
- * place without art.
- */
 export const ProductThumb = ({
     alt = '',
     crop,
@@ -53,12 +43,10 @@ export const ProductThumb = ({
     );
 };
 
-/** The cutout when one is stored, else Amazon's main image. */
 export const productArtUrl = (product: {
     cutoutThumbnailUrl?: string | null;
     imageUrl?: string | null;
 }) => product.cutoutThumbnailUrl ?? product.imageUrl ?? null;
 
-/** Whether the art `productArtUrl` picks is a background-removed cutout. */
 export const hasCutoutArt = (product: { cutoutThumbnailUrl?: string | null }) =>
     Boolean(product.cutoutThumbnailUrl);

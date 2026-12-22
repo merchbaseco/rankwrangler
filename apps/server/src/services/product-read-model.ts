@@ -26,22 +26,18 @@ export interface Product {
         brand: string | null;
         firstAvailableAt: string | null;
         bulletPoints: string[];
-        /** Amazon's main product image; null when none is known. */
         imageUrl: string | null;
         isMerchListing: boolean;
         amazonListingStatus: AmazonListingStatus;
     };
     category: { id: number; name: string | null } | null;
-    /** The current root-category best sellers rank. */
     salesRank: number | null;
     salesRankAverages: {
         last30Days: number | null;
         last90Days: number | null;
     };
     price: { amountMinor: number; currencyCode: string } | null;
-    /** Amazon's bought-in-past-month badge (50, 100, …); null when none was observed. */
     boughtInPastMonth: number | null;
-    /** The rank-to-sales curve's order-of-magnitude estimate; null without a rank or a curve. */
     estimatedMonthlySales: number | null;
     salesRankDrops: {
         last30Days: number | null;
@@ -57,7 +53,6 @@ interface ProductReadInput {
     ownerMerchbaseUserId: string;
     include?: ProductGetInclude[];
     signal?: AbortSignal;
-    /** Total wait for requested enrichment; unfinished fields settle as none. */
     enrichmentDeadlineMs?: number;
 }
 
@@ -90,11 +85,9 @@ export const getProductReadModel = async (
         ...identity,
         signal: input.signal,
     });
-    // A variant ASIN resolves to its stored family; enrichment and history live on the family.
     const family = { marketplaceId: initial.marketplaceId, asin: initial.asin };
 
     const includes = input.include ?? ['marketData'];
-    // One budget covers both enrichment waits, including a regeneration after a source change.
     const enrichmentDeadline =
         Date.now() + (input.enrichmentDeadlineMs ?? PRODUCT_ENRICHMENT_DEADLINE_MS);
     const enrichmentTimeoutMs = () => Math.max(0, enrichmentDeadline - Date.now());

@@ -1,5 +1,3 @@
-// TypeScript allows us to safely import JSON with assertion
-
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { type BuildOptions, defineConfig } from 'vite';
@@ -41,7 +39,7 @@ const config = defineConfig(async () => ({
             },
             output: {
                 entryFileNames: 'content.js',
-                format: 'iife', // Bundle everything together so chrome.runtime is available in our React app/components.
+                format: 'iife',
                 inlineDynamicImports: true,
             },
         },

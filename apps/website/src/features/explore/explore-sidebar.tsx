@@ -17,12 +17,6 @@ import {
 } from './explore-filters';
 import type { ExploreFacets } from './use-explore-facets';
 
-/**
- * Explore's filter sidebar (Grid J): Sort, Listing type, Tier, Published,
- * Niche, Brand and Price, every group bound to the URL and counted by `product.searchFacets`
- * under the other groups' filters. A niche picked from a row's menu shows
- * with the other active filters as a tag in the KPI header.
- */
 export const ExploreSidebar = ({
     facets,
     filters,
@@ -90,7 +84,6 @@ export const ExploreSidebar = ({
     );
 };
 
-/** The brand box: typing settles before it narrows the grid (exact brand match on the server). */
 const BrandFilter = ({
     onChange,
     value,
@@ -126,7 +119,6 @@ const nicheValues = (state: NicheState): ('has' | 'none')[] => {
     }
 };
 
-/** Neither or both boxes mean any niche state. */
 const nicheStateOf = (values: readonly string[]): NicheState => {
     const has = values.includes('has');
     const none = values.includes('none');

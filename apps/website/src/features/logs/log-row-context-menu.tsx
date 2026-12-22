@@ -12,16 +12,8 @@ import { Icon } from '@/components/ui/icon';
 import { useRowMenuTarget } from '@/hooks/use-row-menu-target';
 import { type EventLogRow, logSubjectHref, resolveLogSubject } from './log-model';
 
-/**
- * The Time cell carries `data-log-row-id` (log-columns.tsx), so a right-click
- * or a keyboard open anywhere in a row finds which event it is.
- */
 const logRowIdAttribute = 'data-log-row-id';
 
-/**
- * One context menu for the whole event table, opened by right-click or from
- * a focused row with the platform shortcut (useRowMenuTarget).
- */
 export const LogRowContextMenu = ({
     children,
     logs,

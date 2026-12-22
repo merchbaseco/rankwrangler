@@ -2,14 +2,6 @@ import { Spinner, Tooltip } from '@heroui/react';
 import { cn } from '@/lib/utils';
 import { formatAgo, idleStageNotes, type KeywordRow } from './keyword-model';
 
-/**
- * A keyword's stage and freshness as Grid
- * I's two lines. Graduated keywords read their freshness: Live (green dot,
- * time since the check), Needs sync (grey dot) or Syncing (accent spinner).
- * A trial reads as its qualification check: Awaiting check or Checking.
- * Dropped and untracked keywords show a hollow dot with why. Text always
- * carries the state; colour only reinforces it, and a tooltip adds detail.
- */
 export const KeywordStatus = ({ row }: { row: KeywordRow }) => {
     const { detail, dot, label, title } = describe(row);
     const status = (
@@ -94,7 +86,6 @@ const describeFreshness = (row: KeywordRow) => {
     }
 };
 
-/** A trial only ever awaits or undergoes its first-page check. */
 const describeTrial = (row: KeywordRow) => {
     const rank =
         row.searchFrequencyRank === null

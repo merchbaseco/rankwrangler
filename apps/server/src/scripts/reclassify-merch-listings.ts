@@ -5,17 +5,6 @@ import {
     type ReclassifyMerchListingsInput,
 } from '@/jobs/reclassify-merch-listings-input';
 
-/**
- * Starts a Merch reclassification run: re-fetch every active US Product from SP-API and write the
- * current verdict, which promotes and demotes. It only queues the job; the server does the work
- * under its Catalog limiter, so the run never competes with the server's own calls. Run from
- * apps/server:
- *
- *   varlock run -p ../../.env.schema -- bun src/scripts/reclassify-merch-listings.ts --dry-run
- *
- * Flags: `--dry-run` tallies transitions without writing; `--after <ASIN>` resumes after an ASIN;
- * `--limit <n>` stops after n Products. Progress and totals are each chunk's job output.
- */
 const main = async () => {
     const args = process.argv.slice(2);
     const limitValue = readFlag(args, '--limit');
@@ -31,7 +20,6 @@ const main = async () => {
 
     const boss = new PgBoss({
         connectionString: buildDatabaseUrl(),
-        // Starts as the server does, without its scheduler or maintenance.
         schedule: false,
         supervise: false,
     });
@@ -55,8 +43,7 @@ const readFlag = (args: string[], flag: string) => {
     return index === -1 ? null : (args[index + 1] ?? null);
 };
 
-// Not awaited at top level: the built script lazily imports modules that must finish evaluating
-// first, and a top-level await would hold their evaluation until main returned.
+// WARNING: A top-level await here would block the lazy imports main needs from finishing evaluation.
 main().then(
     () => process.exit(0),
     error => {

@@ -13,7 +13,6 @@ const getProductFacetsInput = z.object({
         .transform(value => value.toUpperCase()),
 });
 
-/** The family's niche facets in one statement, category then value order. */
 export const getProductFacets = appProcedure
     .input(getProductFacetsInput)
     .query(async ({ input }) => [

@@ -14,11 +14,6 @@ import { formatCount } from './status-model';
 import { StatusSection } from './status-panel';
 import { useEventHistogram } from './use-event-histogram';
 
-/**
- * The event log explorer: pick a time range, filter by type, level, status or text, read the
- * histogram of what happened when, then the matching events newest first. It stays live; a row
- * opens its full payload in a sheet.
- */
 export const StatusEvents = () => {
     const [range, setRange] = useState<EventRange>('24h');
     const [since, setSince] = useState(() => eventRangeStart('24h', Date.now()));
@@ -147,7 +142,6 @@ export const StatusEvents = () => {
     );
 };
 
-/** "1,234 events · last 24h", or "· since 14:05" when the count stopped short of the range. */
 const histogramCaption = (
     histogram: { total: number; coveredFrom: string | null },
     range: EventRange

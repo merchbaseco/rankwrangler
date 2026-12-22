@@ -27,11 +27,6 @@ export const notifyKeywordQueryRows = async (tx: Transaction, queryIds: readonly
     );
 };
 
-/**
- * Some queries' keyword inputs changed outside a target write (a Catalog search added retained
- * Products, an autocomplete expansion finished): re-sync their keyword targets with `measures` and
- * push those rows.
- */
 export const refreshKeywordQueryRows = async (
     tx: Transaction,
     queryIds: readonly string[],
@@ -51,12 +46,6 @@ export const refreshKeywordQueryRows = async (
     await notifyKeywordQueryRows(tx, queryIds);
 };
 
-/**
- * Some Products became or stopped being active Merch listings: recount the measures of every
- * keyword that retains them (Merch count and shelf, see `syncKeywordTargets`) and push those rows.
- * A keyword's head Products are among its retained Products, so this covers every shelf they sit
- * on. It is one statement however many keywords retain the Products; it does not page them.
- */
 export const refreshKeywordProductRows = async (tx: Transaction, productIds: readonly string[]) => {
     if (!productIds.length) return;
     const rows = await tx.execute<{ term: string; target_id: string | null }>(sql`
@@ -78,12 +67,6 @@ export const refreshKeywordProductRows = async (tx: Transaction, productIds: rea
     );
 };
 
-/**
- * A Product merge's keyword side (see `mergeProducts`): moves the other Product's keyword
- * memberships the survivor lacks, points every shelf at the survivor (first position wins), then
- * recounts every keyword that now retains the survivor. Call it after the survivor's own row is
- * final, so its Merch and listing status are what the recount reads.
- */
 export const mergeKeywordProductRows = async (
     tx: Transaction,
     { survivorId, otherId }: { survivorId: string; otherId: string }

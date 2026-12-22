@@ -40,7 +40,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product collection
         await insert('B000000001');
         await insert('B000000002', { createdAt: new Date('2026-10-02T12:00:00Z') });
         await count(now);
-        // 100k BSR is every-2-days (0.5 tokens/day); 0.0005/min -> 0.648 protected/day fits one.
         const result = await admitProductHistory({ refillRate: 0.0005, productCost: 1 }, now);
         expect(result.admitted).toBe(1);
         expect(result.paused).toBe(1);
@@ -79,7 +78,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product collection
     it('pauses new admissions when a real backlog of eligible history is seven days overdue', async () => {
         await seedOverdueAdmitted(KEEPA_ADMISSION_OVERLOAD_MIN_OVERDUE, {
             historyAdmittedAt: new Date('2026-10-01T12:00:00Z'),
-            // 100k BSR refreshes every 2 days: fetched Oct 14 -> due Oct 16 (7 days before Oct 23).
             keepaFetchedAt: new Date('2026-10-14T12:00:00Z'),
         });
         await insert('B0FRESH001', {
@@ -160,7 +158,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product collection
 
 const count = (at: Date) => db.transaction(tx => refreshProductStats(tx, at));
 
-// The live query the stored overload replaced, kept as the reference.
 const readOverloadDirectly = async (at: Date) => {
     const [row] = await db.execute<{ overdue: number; oldest: string | null }>(sql`
         with due as (

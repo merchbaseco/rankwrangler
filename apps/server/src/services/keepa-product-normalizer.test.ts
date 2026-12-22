@@ -177,7 +177,6 @@ describe('normalizeKeepaProduct', () => {
     });
 
     it('classifies licensed Merch by a template feature beside a UPC', () => {
-        // Marvel B07KBLWCC1.
         expect(
             normalizeKeepaProduct({
                 marketplaceId: 'ATVPDKIKX0DER',

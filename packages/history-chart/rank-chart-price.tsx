@@ -2,18 +2,11 @@ import { useMemo } from 'react';
 import { priceAxisGeometry } from './price-axis-geometry';
 import type { PriceStep } from './price-steps';
 
-/** Price data the rank chart draws over its plot. */
 export interface RankChartPrice {
     readonly currencyCode: string | null;
     readonly steps: readonly PriceStep[];
 }
 
-/**
- * Price over the rank plot on its own right-hand axis: the price a buyer paid
- * as a step line, and during a sale the set price dashed above it with the
- * markdown shaded between. The axis labels sit just right of the plot, before
- * the tier rail, in the price's ink. Draws nothing when the window holds no price.
- */
 export const RankChartPriceLayer = ({
     plot,
     price,

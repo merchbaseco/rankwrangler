@@ -70,13 +70,11 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword target ind
         expect(plans[1]).toContain('keyword_autocomplete_due_idx');
         for (const plan of plans.slice(2)) {
             expect(plan).toContain('discovery_targets_keyword_cursor_idx');
-            // The cursor bounds the read: a row comparison the index can start from.
             expect(plan).toContain('Index Cond: (ROW(created_at, id) >');
         }
     });
 });
 
-// The listing before seeds had an index, kept as the reference.
 const referenceDueAutocomplete = (limit: number) => {
     const iso = sql.raw(`'${now.toISOString()}'::timestamp`);
     return sql`
@@ -91,7 +89,6 @@ const referenceDueAutocomplete = (limit: number) => {
         limit ${limit}`;
 };
 
-// Plans are read over a production-shaped table: thousands of tracked keywords, most expanded.
 const explainAll = async (statements: ReturnType<typeof sql>[]) =>
     db.transaction(async tx => {
         await tx.execute(sql`insert into catalog_queries (source, marketplace_id, normalized_term, display_term)
@@ -111,8 +108,6 @@ const explainAll = async (statements: ReturnType<typeof sql>[]) =>
         await tx.execute(sql`analyze catalog_queries`);
         await tx.execute(sql`analyze discovery_targets`);
         await tx.execute(sql`analyze keyword_autocomplete`);
-        // A fixture this small can make a full scan look as cheap; the question is whether the
-        // index can serve each read (production plans were checked separately).
         await tx.execute(sql`set local enable_seqscan = off`);
         const plans: string[] = [];
         for (const statement of statements) {
@@ -122,8 +117,6 @@ const explainAll = async (statements: ReturnType<typeof sql>[]) =>
         return plans;
     });
 
-// Targets in every stage with every expansion state: none, pending and due, pending in backoff,
-// claimed, claim lapsed, complete (flag set or, as rows written before the flag, not).
 const seedTargets = async () => {
     const trackings = ['tracked', 'tracked', 'tracked', 'trial', 'dropped'] as const;
     const scores = [null, 10, 55.5, 80, 55.5, 3];

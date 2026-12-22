@@ -4,7 +4,6 @@ import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Get the workspace root directory
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const workspaceRoot = resolve(__dirname, "..");
@@ -24,7 +23,6 @@ execFileSync("bun", ["run", "validate:chrome"], {
 	env: buildEnvironment,
 });
 
-// Build the web extension
 console.log("📦 Building web extension...");
 execFileSync("bun", ["run", "build", "--mode", "production"], {
 	stdio: "inherit",

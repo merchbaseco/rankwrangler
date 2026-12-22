@@ -29,13 +29,8 @@ export const products = pgTable(
     {
         id: uuid('id').primaryKey().defaultRandom(),
         marketplaceId: text('marketplace_id').notNull(),
-        // The family ASIN: the variation parent when the listing has size/color variants (they all
-        // share its rank), else the listing itself. Variant ASINs resolve through product_asin_aliases.
         asin: text('asin').notNull(),
-        // One variant of the family, used where only a buyable ASIN answers (Keepa price and
-        // monthly sales). Null for a listing without variants.
         representativeAsin: text('representative_asin'),
-        // When SP-API last reported this listing's variation relationships.
         variationsCheckedAt: timestamp('variations_checked_at', { mode: 'date' }),
         dateFirstAvailable: timestamp('date_first_available', { mode: 'date' }),
         thumbnailUrl: text('thumbnail_url'),
@@ -52,8 +47,6 @@ export const products = pgTable(
         rootCategoryBsr: integer('root_category_bsr'),
         facetsState: text('facets_state').notNull().default('pending'),
         facetsUpdatedAt: timestamp('facets_updated_at', { mode: 'date' }),
-        // Whether the Product carries any semantic facet (its niche). Written with the facet links
-        // (product-facet-store, merge-products), so Explore reads a column, not a per-row probe.
         hasNiche: boolean('has_niche').notNull().default(false),
         spApiFetchedAt: timestamp('sp_api_fetched_at', { mode: 'date' }),
         spApiResolvedAt: timestamp('sp_api_resolved_at', { mode: 'date' }),
@@ -121,15 +114,11 @@ export const products = pgTable(
             table.rootCategoryBsr.asc().nullsLast(),
             table.id.asc()
         ),
-        // Explore's published windows (last 60 days / year) and first-available sorts range-scan
-        // this instead of sorting or filtering the whole marketplace.
         marketplaceFirstAvailableIdx: index('products_marketplace_first_available_idx').on(
             table.marketplaceId,
             table.dateFirstAvailable.desc().nullsLast(),
             table.id.asc()
         ),
-        // Brand design counts and Explore's brand filter compare the normalized brand; this makes
-        // them index reads instead of a regexp over every Product.
         brandKeyIdx: index('products_marketplace_brand_key_idx').on(
             table.marketplaceId,
             productBrandKey(table.brand)
@@ -137,8 +126,6 @@ export const products = pgTable(
         variationsUncheckedIdx: index('products_variations_unchecked_idx')
             .on(table.createdAt)
             .where(sql`${table.variationsCheckedAt} IS NULL`),
-        // History admission's next candidates, best BSR first. Admitted rows leave the index, so
-        // the minute job reads only the waiting cohort instead of walking the admitted range.
         historyAdmissionCandidateIdx: index('products_history_admission_candidate_idx')
             .on(table.rootCategoryBsr, table.createdAt, table.id)
             .where(
@@ -146,8 +133,6 @@ export const products = pgTable(
                     AND ${table.amazonListingStatus} = 'active' AND ${table.isMerchListing}
                     AND ${table.rootCategoryBsr} < ${sql.raw(String(KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD))}`
             ),
-        // Due-at expression indexes (product-refresh-due): each refresh listing reads only due
-        // rows, most overdue first, however many Products are fresh.
         spApiRefreshDueIdx: index('products_spapi_refresh_due_idx')
             .on(spApiRefreshDueAt(table), table.id)
             .where(spApiRefreshTracked(table)),

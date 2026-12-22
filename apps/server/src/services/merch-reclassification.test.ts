@@ -14,7 +14,6 @@ const stored: StoredMerchListing[] = [
     { asin: 'B0TST00005', isMerchListing: true },
 ];
 
-// What SP-API answers now; B0TST00005 is not returned.
 const answers: Record<string, boolean> = {
     B0TST00001: true,
     B0TST00002: false,

@@ -108,8 +108,6 @@ export const checkpointDiscoveryPage = async <T>(input: {
             checkpoint.contiguousPages = pass.contiguousPages;
         }
         if (!input.nextPageToken) checkpoint.stopReason = 'sourceEnd';
-        // Ordinary dropped trials stop on page 0. High-volume Brand Analytics dropped trials
-        // (top 100k) get a one-time deeper look up to pageLimit while remaining dropped/disabled.
         if (standing?.tracking === 'dropped' && pageLimit <= 1) checkpoint.stopReason = 'dropped';
         const firstEmpty = input.page === 0 && input.products.length === 0;
         const emptyCount =
@@ -140,7 +138,6 @@ export const checkpointDiscoveryPage = async <T>(input: {
             })
             .where(eq(keywordExplorationPasses.id, pass.id))
             .returning();
-        // The page changed the keyword's Products and, on page one, its shelf.
         await syncKeywordTargets(tx, [target.id], 'all');
         await tx
             .update(keywordDiscoveryAttempts)
@@ -183,7 +180,6 @@ export const checkpointDiscoveryPage = async <T>(input: {
         return next;
     });
 
-// The keyword's latest Brand Analytics rank, or null when Amazon does not rank it.
 const searchFrequencyRank = async (tx: Transaction, queryId: string) => {
     const [row] = await tx.execute<{ rank: number }>(sql`
         select ba.search_frequency_rank rank from catalog_queries q
@@ -193,7 +189,6 @@ const searchFrequencyRank = async (tx: Transaction, queryId: string) => {
     return row?.rank ?? null;
 };
 
-// The page's Products join the target's retained set; returns how many Merch Products are new to it.
 const recordDiscoveryMembership = async (
     tx: Transaction,
     input: {

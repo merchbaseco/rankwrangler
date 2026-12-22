@@ -3,12 +3,6 @@ import { type ContactSheet, composeContactSheet } from './contact-sheet';
 
 export type FetchImage = (url: string, signal: AbortSignal) => Promise<Buffer | null>;
 
-/**
- * A contact sheet of Product images by URL, in order. Only Amazon image URLs are fetched, at
- * most CONCURRENCY at a time, each within IMAGE_TIMEOUT_MS and all within TOTAL_TIMEOUT_MS; an
- * image that is missing, off the allowlist, slow or broken becomes an empty cell. Never throws:
- * a sheet that cannot be built is null, so it never fails the search it illustrates.
- */
 export const buildContactSheet = async (
     imageUrls: ReadonlyArray<string | null>,
     fetchImage: FetchImage = fetchAmazonImage

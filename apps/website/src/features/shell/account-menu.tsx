@@ -11,10 +11,6 @@ import { Icon } from '@/components/ui/icon';
 import type { SettingsPage } from '@/features/settings/settings-navigation';
 import { initials } from '@/lib/initials';
 
-/**
- * The banner's last control: the person's initials on a filled circle (mock `ZK`), opening the
- * account menu, which is also the way to Settings and Logs.
- */
 export const AccountMenu = ({
     onOpenSettings,
 }: {

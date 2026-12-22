@@ -9,12 +9,6 @@ import { createSeededRandom } from '@/dev-seed/random';
 import type { BuilderContext, DevSeedOptions, DevSeedPlan } from '@/dev-seed/types';
 import { SPAPI_US_MARKETPLACE_ID } from '@/services/spapi/marketplaces';
 
-/**
- * Assembles the whole synthetic week in memory before anything is written, so
- * the plan can be asserted in a unit test with no database and the writer stays
- * a single transaction over finished rows.
- */
-
 export const DEV_SEED_DEFAULTS = {
     dayCount: 7,
     productCount: 64,

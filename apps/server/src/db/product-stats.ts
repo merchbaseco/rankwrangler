@@ -18,12 +18,10 @@ import { productStats } from './product-stats-schema';
 
 export type ProductStats = typeof productStats.$inferSelect;
 
-// Taken by history admission too: a pass and an admission never interleave, so the admitted
-// population a pass counts and the admissions added to it afterwards never overlap or go missing.
+// WARNING: history admission must take this lock too, or admitted counts overlap or go missing
 export const lockHistoryAdmission = (tx: Pick<typeof db, 'execute'>) =>
     tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('product-history-admission', 0))`);
 
-/** The latest snapshot, or null before the first pass. */
 export const readProductStats = async (
     database: Pick<typeof db, 'select'> = db
 ): Promise<ProductStats | null> => {
@@ -31,12 +29,6 @@ export const readProductStats = async (
     return row ?? null;
 };
 
-/**
- * Recounts the snapshot in one sequential pass over Products and one `attempted_at` range over the
- * day's provider attempts, replacing the row in the caller's transaction. A Products scan larger
- * than a quarter of shared buffers reads through a small ring, so the pass does not evict the
- * cache.
- */
 export const refreshProductStats = async (
     tx: Pick<typeof db, 'execute'>,
     now: Date
@@ -104,9 +96,6 @@ export const refreshProductStats = async (
     `);
 };
 
-// Provider calls by operation: the last hour and the last day's calls, throttles (HTTP 429) and
-// other errors. A throttle is not an error, so the two read separately; token refreshes are
-// bookkeeping, not usage.
 const providerCalls = (at: SQL) => sql`
     select coalesce(jsonb_agg(c order by c.provider, c."calls24h" desc), '[]'::jsonb) from (
         select provider, operation,

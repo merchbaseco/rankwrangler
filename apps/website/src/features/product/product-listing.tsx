@@ -6,21 +6,11 @@ import { daysSince, formatPrice } from '@rankwrangler/history-chart/bsr-format';
 import { KeyValue } from '@/features/shell/term-pane';
 import type { ProductPageDetail } from './use-product-detail';
 
-/**
- * The listing's properties as ruled key/value rows: value with a muted aside.
- * Every row always renders, an em dash standing in for a value not stored or
- * not loaded yet, so the sidebar keeps its height while the product loads; a
- * row remounts when its value lands rather than sliding its right-aligned
- * figure across.
- * The brand sits under the name. Type and Trademark from the product mock
- * have no data source yet.
- */
 export const ProductListing = ({
     asin,
     priceTrend,
     product,
 }: {
-    /** Known from the URL before the product loads. */
     asin: string;
     priceTrend: { isLoading: boolean; label: string | null };
     product: ProductPageDetail | null;
@@ -60,10 +50,10 @@ export const ProductListing = ({
                 )}
             </Property>
             <Property
+                // WARNING: the keys remount a row when its value lands so the right-aligned figure never slides
                 key={price && !priceTrend.isLoading ? 'price' : 'price-pending'}
                 label="Price"
             >
-                {/* Price and its trend land together, so the right-aligned value never slides. */}
                 {price && !priceTrend.isLoading ? (
                     <>
                         <span className="font-mono">{price}</span>

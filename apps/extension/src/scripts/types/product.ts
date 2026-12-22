@@ -9,7 +9,6 @@ export interface Product {
 	amazonListingStatus: "active" | "deleted";
 	creationDate?: string;
 
-	// Root category information
 	rootCategoryBsr?: number | null;
 	rootCategoryDisplayName?: string | null;
 

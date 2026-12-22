@@ -12,21 +12,14 @@ import { ArtPreview } from './art-preview';
 import { type ExploreRow, formatAge, formatSold } from './explore-rows';
 import { hasCutoutArt, ProductThumb, productArtUrl } from './product-thumb';
 
-/** Set on the rank cell so the row menu and the j/k cursor find a row's ASIN. */
 export const exploreRowAttribute = 'data-explore-asin';
 
-/** The row's place in the whole ordering, carrying the ASIN the row tools look for. */
 export const RankCell = ({ row }: { row: ExploreRow }) => (
     <span className="grid-figure grid-figure--muted" {...{ [exploreRowAttribute]: row.asin }}>
         {row.position.toLocaleString('en-US')}
     </span>
 );
 
-/**
- * The design: its art (cutout on the well, or Amazon's white image on a light
- * tile) with the whole print one hover away, then the short name over the
- * brand (Grid J).
- */
 export const DesignCell = ({ row }: { row: ExploreRow }) => {
     const name = row.shortName ?? row.title ?? row.asin;
     const src = productArtUrl(row);
@@ -58,18 +51,12 @@ export const NicheCell = ({ row }: { row: ExploreRow }) => {
     );
 };
 
-/** The rank as a plain tier-coloured figure (the user's call: no ring, pill or bar). */
 export const BsrCell = ({ row }: { row: ExploreRow }) => (
     <span className={cn('bsr-figure', tierClassName(row.tier))} data-selectable-text>
         {formatBsr(row.salesRank)}
     </span>
 );
 
-/**
- * The 30-day halftone area at the density's size. A design listed under 30
- * days ago draws only its days, right-aligned, so the line's length says how
- * new it is (Grid J).
- */
 export const SparkCell = ({ row }: { row: ExploreRow }) => {
     const { density } = useDensity();
     const size = density === 'compact' ? compactSpark : comfortableSpark;
@@ -86,11 +73,6 @@ export const SparkCell = ({ row }: { row: ExploreRow }) => {
     );
 };
 
-/**
- * The seven-day move as a stock TrendChip: its own arrow and up/down colour
- * from `trend`, the unsigned figure as its label (the arrow carries the sign);
- * a dash under seven days of history.
- */
 export const MoveCell = ({ move }: { move: number | null }) =>
     move === null ? (
         <span className="text-muted">—</span>
@@ -98,7 +80,6 @@ export const MoveCell = ({ move }: { move: number | null }) =>
         <TrendChip trend={trendOf(move)}>{`${Math.abs(move)}%`}</TrendChip>
     );
 
-/** Sold per month over a stock Meter in a neutral ink, sized against the page's best seller. */
 export const SoldCell = ({ row }: { row: ExploreRow }) =>
     row.sold ? (
         <CursorTooltip
@@ -140,6 +121,5 @@ export const PriceCell = ({ row }: { row: ExploreRow }) => (
 );
 
 const comfortableSpark = { height: 32, width: 104 } as const;
-/** The shortest line a day-old design draws, so it still reads as a mark. */
 const minSparkShare = 0.15;
 const compactSpark = { height: 16, width: 64 } as const;

@@ -31,7 +31,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword pipeline j
     it('lists a due keyword head until a job claims it, then leaves it to that job', async () => {
         const now = new Date();
         const target = await seedDiscoveryTarget({ kind: 'keyword', term: 'fishing shirt' }, now);
-        // A new target is due from its creation, which follows `now`.
         const listedAt = new Date(Date.now() + 1000);
         expect(await listDueKeywordScans(listedAt, 10)).toEqual([
             { id: target.id, depth: false, tracked: expect.any(Boolean) },
@@ -57,7 +56,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword pipeline j
             ['brandAnalytics', 'week:2026-10-18', true],
             ['brandAnalytics', 'week:2026-10-18', true],
         ]);
-        // Trials scan most searched first.
         const due = await listDueKeywordScans(new Date(Date.now() + 1000), 10);
         expect(due).toHaveLength(2);
         expect(await registerBrandAnalyticsTrials(10, now)).toBe(1);

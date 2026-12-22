@@ -161,9 +161,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
 
         const elite = await facets({ tiers: ['elite'], published: 'last60d' });
         expect(elite.total).toBe(2);
-        // Tier counts ignore the tier filter but keep the published one.
         expect(elite.tiers).toEqual({ elite: 2, hot: 0, strong: 0, steady: 0, slow: 1 });
-        // Published counts ignore the published filter but keep the tier one.
         expect(elite.published).toEqual({ last60d: 2, lastYear: 3, any: 3 });
         expect(elite.niche).toEqual({ has: 1, none: 1 });
         expect(elite.medianBsr).toBe(1_500);
@@ -191,7 +189,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
         await insertRank(rising.id, daysAgo(1), 20_000);
         await insertRank(falling.id, daysAgo(9), 20_000);
         await insertRank(falling.id, daysAgo(2), 40_000);
-        // History that starts inside the week has nothing to compare against.
         await insertRank(fresh.id, daysAgo(3), 1_000);
         expect((await facets({})).improving7dShare).toBe(0.5);
     });
@@ -231,7 +228,6 @@ const attachFacet = async (asin: string, facet: string, name: string) => {
         sql`select id from products where asin=${asin}`
     );
     await db.insert(productFacets).values({ productId: product.id, facetValueId: value.id });
-    // The facet store keeps has_niche with the links; a fixture writing links directly does too.
     await db.execute(sql`update products set has_niche=true where id=${product.id}`);
 };
 

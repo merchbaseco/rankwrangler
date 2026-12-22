@@ -1,15 +1,3 @@
-/**
- * The dev seed fabricates Products, Search runs, keyword snapshots, and activity
- * events, then clears and refills them. "Not production" is not a safe test for
- * where that may run: RANKWRANGLER_DATABASE_HOST is an ordinary environment
- * variable, so a shell that exported the production value, or a `VARLOCK_ENV=production`
- * invocation, would otherwise point a destructive write at the live database.
- *
- * The only structurally safe target is a PostgreSQL listening on this machine,
- * so the guard allows loopback and refuses every other host, including every
- * name that could resolve off-box. There is no override.
- */
-
 const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', '::1', 'localhost']);
 const IPV6_BRACKETS = /^\[|\]$/gu;
 
@@ -35,10 +23,6 @@ export class SeedTargetRefusedError extends Error {
     }
 }
 
-/**
- * Returns the target to seed, or throws. Pure over its inputs: no environment
- * reads, no connection attempt, so the caller can prove the refusals in a test.
- */
 export const assertLocalSeedTarget = (input: {
     readonly host: string | undefined;
     readonly port: number | string | undefined;

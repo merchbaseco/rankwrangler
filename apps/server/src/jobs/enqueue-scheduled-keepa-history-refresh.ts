@@ -10,8 +10,6 @@ import {
     getKeepaScheduledRefreshCandidates as getKeepaScheduledRefreshCandidatesService,
 } from '@/services/keepa-scheduled-refresh.js';
 
-// Frequent short top-ups keep the queue near its target, so the per-minute dispatcher always has
-// due work for every token above the live reserve without a long backlog in front of it.
 const KEEPA_SCHEDULED_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
 export type EnqueueScheduledKeepaHistoryRefreshResult = {
@@ -40,11 +38,6 @@ const enqueueScheduledKeepaHistoryRefreshJobDeps: EnqueueScheduledKeepaHistoryRe
     isKeepaConfigured: () => Boolean(env.RANKWRANGLER_KEEPA_API_KEY),
 };
 
-/**
- * Tops the Keepa history queue up to about half an hour of refill with tier-due Products, best BSR
- * first. The dispatcher spends only tokens above the live reserve, so live requests keep their
- * headroom however full the queue is.
- */
 export const enqueueScheduledKeepaHistoryRefresh = async (
     deps: EnqueueScheduledKeepaHistoryRefreshDeps = enqueueScheduledKeepaHistoryRefreshJobDeps
 ): Promise<EnqueueScheduledKeepaHistoryRefreshResult> => {
@@ -77,7 +70,6 @@ export const enqueueScheduledKeepaHistoryRefreshJob = defineJob(
     }
 )
     .input(z.record(z.string(), z.unknown()))
-    // One tick queued or running: ticks sent during a slow run are dropped, not stacked.
     .queue({ policy: 'exclusive' })
     .options({
         singletonKey: 'enqueue-scheduled-keepa-history-refresh',

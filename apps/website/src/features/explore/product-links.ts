@@ -1,4 +1,3 @@
-/** Where a product opens: its RankWrangler page, or its Amazon detail page. */
 export const productHref = (product: { asin: string; marketplaceId: string }) =>
     product.marketplaceId === defaultMarketplaceId
         ? `/products/${product.asin}`

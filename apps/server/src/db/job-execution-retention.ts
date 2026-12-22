@@ -1,7 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { db } from './index';
 
-// Execution logs cascade with their run.
 export const deleteExpiredJobExecutions = async (input: { before: Date; batchSize: number }) =>
     (
         await db.execute(sql`

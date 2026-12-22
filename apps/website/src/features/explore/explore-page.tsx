@@ -34,15 +34,6 @@ import { useExploreFilters } from './use-explore-filters';
 import { useExploreProducts } from './use-explore-products';
 import { useExploreSeasonality } from './use-explore-seasonality';
 
-/**
- * Explore (`/explore`, Grid J/K): the filter sidebar, the KPI header over
- * its column groups, and one flat ranked page of `product.search` with a
- * pager. A keyword search heads the page with that keyword and its year.
- * Filters, sort and page live in the URL. A click or ⏎ opens the
- * Product page; j/k move the row cursor, `a` opens Amazon, right-click opens
- * the row menu (open, Amazon, copy ASIN, filter to niche or brand). A row the
- * pointer or cursor rests on prefetches its Product page.
- */
 export const ExplorePage = () => {
     const navigate = useNavigate();
     const { filters, update } = useExploreFilters();
@@ -50,12 +41,9 @@ export const ExplorePage = () => {
     const { facets, isStale: facetsStale } = useExploreFacets(filters);
     const seasonality = useExploreSeasonality(filters);
     const keyword = filters.q.trim();
-    // The facets' total counts the same set exactly when an index finds it (otherwise it is
-    // scaled from a sample, like the page's own estimate past 10K).
     const exactTotal = facets && !facetsStale && !facets.totalIsEstimate ? facets.total : null;
     const [cursorAsin, setCursorAsin] = useState<string | null>(null);
 
-    // Fixed per mount so ages do not tick between renders.
     const [now] = useState(() => Date.now());
     const offset = (filters.page - 1) * filters.pageSize;
     const rows = useMemo(
@@ -100,7 +88,6 @@ export const ExplorePage = () => {
         },
         [prefetchProduct, rows]
     );
-    // The j/k cursor is intent too: ⏎ opens it next.
     const selectRow = useCallback(
         (asin: string | null) => {
             setCursorAsin(asin);
@@ -180,7 +167,7 @@ export const ExplorePage = () => {
                         )}
                         scrollContainerClassName="overflow-y-auto"
                         selectedKeys={cursor ? new Set([cursor]) : new Set()}
-                        // Toggle behaviour: a click (or ⏎) is the row action; j/k set the cursor.
+                        // WARNING: toggle keeps a click (or Enter) as the row action; j/k set the cursor.
                         selectionBehavior="toggle"
                         selectionMode="single"
                         sortDescriptor={exploreSortDescriptor(filters.sort)}

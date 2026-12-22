@@ -2,19 +2,14 @@ import { formatBsrCompact, formatCompact } from '@rankwrangler/history-chart/bsr
 import { type BsrTier, bsrTiers, classifyBsr, tierRankRange } from '@rankwrangler/history-chart/bsr-tier';
 import { curveMonthlySales, type SalesCurve } from '@/features/bsr/sales-estimate';
 
-/** The ranks the chart spans, on a log scale (best on the left). */
 export const RANK_DOMAIN = [3_000, 3_000_000] as const;
-/** Monthly sales up the chart, on a log scale. */
 const SALES_TOP = 10_000;
 const SALES_TICKS = [1, 10, 100, 1_000, 10_000] as const;
 const RANK_TICKS = [10_000, 30_000, 100_000, 300_000, 1_000_000] as const;
-/** Under this plot width the rank axis keeps only the tier edges, so labels never touch. */
 const NARROW_PLOT = 480;
 const NARROW_TICKS = [100_000, 300_000, 1_000_000] as const;
-/** The ranks the KPI cells above report, marked on the curve. */
 const KEY_RANKS = [100_000, 300_000, 1_000_000] as const;
 const SAMPLES = 120;
-/** The tier rail under the plot, and the gap above it. */
 const RAIL = { gap: 6, height: 3 } as const;
 const PAD = { bottom: 32, left: 40, right: 12, top: 22 } as const;
 
@@ -23,14 +18,6 @@ export interface CurveEvidence {
     readonly typicalSales: number;
 }
 
-/**
- * The sales curve's drawing at a pixel size: the median curve solid where
- * badges back it and dotted past the last badged rank, where it projects; a
- * fill under it clipped into tier slices (each fades from its tier's ink);
- * rings at the ranks the KPI cells report; each tier named above its slice
- * and railed below; and the typical badged shirt per rank bin. `rankAt` maps
- * a pointer x back to a rank for the hover readout.
- */
 export const salesCurveGeometry = (
     curve: SalesCurve,
     evidence: readonly CurveEvidence[],
@@ -62,7 +49,6 @@ export const salesCurveGeometry = (
         const clamped = Math.min(plot.right, Math.max(plot.left, px));
         return Math.exp(low + ((clamped - plot.left) / (plot.right - plot.left)) * span);
     };
-    // Badges stop where most shirts sell under 50 a month; past that the curve is a projection.
     const observedTo = Math.max(RANK_DOMAIN[0], ...evidence.map(dot => dot.bsr));
     const observed = [...samples.filter(rank => rank < observedTo), observedTo];
     const projected = [observedTo, ...samples.filter(rank => rank > observedTo)];
@@ -92,7 +78,6 @@ export const salesCurveGeometry = (
     };
 };
 
-/** One tier's slice of the rank axis, or nothing when it falls outside the chart. */
 const tierBand = (tier: BsrTier, x: (rank: number) => number) => {
     const { max, min } = tierRankRange(tier);
     const from = Math.max(min, RANK_DOMAIN[0]);

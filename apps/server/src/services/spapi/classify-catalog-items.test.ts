@@ -8,7 +8,6 @@ const CROQUET_BULLETS = [
     'Funny croquet gift for a croquet club, croquet champion, or croquet team.',
 ];
 
-// Joy Haus tumbler family: the parent carries only seller bullets, the variant the Merch stamps.
 const croquetParent = (overrides: Partial<CatalogItem> = {}): CatalogItem => ({
     asin: 'B0DHL1MRZ3',
     identifiers: [{ marketplaceId: US, identifiers: [] }],
@@ -182,7 +181,6 @@ describe('classifyCatalogItems', () => {
     });
 
     it('rejects a seller listing that copies a template bullet', async () => {
-        // Wjuitnh B0FKGHXJT2 copies the standard tee bullet but sets no list price.
         const { provider } = providerReturning([]);
         const [result] = await classifyCatalogItems({
             items: [withAttributes(croquetTumbler, { list_price: undefined })],
@@ -194,8 +192,6 @@ describe('classifyCatalogItems', () => {
     });
 
     it('reads the listing attributes of a listing Amazon rewrote', async () => {
-        // Star Wars B07KVKT3LY: Amazon replaced the template bullets and remeasured the package.
-        // Some such listings, like B097QL13ZL, lost their manufacturer too.
         const rewritten = withAttributes(
             {
                 asin: 'B07KVKT3LY',
@@ -223,8 +219,6 @@ describe('classifyCatalogItems', () => {
             )
         ).toBe(false);
         expect(await classify(withAttributes(rewritten, { part_number: undefined }))).toBe(false);
-        // A pirate tee, B097QL13ZL, in the Merch tee package; Wild Bobby B08DLWFL1C adds a
-        // description. Disney B01J4SWO1G declares batteries, hazmat and an identifier exemption.
         const inTeePackage = withAttributes(rewritten, {
             item_package_dimensions: [
                 {
@@ -244,7 +238,6 @@ describe('classifyCatalogItems', () => {
                 withAttributes(inTeePackage, { product_description: [{ marketplace_id: US }] })
             )
         ).toBe(false);
-        // Lowe's eGift Card B096TL1G3N sets the same attributes.
         expect(
             await classify({
                 ...rewritten,

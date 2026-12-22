@@ -37,7 +37,6 @@ export const requestManualProductHistorySync = async ({
     signal?: AbortSignal;
     deps?: LoadProductHistoryDeps;
 }) => {
-    // A variant ASIN refreshes its family's history.
     const product = await deps.getRequiredProduct({
         marketplaceId: input.marketplaceId,
         asin: input.asin,

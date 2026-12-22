@@ -10,16 +10,6 @@ import type { ProductKeyword } from './use-product-keywords';
 
 type ProductList = 'keywords' | 'niche';
 
-/**
- * The Product page's lists as one section, switched by a segmented control in
- * its bar (the range control's twin): the keywords grid, and the best of the
- * product's niche. Both choices render from the start, so the bar never
- * re-lays out as reads land: the keyword count holds its width, and Same niche
- * is disabled until a niche is known. The niche read waits until the list is
- * shown or the page's own reads have landed (`isPageReady`), so it never
- * competes with them. On the keywords list the bar's trailing key explains
- * the ringed shelf block.
- */
 export const ProductLists = ({
     identity,
     isKeywordsLoading,

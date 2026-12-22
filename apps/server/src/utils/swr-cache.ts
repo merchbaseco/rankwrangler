@@ -1,11 +1,3 @@
-/**
- * A small per-process stale-while-revalidate memo for expensive aggregate reads. A value is fresh
- * for `freshMs`; after that, and until `staleMs` more have passed, callers get the stored value at
- * once while one background load replaces it. Older values are reloaded in line. One in-flight
- * load per key; a failed load keeps the previous value (or is dropped so the next caller retries).
- * At most `maxEntries` keys, least recently written evicted first. `runRefresh` wraps background
- * loads, so work no caller waits on can run apart from the requests that are waiting.
- */
 export const createSwrCache = <T>({
     freshMs,
     staleMs,

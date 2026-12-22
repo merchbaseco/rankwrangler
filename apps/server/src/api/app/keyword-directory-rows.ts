@@ -3,10 +3,6 @@ import { appKeywordDirectoryInput, keywordDirectoryView } from '@/api/keyword-di
 import { appProcedure } from '@/api/trpc';
 import { readKeywordDirectoryWithDetail } from '@/db/keyword-directory';
 
-/**
- * Re-reads changed rows at a loaded page's view, enriched exactly like `keywordDirectory`, so a
- * realtime patch replaces a row with the same shape the screen renders.
- */
 export const keywordDirectoryRows = appProcedure
     .input(
         z.object({

@@ -101,14 +101,12 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword prefixes',
         await db.delete(keywordPrefixes);
         expect(await backfillKeywordPrefixes(2, now)).toEqual({ scanned: 2, registered: 2 });
         expect(await backfillKeywordPrefixes(2, now)).toEqual({ scanned: 1, registered: 0 });
-        // Caught up: it waits a day before looking again.
         expect(await backfillKeywordPrefixes(2, now)).toEqual({ scanned: 0, registered: 0 });
         expect(await prefixNames()).toEqual(['christmas', 'mele kalikimaka']);
     });
 
     it('expands a prefix once into product trials and waits while paused', async () => {
         await seedDiscoveryTarget({ kind: 'keyword', term: 'teacher shirt' });
-        // Prefixes registered by user tracking are due from the real clock.
         const later = new Date(Date.now() + 60_000);
         const [prefix] = await db.select().from(keywordPrefixes);
         expect((await listDuePrefixAutocomplete(later, 10)).map(row => row.id)).toEqual([
@@ -145,7 +143,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword prefixes',
         await addTerm('nurse shirt', 10, 1, 'nurse');
         await addTerm('teacher blanket', 20, 0, 'teacher');
         await addTerm('iphone 16 case', 5, 0, 'iphone 16');
-        // Imported before prefixes were stored: never listed until a later import fills its prefix.
         await addTerm('teacher mug', 15, 0, null);
         expect(await registerBrandAnalyticsTrials(10, now)).toBe(1);
         expect(await registerBrandAnalyticsTrials(10, now)).toBe(0);

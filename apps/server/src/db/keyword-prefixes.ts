@@ -8,12 +8,8 @@ import { keywordPrefixes } from './keyword-prefix-schema';
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const marketplaceId = 'ATVPDKIKX0DER';
 const backfillKey = 'keyword-prefixes';
-// Once the backfill reaches the newest tracked keyword it only re-checks daily; graduation and
-// user tracking register prefixes as they happen.
 const backfillIdleMs = 86_400_000;
 
-// Registers the prefixes of newly tracked US keywords. One row per prefix; known prefixes are
-// ignored.
 export const registerKeywordPrefixes = async (
     tx: Transaction,
     keywords: readonly { queryId: string; term: string; marketplaceId: string }[],
@@ -44,8 +40,6 @@ export const registerKeywordPrefixes = async (
     return inserted.length;
 };
 
-// Registers the prefixes of keywords that were already tracked before prefixes existed, one bounded
-// batch per call, by a cursor over tracked keyword targets in creation order.
 export const backfillKeywordPrefixes = async (limit: number, now = new Date()) =>
     db.transaction(async tx => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext('keyword-prefixes-backfill'))`);
@@ -70,10 +64,8 @@ export const backfillKeywordPrefixes = async (limit: number, now = new Date()) =
             .innerJoin(catalogQueries, eq(catalogQueries.id, discoveryTargets.queryId))
             .where(
                 and(
-                    // Literal, to match discovery_targets_keyword_cursor_idx.
+                    // WARNING: keep these literals inline, to match discovery_targets_keyword_cursor_idx
                     sql`${discoveryTargets.kind} = 'keyword' and ${discoveryTargets.tracking} = 'tracked'`,
-                    // The cursor columns are shared with other scans; here they hold a target's
-                    // creation time and id. Compared in SQL to keep microsecond precision.
                     scan.cursorProductId
                         ? sql`(${discoveryTargets.createdAt},${discoveryTargets.id})>(select cursor_created_at,cursor_product_id from discovery_source_scans where key=${backfillKey})`
                         : undefined
@@ -86,7 +78,7 @@ export const backfillKeywordPrefixes = async (limit: number, now = new Date()) =
         await tx
             .update(discoverySourceScans)
             .set({
-                // Read in SQL: creation times carry microseconds that a JS Date would drop.
+                // WARNING: read the cursor in SQL; creation times carry microseconds that a JS Date would drop
                 ...(last
                     ? {
                           cursorCreatedAt: sql`(select created_at from discovery_targets where id=${last.targetId})`,

@@ -7,24 +7,12 @@ import {
     keywordStageTargetSql,
 } from './keyword-directory-stage';
 
-/**
- * The directory's row source as CTEs ending in `classified`: every keyword with its stage and
- * freshness and the measures sorts and filters read, all from the narrow `keyword_directory`
- * projection (see `syncKeywordTargets`) plus the small autocomplete table, so a read is one scan
- * of a table that stays in memory with no per-keyword lookups. `search`, `terms` and `stage`
- * narrow the scan up front. The page read and the facet aggregate both select from it, so a
- * stage, freshness or filter means the same thing in both. Columns only some reads need are
- * computed only for them: the fresh count for its sort, a trial's Brand Analytics rank (one index
- * probe per trial) for the work sort, and the dominant facet, joined from the few faceted Products
- * outward, for a facet filter. Display-only columns are read for the returned page instead.
- */
 export const directorySource = (input: {
     asOf: string;
     sort?: AppKeywordDirectoryInput['sort'];
     search?: string;
     terms?: readonly string[];
     facet?: string;
-    /** The page's stage filter, applied to the projection's columns; omit to scan all. */
     stage?: string | readonly string[];
 }) => {
     const { asOf, sort, search, terms, facet, stage } = input;
@@ -63,19 +51,15 @@ export const directorySource = (input: {
         )`;
 };
 
-/** A keyword's Brand Analytics rank over a row alias with `marketplace_id` and `term`. */
 export const searchFrequencyRank = (row: SQL) => sql`(select ba.search_frequency_rank
     from brand_analytics_search_terms ba
     where ba.marketplace_id=${row}.marketplace_id and ba.normalized_term=${row}.term)`;
 
-// Shelf Products first available within the fresh window.
 const freshCount = (
     asOf: string
 ) => sql`(select count(*)::int from unnest(d.shelf_first_available) fa
     where fa>=${asOf}::timestamp-${KEYWORD_FRESH_DAYS}*interval '1 day')`;
 
-// Every keyword's dominant facet, from the faceted Products outward (`dominantFacetQuery` per
-// keyword): the value most of its retained Products carry, ties by facet then name.
 const dominantFacets = sql`select distinct on (kp.query_id) kp.query_id,pfv.facet
     from product_facets pf
     join keyword_products kp on kp.product_id=pf.product_id

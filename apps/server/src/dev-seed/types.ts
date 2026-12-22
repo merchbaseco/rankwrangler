@@ -25,22 +25,13 @@ import type { DevSeedIdMinter } from '@/dev-seed/identity';
 import type { SeededRandom } from '@/dev-seed/random';
 
 export interface DevSeedOptions {
-    /** RNG seed. The same string always produces the same week. */
     readonly seed: string;
-    /** Anchor for every generated timestamp. Never read inside a builder. */
     readonly now: Date;
-    /** Products in the synthetic catalog. */
     readonly productCount: number;
-    /** Days of Product history, keyword snapshots, and activity to generate. */
     readonly dayCount: number;
-    /** Catalog queries carrying Search-run history. */
     readonly queryCount: number;
 }
 
-/**
- * Rows are typed as Drizzle inserts so the plan cannot drift from the schema,
- * and so the writer hands the same values the runtime would write.
- */
 export interface DevSeedPlan {
     readonly marketplaceId: string;
     readonly options: DevSeedOptions;
@@ -67,7 +58,6 @@ export interface DevSeedPlan {
     readonly providerAttempts: readonly (typeof providerAttempts.$inferInsert)[];
 }
 
-/** Every named row list in a plan, in the order the writer inserts them. */
 export const DEV_SEED_TABLE_KEYS = [
     'keepaCategories',
     'products',
@@ -94,7 +84,6 @@ export const DEV_SEED_TABLE_KEYS = [
 
 export type DevSeedTableKey = (typeof DEV_SEED_TABLE_KEYS)[number];
 
-/** The mutable element type of one plan list, for builders that accumulate. */
 export type PlanRows<K extends DevSeedTableKey> = DevSeedPlan[K] extends readonly (infer Row)[]
     ? Row[]
     : never;
@@ -105,7 +94,6 @@ export const summarizePlan = (plan: DevSeedPlan): Record<DevSeedTableKey, number
         number
     >;
 
-/** A generated Product, carried between builders that must agree about it. */
 export interface SeedProduct {
     readonly id: string;
     readonly asin: string;
@@ -114,13 +102,9 @@ export interface SeedProduct {
     readonly rootCategoryBsr: number | null;
     readonly currentNewPrice: number;
     readonly keepaFetchedAt: Date;
-    /** Demand weight in (0, 1]; drives rank, drops, and Search placement. */
     readonly demand: number;
-    /** Whether this Product carries a history series the chart can render. */
     readonly hasHistory: boolean;
-    /** `dateFirstAvailable`; rank history never starts before it. */
     readonly launchedAt: Date;
-    /** Audience names (primary first) whose search terms may place it. */
     readonly audiences: readonly string[];
 }
 

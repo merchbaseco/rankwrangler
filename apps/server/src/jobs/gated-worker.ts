@@ -1,23 +1,15 @@
 import type { Job, PgBoss } from 'pg-boss';
 import type { ProviderGate } from '@/db/provider-gates';
 
-// What a gated job may ask for when it finishes: the same job again (same entity and data), at a
-// time and priority. It is re-sent only after this run completes, because entity queues allow one
-// queued-or-running job per entity.
 export type GatedJobFollowup = { at: Date; priority?: number };
 
-// Fetches one job at a time, and only once the provider gate says it can start. Jobs therefore wait
-// in the queue, visible and ordered by priority, instead of starting and deferring themselves.
 export const startGatedWorker = (input: {
     boss: PgBoss;
     name: string;
     gate: ProviderGate;
     run: (job: Job<unknown>) => Promise<unknown>;
     failureBackoffMs?: number;
-    // Parallel fetch loops, each running one job at a time. The provider's own limiter still sets
-    // the rate; extra loops keep a job waiting on it (an SP-API page takes seconds end to end).
     concurrency?: number;
-    // How often a closed gate is re-read: a resumed queue starts fetching within this.
     pausedPollMs?: number;
 }) => {
     let stopped = false;
@@ -60,7 +52,6 @@ export const startGatedWorker = (input: {
                     result = await input.run(job);
                 } catch (error) {
                     await input.boss.fail(input.name, job.id, { message: errorMessage(error) });
-                    // A failing provider or database would otherwise fail the whole queue at once.
                     await sleep(input.failureBackoffMs ?? errorBackoffMs);
                     continue;
                 }

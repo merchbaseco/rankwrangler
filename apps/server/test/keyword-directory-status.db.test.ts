@@ -19,7 +19,6 @@ import {
 } from './discovery-fixture';
 
 type DirectoryInput = z.input<typeof keywordDirectoryInput>;
-// Tests write targets and passes directly, so derive directory rows before each read.
 const read = async (input: DirectoryInput = {}) => {
     await syncDiscoveryFixture();
     return listKeywordDirectory(keywordDirectoryInput.parse(input));
@@ -54,7 +53,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword stage and 
             .update(keywordExplorationPasses)
             .set({ claimAt: new Date(now.getTime() - 360_000) })
             .where(eq(keywordExplorationPasses.id, pass.id));
-        // A fresh first page is live; deeper pages waiting their turn do not hold it back.
         expect((await read()).items[0].freshness).toBe('live');
         await db
             .update(discoveryTargets)
@@ -67,7 +65,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword stage and 
         await seedDiscoveryTarget({ kind: 'keyword', term: 'fishing shirt' }, now);
         const trial = await seedDiscoveryTarget({ kind: 'keyword', term: 'new niche shirt' }, now);
         const dropped = await seedDiscoveryTarget({ kind: 'keyword', term: 'empty shirt' }, now);
-        // A trial awaits its one decisive check, never live.
         await db
             .update(discoveryTargets)
             .set({ tracking: 'trial', nextCheckAt: new Date(now.getTime() + day) })
@@ -76,7 +73,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword stage and 
             .update(discoveryTargets)
             .set({ tracking: 'dropped', enabled: false, headObservedAt: now })
             .where(eq(discoveryTargets.id, dropped.id));
-        // A keyword whose target is disabled without being dropped is untracked.
         const untracked = await seedDiscoveryTarget({ kind: 'keyword', term: 'old phrase' }, now);
         await db
             .update(discoveryTargets)

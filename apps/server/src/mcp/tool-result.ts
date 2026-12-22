@@ -31,17 +31,11 @@ export const toToolResult = (structuredContent: Record<string, unknown>) => ({
     structuredContent,
 });
 
-/** An image content block a tool result carries after its JSON text. */
 export interface ToolImage {
     data: string;
     mimeType: string;
 }
 
-/**
- * Runs a read and returns its result as a tool result, or a standard error. `attach` adds image
- * blocks built from a successful result; it never fails the read, so an image that cannot be
- * built is simply left out.
- */
 export const runReadOnlyTool = async (
     read: () => Promise<Record<string, unknown>>,
     attach?: (result: Record<string, unknown>) => Promise<ToolImage | null>

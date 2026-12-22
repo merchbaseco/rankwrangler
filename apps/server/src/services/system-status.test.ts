@@ -87,7 +87,6 @@ describe('computeKeepaDailyPlanLoad', () => {
         const load = computeKeepaDailyPlanLoad(sampleStats(), 20, 1);
         expect(load).not.toBeNull();
         expect(load?.dailyTokens).toBe(28_800);
-        // 3308 + 13000/2 + 29368/7 + 31784/14 = 3308 + 6500 + 4195.43 + 2270.29 = 16273.71
         expect(load?.projectedDailyTokens).toBe(16_274);
         expect(load?.share).toBeCloseTo(16_273.714 / 28_800, 4);
     });

@@ -78,7 +78,6 @@ describe.skipIf(!process.env.CATALOG_SSR_FIXTURE_ROOT)('packaged server startup'
                         break;
                     }
                 } catch {
-                    /* server has not bound the private socket yet */
                 }
                 if (child.exitCode !== null) break;
                 await new Promise(resolve => setTimeout(resolve, 50));
@@ -94,6 +93,5 @@ describe.skipIf(!process.env.CATALOG_SSR_FIXTURE_ROOT)('packaged server startup'
         }
         expect(await stdout).toContain('Job runner disabled');
         expect(await stderr).not.toContain('ReferenceError');
-        // The Vite build plus a boot of up to 10s outlasts bun's 5s default on a CI runner.
     }, 60_000);
 });

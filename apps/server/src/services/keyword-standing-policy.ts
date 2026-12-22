@@ -3,12 +3,8 @@ import { KEYWORD_DAY_MS, nextKeywordObservation } from './keyword-collection-pol
 export type StandingTier = 'unrated' | 'hot' | 'warm' | 'cold';
 export type KeywordTracking = 'trial' | 'tracked' | 'dropped';
 
-// A trial graduates when its first page shows at least this many confirmed Merch listings. Three
-// is a starting point, to be calibrated against real first-page scans.
 export const MIN_MERCH_ON_FIRST_PAGE = 3;
 
-// What a first-page head check means for a keyword's tracking. One check decides a trial: enough
-// Merch graduates it, anything less drops it. Tracked and dropped keywords keep their tracking.
 export const nextKeywordTracking = (input: {
     tracking: KeywordTracking;
     merchOnFirstPage: number;
@@ -16,7 +12,6 @@ export const nextKeywordTracking = (input: {
     if (input.tracking !== 'trial') return input.tracking;
     return input.merchOnFirstPage >= MIN_MERCH_ON_FIRST_PAGE ? 'tracked' : 'dropped';
 };
-/** Lowest popularity scores that propose Hot and Warm standing. */
 export const KEYWORD_HOT_SCORE = 75;
 export const KEYWORD_WARM_SCORE = 35;
 export const keywordPopularity = (input: { ranks: readonly (number | null)[]; now: Date }) => {

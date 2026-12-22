@@ -50,11 +50,9 @@ export const catalogQueries = pgTable(
             table.nextRefreshAttemptAt,
             table.latestSuccessfulRunAt
         ),
-        // Admitted keywords only (see keyword-scheduled-load): the minute scheduler reads these.
         scheduledIdx: index('catalog_queries_scheduled_idx')
             .on(table.nextDueAt)
             .where(sql`${table.tier} <> 'stored'`),
-        // Keywords someone has asked for: the admission candidate read starts here.
         requestedIdx: index('catalog_queries_requested_idx')
             .on(table.lastRequestedAt)
             .where(sql`${table.lastRequestedAt} is not null`),

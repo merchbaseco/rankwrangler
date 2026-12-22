@@ -8,15 +8,13 @@ import {
     type MerchListingClassification,
 } from '@/services/merch-listing-classification';
 
-// Keepa product types whose observation cannot show a whole listing: 3 is a product Keepa could not
-// access, 4 an invalid ASIN, 5 a variation parent.
+// WARNING: Keepa productType 3 is inaccessible, 4 an invalid ASIN, 5 a variation parent: none is a whole listing.
 const KEEPA_PRODUCT_TYPES_WITHOUT_WHOLE_LISTING = new Set([3, 4, 5]);
 
 const KEEPA_CSV_INDEX = {
     amazonPrice: 0,
     newPrice: 1,
     salesRank: 3,
-    // The price Amazon shows struck through; above the new price means the listing is on sale.
     listPrice: 4,
     newFbaPrice: 10,
 } as const;
@@ -50,12 +48,6 @@ export type KeepaProductPayload = {
     };
 };
 
-/**
- * What one Keepa observation says about Merch status. Keepa reports no catalog attributes, so it
- * decides Merch only from a template bullet and non-Merch only from a product identifier on a
- * whole listing; SP-API decides the rest. An undecided observation leaves stored status and seller
- * bullets alone.
- */
 export type KeepaMerchVerdict =
     | ({ readonly kind: 'decided' } & MerchListingClassification)
     | { readonly kind: 'undecided' };
@@ -63,7 +55,6 @@ export type KeepaMerchVerdict =
 export type NormalizedKeepaProductState = {
     marketplaceId: string;
     asin: string;
-    // The variation parent Keepa reports; null for a listing without variants (or a parent itself).
     parentAsin: string | null;
     title: string | null;
     brand: string | null;
@@ -205,8 +196,7 @@ const normalizePositiveMetric = (value: number | undefined) => {
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
 };
 
-// Keepa sends Long.MAX_VALUE (2^63 - 1) when a listing has no category; it parses past the safe
-// integer range and overflows a bigint column, so only safe positive integers are category ids.
+// WARNING: Keepa sends 2^63 - 1 as the category of a listing without one, which overflows a bigint column.
 const normalizeCategoryId = (value: number | undefined) => {
     return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
 };

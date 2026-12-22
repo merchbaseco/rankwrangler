@@ -23,16 +23,6 @@ import { useProductKeywords } from './use-product-keywords';
 import { useRankHistory } from './use-rank-history';
 import { useRankChartOptions } from './use-rank-chart-options';
 
-/**
- * `/products/:asin` in the Grid language (mock A · Dossier): the product
- * sidebar where Explore and Keywords keep their filters (art, name, actions,
- * listing, niche), and one scrolling main column with the KPI header and its
- * bands, the halftone rank history, and the keywords grid tabbed with the best
- * of its niche. All reads start together and the frame renders before any
- * lands, every section at its final size, so nothing shifts as they arrive.
- * `?marketplace=` picks a non-US marketplace. Keyed by identity so moving
- * between products resets range and sync state.
- */
 export const ProductPage = () => {
     const { asin = '' } = useParams();
     const [searchParams] = useSearchParams();
@@ -57,7 +47,6 @@ const ProductView = ({ identity }: { identity: ProductIdentity }) => {
     const facets = useProductFacets(identity);
     const keywords = useProductKeywords(identity);
     const rank = useRankHistory(identity, range);
-    // The KPI bands read the whole history; with the default range this is the chart's own query.
     const history = useRankHistory(identity, 'all');
     const product = detail.product;
     const currencyCode = product?.keepa?.currentNewPrice?.currencyCode ?? null;
@@ -76,7 +65,6 @@ const ProductView = ({ identity }: { identity: ProductIdentity }) => {
         return <ProductMissing error={detail.error?.message ?? null} identity={identity} />;
     }
 
-    // The frame renders at once: each section holds its final size and fills in as its read lands.
     const name = product ? (product.shortName ?? product.title ?? product.asin) : null;
     return (
         <section aria-busy={detail.isLoading} aria-label="Product" className="product-screen">

@@ -6,12 +6,6 @@ import type { ProductIdentity } from './product-identity';
 export type ProductDetail = NonNullable<RouterOutputs['api']['app']['product']['get']['product']>;
 type ProductRead = RouterOutputs['api']['app']['product']['get'];
 
-/**
- * The product's stored record (`product.get`, never forcing an SP-API
- * refresh) plus its page-only detail: short name, cutout, brand design count,
- * best-ever BSR. Refetches when `product.sync.completed` reports this ASIN, and
- * after a realtime reconnect in case that event was missed.
- */
 export const useProductDetail = ({ asin, marketplaceId }: ProductIdentity) => {
     const input = useMemo(() => productDetailInput({ asin, marketplaceId }), [asin, marketplaceId]);
     const query = api.api.app.product.get.useQuery(input, {
@@ -45,7 +39,6 @@ export const useProductDetail = ({ asin, marketplaceId }: ProductIdentity) => {
     };
 };
 
-/** The page's `product.get` input; prefetching builds the same key. */
 export const productDetailInput = ({ asin, marketplaceId }: ProductIdentity) => ({
     asin,
     marketplaceId,

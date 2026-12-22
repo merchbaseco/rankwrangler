@@ -4,12 +4,6 @@ import type { ReactNode } from 'react';
 import type { Key, Selection } from 'react-aria-components';
 import { Icon } from '@/components/ui/icon';
 
-/**
- * A pane bar filter token (explore-terminal mock: `niche:any`, now `Niche Any ▾`):
- * a compact ghost Button reading the name and value that opens a stock single-select
- * Dropdown. Items are the caller's `Dropdown.Item`s, each with an icon,
- * Label and ItemIndicator.
- */
 export const FilterTokenMenu = ({
     children,
     label,
@@ -48,10 +42,6 @@ export const FilterTokenMenu = ({
     </Dropdown>
 );
 
-/**
- * `Name Value ▾`: the filter's name muted, its current value in ink, and a
- * chevron that says the token opens a menu. Both read in sentence case.
- */
 export const FilterToken = ({ name, value }: { name: string; value: string }) => (
     <span className="inline-flex items-center gap-1.5">
         <span className="text-muted">{sentenceCase(name)}</span>

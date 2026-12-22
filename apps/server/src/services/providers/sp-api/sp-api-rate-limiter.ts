@@ -128,7 +128,6 @@ export const isThrottleError = (error: unknown) => {
     return getErrorStatus(error) === 429;
 };
 
-// Retry-After as milliseconds, from seconds or an HTTP date; 0 when absent.
 export const readRetryAfterMs = (error: unknown, now = Date.now()) => {
     if (!isRecord(error)) return 0;
     const response = isRecord(error.response) ? error.response : error;

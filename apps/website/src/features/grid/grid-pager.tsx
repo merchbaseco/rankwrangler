@@ -2,13 +2,6 @@ import { Label, ListBox, Pagination, Select } from '@heroui/react';
 import type { ReactNode } from 'react';
 import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 
-/**
- * A grid's pager footer (Grid J/I): "1–50 of 84,310" leading, the previous
- * and next page around "Page 1 of 1,687" in the middle, and the page size
- * trailing, all on the stock Pagination and Select. `total` is the server's
- * count (or its estimate, marked `~`); `extra` sits before the page size.
- * `maxPage` stops paging where the server stops reading by offset.
- */
 export const GridPager = <Size extends number>({
     extra,
     isEstimate = false,
@@ -29,7 +22,6 @@ export const GridPager = <Size extends number>({
     page: number;
     pageSize: Size;
     pageSizes: readonly Size[];
-    /** Rows on this page (the last page may be short). */
     rowCount: number;
     total: number | null;
 }) => {

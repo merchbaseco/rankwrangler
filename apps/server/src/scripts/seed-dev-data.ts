@@ -15,27 +15,6 @@ import { writeDevSeedPlan } from '@/dev-seed/write-plan';
 import { createRankWranglerAccessProjectionStore } from '@/services/access/access-projection-store';
 import { resolveRankWranglerServicePrincipal } from '@/services/access/rankwrangler-access';
 
-/**
- * Fills a local database with a synthetic recent week so the dashboard opens on
- * something real, signed in as somebody real. Run it with `bun run db:seed:dev`.
- *
- * Order is deliberate:
- *
- * 1. Refuse anything that is not a loopback database. This happens before the
- *    migration, before the connection, and before any row is touched.
- * 2. Migrate to `latest`. The environment contract still points development at
- *    the guarded `pre-cutover` target, which stops eight migrations short of the
- *    schema the application actually queries, so a freshly created development
- *    database cannot serve the catalog at all. The seed brings it current
- *    itself rather than leaving a developer to discover a missing column.
- * 3. Seed the guarded development principal and local canonical grant before
- *    creating product data. No identity-provider call is needed.
- * 4. Clear the previous synthetic week and write the new one in one transaction.
- *
- * Every step prints what it did. A seed that quietly half-worked is the failure
- * mode this command exists to prevent.
- */
-
 const main = async () => {
     const target = assertLocalSeedTarget({
         database: env.RANKWRANGLER_DATABASE_NAME,

@@ -19,9 +19,6 @@ import { estimateTokensLeft } from './keepa-runtime-state';
 const KEEPA_TOKEN_STATE_STALE_MS = 60 * 1000;
 
 export class KeepaProvider {
-    // Pacing only: the durable token reservation decides what may be spent. Background work runs
-    // two calls at a time so one slow save cannot stall the refill. Someone waits on interactive
-    // work, so it is not paced at all: each call waits only for its token reservation.
     private readonly limiter = new Bottleneck({ maxConcurrent: 2, minTime: 1000 });
     private readonly deps: KeepaProviderDeps;
     private readonly tokenState = {
@@ -45,7 +42,6 @@ export class KeepaProvider {
 
     isConfigured = () => Boolean(this.deps.apiKey);
 
-    // Someone is waiting on this product, so it is interactive work.
     getProduct = async ({
         marketplaceId,
         asin,
@@ -73,7 +69,6 @@ export class KeepaProvider {
         });
     };
 
-    // Background history: one request for up to 100 products, reserved at the per-product cost each.
     getProducts = async ({
         marketplaceId,
         asins,
@@ -216,7 +211,7 @@ export class KeepaProvider {
                 request: { operation: 'token', workClass: 'interactive' },
             });
         } catch {
-            // The durable gate fails closed if no fresh bucket observation was obtained.
+            // WARNING: Swallowed on purpose: the durable gate fails closed without a fresh bucket observation.
         }
         return this.getRuntimeTokenState();
     };

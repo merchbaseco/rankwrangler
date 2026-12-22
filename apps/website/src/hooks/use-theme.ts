@@ -9,10 +9,6 @@ import {
     writeThemePreference,
 } from '@/lib/theme';
 
-/**
- * The theme preference is an external store (localStorage plus the system
- * color scheme), so every caller reads the same value without a provider.
- */
 export const useTheme = () => {
     const theme = useSyncExternalStore(subscribe, readThemePreference, serverPreference);
     const resolvedTheme: ResolvedTheme = useSyncExternalStore(
@@ -38,7 +34,6 @@ export const useTheme = () => {
     return { resolvedTheme, setTheme, theme };
 };
 
-// Static renders (tests) have no storage or media queries.
 const serverPreference = (): ThemePreference => 'system';
 const serverTheme = (): ResolvedTheme => 'light';
 

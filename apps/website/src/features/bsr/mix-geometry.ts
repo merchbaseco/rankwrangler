@@ -1,9 +1,3 @@
-/**
- * Segment shares for a stacked mix bar (Explore's tier mix, Keywords' heat
- * mix): each count over the total, with every non-zero count lifted to at
- * least `minShare` so a tier of one design still has a segment to point at,
- * the rest scaled down to keep the sum at 1. Empty counts get 0.
- */
 export const mixShares = (counts: readonly number[], minShare = 0.03): number[] => {
     const total = counts.reduce((sum, count) => sum + Math.max(0, count), 0);
     if (total === 0) {

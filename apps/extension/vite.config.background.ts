@@ -8,7 +8,7 @@ export default defineConfig(async () => ({
     },
     build: {
         outDir: 'dist',
-        emptyOutDir: false, // Don't clear dist folder
+        emptyOutDir: false,
         minify: 'terser',
         terserOptions: {
             compress: {
@@ -21,7 +21,7 @@ export default defineConfig(async () => ({
             },
             output: {
                 entryFileNames: '[name].js',
-                inlineDynamicImports: true, // This works with single input
+                inlineDynamicImports: true,
             },
         },
     },

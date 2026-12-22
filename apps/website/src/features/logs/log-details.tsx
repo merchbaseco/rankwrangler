@@ -15,7 +15,6 @@ import {
     statusChipColor,
 } from './log-model';
 
-/** The selected event in full, as a detail pane: facts, message and raw payload. */
 export const LogDetails = ({ log, onClose }: { log: EventLogRow; onClose: () => void }) => (
     <Pane className="log-detail" label="Event detail">
         <PaneBar title="Event">
@@ -32,7 +31,6 @@ export const LogDetails = ({ log, onClose }: { log: EventLogRow; onClose: () => 
     </Pane>
 );
 
-/** A phone's version of the pane: the same event in a bottom sheet. */
 export const LogDetailSheet = ({
     isOpen,
     log,
@@ -53,7 +51,6 @@ export const LogDetailSheet = ({
         </DetailSheet>
     ) : null;
 
-/** The event's facts, message, raw payload and a link to what it touched. */
 const LogDetailContent = ({ log }: { log: EventLogRow }) => {
     const subject = resolveLogSubject(log);
     const href = logSubjectHref(subject);

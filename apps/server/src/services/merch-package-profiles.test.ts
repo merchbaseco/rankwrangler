@@ -28,7 +28,6 @@ describe('Merch package profiles', () => {
     });
 
     it('converts SP-API centimeters and kilograms', () => {
-        // Dr. Seuss B079PQPLT3.
         const packageProfile = toPackageProfile({
             dimensions: [
                 { value: 2.54, unit: 'centimeters' },
@@ -42,7 +41,6 @@ describe('Merch package profiles', () => {
     });
 
     it('matches the crossbody bag', () => {
-        // Merch crossbody bag B0HM8DNYRQ.
         expect(
             matches(
                 toPackageProfile({

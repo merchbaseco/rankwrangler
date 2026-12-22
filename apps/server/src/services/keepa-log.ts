@@ -76,7 +76,7 @@ export const getKeepaLogSnapshot = async ({
             })
             .from(jobExecutions)
             .where(eq(jobExecutions.jobName, KEEPA_HISTORY_BATCH_JOB_NAME))
-            // Newest first by start, the order of job_executions_job_name_started_at_idx.
+            // WARNING: Order by start so job_executions_job_name_started_at_idx serves this read.
             .orderBy(desc(jobExecutions.startedAt))
             .limit(processedLimit),
     ]);
@@ -114,7 +114,6 @@ export const getKeepaLogSnapshot = async ({
     };
 };
 
-// One run is one Keepa request; a batch of several products is labelled by its size.
 const getKeepaJobPayload = (input: unknown) => {
     if (
         !isRecord(input) ||

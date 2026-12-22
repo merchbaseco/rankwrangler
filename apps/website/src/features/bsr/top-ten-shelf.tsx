@@ -16,21 +16,9 @@ export interface ShelfProduct {
     readonly title?: string | null;
 }
 
-/** A shelf product's name: the stored short name, else the catalog title, else its ASIN. */
 export const shelfProductName = (product: ShelfProduct) =>
     product.shortName ?? product.title ?? product.asin;
 
-/**
- * The Top 10 shelf: a keyword's first ten Merch results in page placement
- * order, one block per slot coloured by its BSR tier, so a strong search reads
- * as a run of violet and red and a soft one as grey. Fewer than ten Merch
- * results leave hollow slots. Hovering a block names it in a cursor tooltip
- * (placement, short name, BSR, tier); resting on it prefetches the product
- * page and clicking opens it.
- *
- * One tooltip serves the whole shelf, re-pointed at the hovered block, so a
- * table of shelves does not mount ten tooltips per row.
- */
 export const TopTenShelf = ({
     className,
     highlightAsin,
@@ -38,17 +26,10 @@ export const TopTenShelf = ({
     shelf,
     size = 'sm',
 }: {
-    /** Layout only (width, margins). Blocks share the width evenly. */
     className?: string;
-    /** Rings this product's block (the Product page marks its own design on each shelf). */
     highlightAsin?: string;
-    /** The search the shelf belongs to, for the accessible name. */
     keyword: string;
     shelf: readonly ShelfProduct[];
-    /**
-     * `lg` fills a Grid I cell (18px blocks); `sm` is a fixed 150px strip
-     * (14px blocks); `xs` a side-list cell (12px, 120px).
-     */
     size?: 'lg' | 'sm' | 'xs';
 }) => {
     const [hovered, setHovered] = useState(0);
@@ -82,7 +63,6 @@ export const TopTenShelf = ({
                 {slots.map((product, index) => (
                     <li
                         className={cn('flex flex-1', blockHeight[size])}
-                        // biome-ignore lint/suspicious/noArrayIndexKey: shelf slots are positional.
                         key={index}
                         onPointerEnter={() => {
                             setHovered(index);
@@ -109,8 +89,7 @@ export const TopTenShelf = ({
                                     product.asin === highlightAsin && 'top-ten-shelf__mine'
                                 )}
                                 onPointerDown={keepFromRowPress}
-                                // Slots are hover targets in a dense table; keyboard users open
-                                // products from the row's context menu instead of 10 tab stops.
+                                // WARNING: tabIndex -1 is deliberate: in a dense table each row's shelf would add 10 tab stops.
                                 tabIndex={-1}
                                 to={productHref({
                                     asin: product.asin,
@@ -156,17 +135,12 @@ const ShelfTooltip = ({
     );
 };
 
-/**
- * The shelf sits in a grid row whose action opens the keyword, and the row's
- * press starts on pointer down, so a swatch would open the keyword, not its product.
- */
+// WARNING: the grid row's press starts on pointer down; without this a swatch opens the keyword, not the product.
 const keepFromRowPress = (event: PointerEvent) => event.stopPropagation();
 
 const shelfWidth = { lg: 'w-full', sm: 'w-[9.375rem]', xs: 'w-[7.5rem]' } as const;
 const blockHeight = { lg: 'h-[1.125rem]', sm: 'h-3.5', xs: 'h-3' } as const;
 
-/** How long the pointer rests on a block before its product page is prefetched. */
 const BLOCK_INTENT_MS = 120;
 
-/** The keyword directory covers amazon.com only. */
 const usMarketplace = 'ATVPDKIKX0DER';

@@ -15,7 +15,6 @@ export interface ProductInfo {
     marketplaceId: string;
     dateFirstAvailable: string | null;
 
-    // Product title and brand from SP-API
     title: string | null;
     brand: string | null;
     isMerchListing: boolean;
@@ -23,7 +22,6 @@ export interface ProductInfo {
     bullet1: string | null;
     bullet2: string | null;
 
-    // Root category information from database
     rootCategoryId: number | null;
     rootCategoryBsr: number | null;
     rootCategoryDisplayName: string | null;
@@ -60,8 +58,6 @@ export type SpApiProduct = Omit<
 > & {
     fetchedAt: string;
     thumbnailUrl: string | null;
-    // The variation parent this listing belongs to; null when it is its own family.
     parentAsin: string | null;
-    // One of this listing's variants when it is a parent; null otherwise.
     childAsin: string | null;
 };

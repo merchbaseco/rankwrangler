@@ -3,9 +3,6 @@ import { countQueuedJobs } from '@/db/job-queue-status';
 import { scheduleKeywordWork } from '@/services/keyword-work-scheduler';
 import { defineJob } from './job-router';
 
-// Every minute while sync runs: enqueue due keyword scans and top up autocomplete. Calls no
-// provider. The exclusive queue holds one tick queued or running, so ticks sent while a slow run
-// is still going are dropped instead of piling up behind it.
 export const scheduleKeywordWorkJob = defineJob('schedule-keyword-work', {
     persistSuccess: 'didWork',
     startupSummary:

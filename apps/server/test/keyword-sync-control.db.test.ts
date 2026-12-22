@@ -85,7 +85,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword sync pause
             firstSeenWeek: '2026-10-18',
             lastSeenWeek: '2026-10-18',
         });
-        // The import and keyword listing are free and ignore the pause; only scans wait.
         expect(await registerBrandAnalyticsTrials(10)).toBe(1);
         const due = await ensureBrandAnalyticsImport();
         expect(due && (await claimBrandAnalyticsImport(due.id))).not.toBeNull();

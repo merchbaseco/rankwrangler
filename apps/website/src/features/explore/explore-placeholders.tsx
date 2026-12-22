@@ -3,10 +3,6 @@ import { EmptyState } from '@heroui-pro/react';
 import { Search01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '@/components/ui/icon';
 
-/**
- * Nothing matched: say why in one line and offer the one fix that always
- * works. A failed read says it failed instead of claiming an empty catalog.
- */
 export const ExploreEmpty = ({
     error,
     onClear,

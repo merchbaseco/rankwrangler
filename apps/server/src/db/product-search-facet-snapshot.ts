@@ -5,14 +5,11 @@ import { db } from './index';
 import { type ProductSearchFacets, readProductSearchFacets } from './product-search-facets';
 import { productSearchFacetSnapshot } from './product-search-facet-snapshot-schema';
 
-/** The facets input of Explore's default view, as the procedure parses it. */
 export const defaultFacetsInput = productSearchFacetsInput.parse(defaultExploreFilters);
 const defaultFacetsKey = JSON.stringify(defaultFacetsInput);
 
-/** Whether a parsed facets input is the default view the snapshot answers. */
 export const isDefaultFacetsInput = (input: unknown) => JSON.stringify(input) === defaultFacetsKey;
 
-/** The stored default-view facets, or null before the first count. */
 export const readProductSearchFacetSnapshot = async () => {
     const [row] = await db
         .select()
@@ -21,10 +18,6 @@ export const readProductSearchFacetSnapshot = async () => {
     return row ? { observedAt: row.observedAt, facets: row.facets as ProductSearchFacets } : null;
 };
 
-/**
- * Counts the default view exactly over every matching Product (a sequential read of the catalog,
- * so only the background job runs it) and replaces the snapshot.
- */
 export const refreshProductSearchFacetSnapshot = async (now = new Date()) => {
     const facets = await readProductSearchFacets(defaultFacetsInput, now, { exhaustive: true });
     await db

@@ -15,8 +15,6 @@ export type KeepaHistoryBatchOutcome =
 
 const keepaProvider = createKeepaProvider();
 
-// One Keepa request for the batch; each product is then saved on its own, so one bad product
-// does not fail the rest. Import rows carry the product's share of the request's tokens.
 export const loadKeepaHistoryBatch = async ({
     marketplaceId,
     asins,
@@ -31,7 +29,7 @@ export const loadKeepaHistoryBatch = async ({
         .from(products)
         .where(and(eq(products.marketplaceId, marketplaceId), inArray(products.asin, [...asins])));
     const productIds = new Map(productRows.map(row => [row.asin, row.id]));
-    // A family is asked for through one variant: only a buyable ASIN carries price and monthly sales.
+    // WARNING: Ask Keepa for a family through a variant: only a buyable ASIN has price and monthly sales.
     const requestAsins = new Map(productRows.map(row => [row.asin, row.keepaAsin]));
     const requestAsin = (asin: string) => requestAsins.get(asin) ?? asin;
     const requestParams = { marketplaceId, batchSize: asins.length, history: 1, update: 1, days, stats: 365 };
@@ -117,8 +115,7 @@ export const loadKeepaHistoryBatch = async ({
                     ...usage,
                 },
             });
-            // Guard against alias-shadowed rows that never advance their own watermark and would
-            // otherwise re-enqueue every five minutes. A row merged into its family disappears.
+            // WARNING: An alias-shadowed row never advances its own watermark and would re-enqueue every five minutes.
             const [remaining] = await db
                 .select({ keepaFetchedAt: products.keepaFetchedAt })
                 .from(products)

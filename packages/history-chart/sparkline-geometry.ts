@@ -1,24 +1,14 @@
 export interface RankPoint {
-    /** ISO timestamp of the sample. */
     readonly at: string;
     readonly salesRank: number;
 }
 
 export interface SparklineGeometry {
-    /** `x,y x,y …` for an SVG polyline. */
     readonly points: string;
     readonly end: { readonly x: number; readonly y: number };
-    /** Each sample's x, in viewBox units, for hit-testing the pointer. */
     readonly xs: readonly number[];
 }
 
-/**
- * Lays a rank series into a `width × height` viewBox with `inset` padding
- * (or `insetX` / `insetY` apart: the card sparkline runs x 2–70, y 4–30).
- * Rank is plotted on a log scale and inverted, so a better (lower) rank sits
- * higher and a flat line means steady sales. Returns null for an empty series;
- * a single sample draws a flat line.
- */
 export const sparklineGeometry = (
     series: readonly RankPoint[],
     {
@@ -60,7 +50,6 @@ export const sparklineGeometry = (
     };
 };
 
-/** Index of the sample nearest a viewBox x. */
 export const nearestSampleIndex = (xs: readonly number[], x: number): number => {
     let best = 0;
     for (let index = 1; index < xs.length; index += 1) {

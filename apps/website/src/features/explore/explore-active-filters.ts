@@ -8,13 +8,6 @@ import {
     publishedWindowLabels,
 } from './explore-filters';
 
-/**
- * The narrowing filters in force on Explore as removable tags, in sidebar
- * order: listing type (when not Merch), tiers, published window, niche state
- * and niche, brand, price. Sort and paging are not filters, and neither is the
- * search: a keyword makes the page that keyword's (KeywordHeader names it and
- * leaves it), so it is not one chip among many.
- */
 export const exploreActiveFilters = (filters: ExploreFilters): ActiveFilter[] => {
     const niche = filters.niche ? parseNicheFacetKey(filters.niche) : null;
     return [
@@ -39,7 +32,6 @@ export const exploreActiveFilters = (filters: ExploreFilters): ActiveFilter[] =>
     ].filter((filter): filter is ActiveFilter => filter !== null);
 };
 
-/** The patch that removes the given tags from the filters. */
 export const withoutExploreFilters = (
     filters: ExploreFilters,
     ids: readonly string[]

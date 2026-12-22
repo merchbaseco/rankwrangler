@@ -5,9 +5,6 @@ import serverConfig from './vite.config';
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 
-// Operator scripts that must run against production ship in the image beside the server bundle, so
-// they run inside the server container with its environment. A separate build keeps the server
-// bundle free of their chunks.
 export default defineConfig({
     ...serverConfig,
     build: {

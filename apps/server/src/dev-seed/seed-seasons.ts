@@ -1,27 +1,13 @@
 import type { SeededRandom } from '@/dev-seed/random';
 
-/**
- * The yearly demand shape behind seeded rank history, so Explore's
- * seasonality chart has a year with a shape. Each audience peaks once a year
- * around its calendar moment (Halloween in late October, teachers at back to
- * school, Nurses Week in May); every design also lifts a little into the
- * Q4 gift season. Last year runs a little weaker, as a catalog grows.
- */
-
 interface Season {
-    /** Day of the year (0-based) demand peaks. */
     readonly peakDay: number;
-    /** Peak demand as a multiple of the off-season. */
     readonly lift: number;
-    /** Days either side of the peak for one standard deviation. */
     readonly width: number;
 }
 
-/** Ranks run this much worse per year back, so an older year sits lower. */
 const YEARLY_DECAY = 0.3;
-/** Mild late-November lift every design carries. */
 const GIFT_SEASON: Season = { peakDay: 330, lift: 0.6, width: 20 };
-/** The fallback for audiences without a calendar moment. */
 const EVERGREEN: Season = { peakDay: 182, lift: 0.15, width: 60 };
 
 const audienceSeasons: Readonly<Record<string, Season>> = {
@@ -38,10 +24,6 @@ const audienceSeasons: Readonly<Record<string, Season>> = {
     teacher: { peakDay: 225, lift: 3, width: 14 },
 };
 
-/**
- * How much worse (above 1) or better (below 1) a design ranks on a day than today, from its
- * audience season alone.
- */
 export const seasonFactor = ({
     audience,
     day,
@@ -57,10 +39,6 @@ export const seasonFactor = ({
     return today / demand;
 };
 
-/**
- * A design's rank on a day from its current rank: better (lower) as demand
- * lifts, worse in earlier years, with day-to-day noise.
- */
 export const seasonalRank = ({
     audience,
     baseRank,
@@ -84,7 +62,6 @@ export const seasonalRank = ({
     );
 };
 
-/** Extra demand on a day: `lift` at the peak, falling off on a bell either side. */
 const bump = (season: Season, day: Date) => {
     const dayOfYear = (day.getTime() - Date.UTC(day.getUTCFullYear(), 0, 1)) / 86_400_000;
     const raw = Math.abs(dayOfYear - season.peakDay);

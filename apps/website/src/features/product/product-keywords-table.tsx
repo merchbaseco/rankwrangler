@@ -19,23 +19,11 @@ import { formatAgo } from './product-format';
 import { exploreKeywordHref } from './product-keyword-links';
 import type { ProductKeyword } from './use-product-keywords';
 
-/**
- * Keywords whose mined search pages showed this product, in the Keywords
- * screen's grid (Grid I): standing score and heat, twelve weeks of score, the
- * Top 10 shelf with this design's block ringed, where this design placed, the
- * shelf's median BSR and fresh designs, and when it was last seen. A row
- * opens Explore's results for the keyword, like the Keywords screen;
- * right-click for the row menu. While loading it draws placeholder rows, like
- * Explore and Keywords. Narrow windows leave columns out of the list rather
- * than hiding them in CSS, since a hidden column still takes width under an
- * empty state: a product with no keywords keeps the loading table's columns.
- */
 export const ProductKeywordsTable = ({
     asin,
     isLoading,
     keywords,
 }: {
-    /** This product, ringed on each shelf. */
     asin: string;
     isLoading: boolean;
     keywords: readonly ProductKeyword[];
@@ -43,6 +31,7 @@ export const ProductKeywordsTable = ({
     const navigate = useNavigate();
     const isWide = useMediaQuery(wideQuery, { initializeWithValue: true });
     const isPhone = useMediaQuery(phoneQuery, { initializeWithValue: true });
+    // WARNING: drop columns here, not in CSS: a hidden column still takes width under an empty state
     const columns = useMemo(
         () =>
             withGridPlaceholders(
@@ -81,10 +70,8 @@ export const ProductKeywordsTable = ({
     );
 };
 
-/** The screens.css breakpoints the other grids drop their `wide` and `secondary` columns at. */
 const wideQuery = '(width >= 80rem)';
 const phoneQuery = '(width < 48rem)';
-/** A few stand-in rows: the section is the page's last, so fewer real ones move nothing. */
 const PLACEHOLDER_ROWS = 4;
 const wideColumns = new Set(['weeks', 'median', 'new', 'seen']);
 const phoneHiddenColumns = new Set(['shelf']);
@@ -159,7 +146,6 @@ const columnsFor = (
     ),
 ];
 
-/** Where this design placed in the keyword's newest search, `#2 p1`; a dash when it was not seen. */
 const PlacementCell = ({ keyword }: { keyword: ProductKeyword }) =>
     keyword.position === null ? (
         <CursorTooltip content="Not in the newest search pages" triggerClassName="inline-flex">

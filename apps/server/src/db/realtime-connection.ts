@@ -12,15 +12,12 @@ let listening: Promise<void> | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
 let closing = false;
 
-// LISTEN needs one session connection, not the transaction pool. This module owns its lifecycle:
-// postgres.js re-runs its own listen() only once after a drop and swallows that failure, which
-// would silently end delivery. Here every close re-LISTENs with backoff until it succeeds, and each
-// successful LISTEN publishes a resync so subscribers reconcile anything missed while down.
+// WARNING: postgres.js retries its listen() once and swallows failure; we must re-LISTEN on every close
 export const realtimeConnection = postgres({
     ...createDatabaseConnectionOptions(env, 'direct'),
     connection: { TimeZone: 'UTC', application_name: 'rankwrangler-realtime' },
     max: 1,
-    // Zero disables both timers: a recycled session would drop every LISTEN.
+    // WARNING: zero disables both timers; a recycled session would drop every LISTEN
     idle_timeout: 0,
     max_lifetime: 0,
     onclose: () => {
@@ -28,7 +25,6 @@ export const realtimeConnection = postgres({
         listened.clear();
         if (!closing && channels.size) scheduleListen(0);
     },
-    // Supported at runtime (postgres.js routes it to every connection) but absent from its types.
     ...({ onnotify: (name: string, payload: string) => channels.get(name)?.notify(payload) } as {}),
 });
 
@@ -64,7 +60,6 @@ export const createRealtimeChannel = <T>(name: string, parse: (payload: unknown)
                 ready: () => publish({ kind: 'resync' }),
             });
         listeners.add(listener);
-        // A ready channel reconciles this subscriber now; otherwise its LISTEN will resync everyone.
         if (listened.has(name)) listener({ kind: 'resync' });
         else scheduleListen(0);
         return () => {

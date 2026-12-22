@@ -15,12 +15,6 @@ import { KeywordStatus } from './keyword-status';
 
 type Row = RankedKeywordRow;
 
-/**
- * The keyword grid's columns in Grid I's order. Widths are the `--col-*`
- * tokens (grid.css) the KPI cells above sum. Score, Median BSR, New and
- * Merch sort on the server, each one way (best first), like the sidebar's
- * Sort select; pressing the active header returns to Next to check.
- */
 export const keywordColumns: DataGridColumn<Row>[] = [
     gridColumn<Row>('rank', '#', row => <KeywordRankCell row={row} />, { align: 'end' }),
     gridColumn<Row>('keyword', 'Keyword', row => <KeywordCell row={row} />, { isRowHeader: true }),
@@ -61,7 +55,6 @@ export const keywordSortDescriptor = (sort: KeywordSort): DataGridSortDescriptor
     return entry ? { column: entry[0], direction: entry[1].direction } : undefined;
 };
 
-/** The sort a header press picks: its own, or back to Next to check when it is already active. */
 export const keywordSortForColumn = (column: unknown, current: KeywordSort): KeywordSort | null => {
     if (typeof column !== 'string' || !(column in sortColumns)) {
         return null;

@@ -16,7 +16,7 @@ export default defineConfig(async () => ({
     },
     build: {
         outDir: 'dist',
-        emptyOutDir: false, // Don't clear dist folder
+        emptyOutDir: false,
         minify: 'terser',
         cssCodeSplit: false,
         chunkSizeWarningLimit: 1000000,
@@ -32,7 +32,7 @@ export default defineConfig(async () => ({
             output: {
                 entryFileNames: '[name].js',
                 assetFileNames: '[name].[ext]',
-                inlineDynamicImports: true, // This works with single input
+                inlineDynamicImports: true,
             },
         },
     },
@@ -61,7 +61,6 @@ export default defineConfig(async () => ({
                     const cssContent = fs.readFileSync(cssPath, 'utf-8');
                     let htmlContent = fs.readFileSync(htmlPath, 'utf-8');
 
-                    // Inject CSS into the existing <style> tag or create a new one
                     const styleTagRegex = /<style>([\s\S]*?)<\/style>/;
                     if (styleTagRegex.test(htmlContent)) {
                         htmlContent = htmlContent.replace(

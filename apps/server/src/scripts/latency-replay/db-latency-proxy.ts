@@ -1,5 +1,3 @@
-// Forwards a loopback port to the local PostgreSQL with a fixed delay each way, so every statement
-// pays a remote database's round trip (the production database is PlanetScale, not loopback).
 import net from 'node:net';
 
 const [listenPort, targetPort, roundTripMs] = process.argv.slice(2).map(Number);

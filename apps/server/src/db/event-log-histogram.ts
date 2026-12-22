@@ -10,32 +10,18 @@ import { db } from './index';
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
-/** Each range's bucket width and count: about an hour of minutes, a day of half hours, a week. */
 export const eventLogHistogramRanges = {
     '1h': { bucketMs: MINUTE_MS, buckets: 60, foldMinutes: 1 },
     '24h': { bucketMs: 30 * MINUTE_MS, buckets: 48, foldMinutes: 30 },
     '7d': { bucketMs: 3 * HOUR_MS, buckets: 56, foldMinutes: 30 },
 } as const;
 
-/** Raw events a histogram counts at most; past it, the counts start at `coveredFrom`. */
 export const EVENT_LOG_HISTOGRAM_SCAN_ROWS = 50_000;
 
 export type EventLogHistogramRange = keyof typeof eventLogHistogramRanges;
 
 type LevelCounts = Record<EventLogLevel, number>;
 
-/**
- * Event counts over a time range in fixed buckets, split by level, under the same filters as the
- * event list. Buckets are aligned to their width and end with the one holding `now`, so empty
- * stretches read as zeros rather than gaps. A `since` filter is ignored: the range is the window.
- *
- * Type, level and status filters read the folded `event_log_counts` up to where the fold has
- * counted, then the few raw events after it. Filters the counts do not carry (text, action,
- * ASIN, marketplace, job run) count raw events. Either way at most
- * EVENT_LOG_HISTOGRAM_SCAN_ROWS raw events are read, newest first; when that bound cuts the read
- * short, `coveredFrom` is the oldest raw event counted and events before it may be missing from
- * the counts (null when every event in the range is counted).
- */
 export const readEventLogHistogram = async ({
     accountId,
     filters,
@@ -56,8 +42,6 @@ export const readEventLogHistogram = async ({
     const folded = canFold(rangeFilters);
     const bucketOf = (at: SQL) =>
         sql`floor(extract(epoch from ${at} - ${startsAt}) * 1000 / ${sql.raw(String(bucketMs))})::int`;
-    // Where the folded counts stop: the fold's watermark, floored to whole fold buckets and kept
-    // inside the range; the range start when nothing applies, so every event is counted raw.
     const rawFrom = folded
         ? sql`(select least(greatest(coalesce(date_bin(${sql.raw(`'${foldMinutes} minutes'`)},
               folded_through, timestamp '2000-01-01'), ${startsAt}), ${startsAt}), ${endsAt})
@@ -127,7 +111,6 @@ export const readEventLogHistogram = async ({
     };
 };
 
-/** The folded counts carry type, level and status; any other filter needs raw events. */
 const canFold = (filters: EventLogFilters) =>
     !filters.search &&
     !filters.actions?.length &&

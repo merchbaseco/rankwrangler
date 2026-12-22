@@ -3,12 +3,6 @@ import type { BuilderContext, DevSeedPlan, PlanRows } from '@/dev-seed/types';
 import { bsrTierMax } from '@/services/bsr-tiers';
 import { keywordPopularity } from '@/services/keyword-standing-policy';
 
-/**
- * Two keywords the searched niches never produce, so the Keywords sidebar has something behind
- * every filter: a Cold keyword whose shelf is the catalog's slowest Merch, and a keyword with no
- * Merch yet that is mid-scan. Its page claim runs two hours past the seed time, long enough to
- * see Scanning in a dev session; a worker cannot reclaim it before then and nothing depends on it.
- */
 const COLD_TERM = 'vintage lighthouse keeper shirt';
 const SCANNING_TERM = 'retro bowling league shirt';
 const SCANNING_CLAIM_MS = 2 * HOUR_MS;

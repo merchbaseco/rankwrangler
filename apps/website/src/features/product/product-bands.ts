@@ -2,12 +2,6 @@ import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
 
 const DAY_MS = 86_400_000;
 
-/**
- * The rank at the end of each of the last `days` UTC days, oldest first: the
- * latest change point at or before the day's close, carried forward. Days
- * before the first change point are left out, so a young listing draws a
- * short band rather than a made-up one.
- */
 export const dailyRanks = (
     series: readonly RankPoint[],
     days: number,
@@ -29,7 +23,6 @@ export const dailyRanks = (
     return out;
 };
 
-/** The best (lowest) rank of each UTC month that has a change point, oldest first. */
 export const monthlyBest = (series: readonly RankPoint[]): RankPoint[] => {
     const best = new Map<string, number>();
     for (const point of sortedPoints(series)) {
@@ -40,10 +33,6 @@ export const monthlyBest = (series: readonly RankPoint[]): RankPoint[] => {
     return [...best].map(([at, salesRank]) => ({ at, salesRank }));
 };
 
-/**
- * Rank drops (a change point that improves on the one before it) on each of
- * the last `days` UTC days, oldest first, with the day's close as `at`.
- */
 export const dailyDrops = (
     series: readonly RankPoint[],
     days: number,
@@ -70,7 +59,6 @@ export const dailyDrops = (
     }));
 };
 
-/** The last millisecond of each of the last `days` UTC days, today last. */
 const dayCloses = (days: number, now: number) => {
     const todayClose = Math.floor(now / DAY_MS) * DAY_MS + DAY_MS - 1;
     return Array.from({ length: days }, (_, index) => todayClose - (days - 1 - index) * DAY_MS);

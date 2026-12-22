@@ -5,12 +5,6 @@ import { type KeywordFilters, keywordFacetsInput } from './keyword-filters';
 
 export type KeywordFacets = RouterOutputs['api']['app']['keyword']['directoryFacets'];
 
-/**
- * The Keywords sidebar counts and KPI figures for the current filters
- * (`keyword.directoryFacets`). Paging and sort never change it; realtime
- * directory events invalidate it (useKeywordDirectoryChanged). While new
- * filters load, the previous filters' facets stay on screen and `isStale` says so.
- */
 export const useKeywordFacets = (filters: KeywordFilters) => {
     const { facet, freshness, heat, merch, q, shelf, stage } = filters;
     const input = useMemo(

@@ -1,11 +1,4 @@
-/**
- * Amazon Merch on Demand template bullets, grouped by the product type they describe.
- *
- * Merch appends these product-spec bullets to every listing of a product type, so a verbatim match
- * (after punctuation and case normalization) is evidence of a Merch listing, and the matching
- * bullets are stripped before seller bullets are kept. Generic marketing copy that any seller writes
- * ("Funny design.", size-chart notices) does not belong here.
- */
+// WARNING: Only Merch-appended spec bullets belong here. Copy any seller writes would mark sellers as Merch.
 export const MERCH_TEMPLATE_BULLETS_BY_PRODUCT_TYPE = {
     standardShirt: [
         'Lightweight, Classic fit, Double-needle sleeve and bottom hem',

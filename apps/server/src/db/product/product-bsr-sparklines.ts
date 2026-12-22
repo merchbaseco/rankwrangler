@@ -7,16 +7,8 @@ import { enrichmentKey } from './product-stored-enrichment';
 export const SPARKLINE_DAYS = 30;
 const DAY_MS = 86_400_000;
 const DAY_MINUTES = 1_440;
-/** Latest points read first; thirty days of rank changes rarely exceed it. */
 const SERIES_TAIL = 256;
 
-/**
- * A Product's main-category BSR points for its thirty-day sparkline, as a jsonb array of
- * `[keepaMinute, value]`, for selecting beside the Product itself. History is a step function, so
- * the points are those inside the window plus the one in force at its start, never the whole
- * series. Series are sorted, so each reads only its tail when the tail already reaches back past
- * the window start, and points superseded before the next daily sample are left out.
- */
 export const bsrSparklinePointsColumn = (productId: SQL, now: Date) => {
     const { start, end } = sparklineWindow(now);
     return sql`coalesce((
@@ -38,11 +30,6 @@ export const bsrSparklinePointsColumn = (productId: SQL, now: Date) => {
     ), '[]'::jsonb)`;
 };
 
-/**
- * Samples a Product's sparkline points (`bsrSparklinePointsColumn`) once per day: each sample is
- * the value in force at that instant. Samples before the first point, and samples where Keepa
- * recorded no rank, are omitted.
- */
 export const sampleBsrSparkline = (
     points: readonly (readonly [number, number])[],
     now: Date
@@ -57,7 +44,6 @@ export const sampleBsrSparkline = (
     });
 };
 
-/** Sparklines for Products by identity; Products without history get none. */
 export const readBsrSparklines = async (
     identities: readonly { marketplaceId: string; asin: string }[],
     now = new Date()
@@ -95,10 +81,6 @@ const sparklineWindow = (now: Date) => {
     return { start: samples[0].minute, end: samples[samples.length - 1].minute };
 };
 
-/**
- * Samples fall every day (1,440 Keepa minutes) from `start`, so a point matters only if a sample
- * falls between it and the next point: the last sample before `next_m` is at or after `m`.
- */
 const sampledPoint = (start: number) => {
     const day = sql.raw(String(DAY_MINUTES));
     return sql`(h.next_m is null or (h.next_m>${start}

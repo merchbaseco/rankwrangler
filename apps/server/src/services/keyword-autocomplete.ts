@@ -13,7 +13,6 @@ const defaults = {
     release: releaseKeywordAutocomplete,
 };
 
-// One Amazon autocomplete call for one tracked seed. Its suggestions become keyword trials.
 export const expandKeywordAutocomplete = async (queryId?: string, deps = defaults) => {
     const work = await deps.claim(new Date(), queryId);
     if (!work) return { didWork: false, kind: 'idle' as const, nextWakeAt: null };

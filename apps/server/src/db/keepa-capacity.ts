@@ -93,8 +93,7 @@ export const persistedKeepaCapacity: KeepaCapacity = {
                 .where(eq(keepaCapacityAttempts.id, id));
             return null;
         });
-        // An interactive attempt short on tokens stays open, so background work keeps yielding while
-        // its caller retries; the provider cancels it if it gives up.
+        // WARNING: a short interactive attempt stays open on purpose, so background work keeps yielding to its retry
         if (deferred === 'bucket' && workClass === 'interactive') {
             throw new KeepaCapacityDeferredError(deferred, new Date(Date.now() + 5_000));
         }

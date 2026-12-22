@@ -4,7 +4,6 @@ import { keywordStages, type keywordDirectoryFilters } from '@/api/keyword-direc
 import { db } from './index';
 import { keywordDirectoryWhereSql, keywordStageSql } from './keyword-directory-stage';
 
-// One grouped pass over the directory projection; it skips the per-row work the page needs.
 export const countKeywordDirectoryStages = async (
     filters: z.infer<typeof keywordDirectoryFilters>
 ) => {

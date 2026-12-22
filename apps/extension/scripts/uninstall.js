@@ -22,7 +22,6 @@ async function inspectExtensionResources(derivedDataPath) {
 		const files = await readdir(resourcesPath);
 		console.log("Files found:", files);
 
-		// Read and inspect manifest.json
 		try {
 			const manifestPath = join(resourcesPath, "manifest.json");
 			const manifestContent = await readFile(manifestPath, "utf8");
@@ -59,7 +58,6 @@ async function uninstall() {
 
 	const derivedDataPath = await findDerivedDataPath();
 
-	// Inspect resources before uninstalling
 	await inspectExtensionResources(derivedDataPath);
 
 	const paths = [
@@ -78,7 +76,6 @@ async function uninstall() {
 			await rm(path, { recursive: true, force: true });
 			console.log(`✅ Removed: ${path}`);
 		} catch (error) {
-			// Ignore errors about missing files/directories
 			if (error.code !== "ENOENT") {
 				console.error(`❌ Error removing ${path}:`, error.message);
 			} else {
@@ -87,15 +84,12 @@ async function uninstall() {
 		}
 	}
 
-	// Try to kill any running instances
 	try {
 		execSync('killall "rankwrangler" 2>/dev/null || true');
 		console.log("✅ Killed any running instances");
 	} catch (_error) {
-		// Ignore errors if no processes were found
 	}
 
-	// Clean Xcode build state
 	try {
 		execSync(
 			'xcodebuild clean -project rankwrangler.xcodeproj -scheme "rankwrangler (macOS)" -configuration Debug',

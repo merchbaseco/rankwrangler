@@ -3,10 +3,6 @@ import { estimateKeepaTokens } from '@/services/providers/keepa/keepa-capacity-p
 import { db } from './index';
 import { measuredKeepaCost } from './keepa-measured-costs';
 
-/**
- * The Keepa allowance for System Status in one statement: the bucket, measured costs, the last
- * hour's spend per work class (a `reserved_at` index range) and open interactive interest.
- */
 export const readKeepaCapacitySnapshot = async () => {
     const [row] = await db.execute<{
         tokens_left: number | null;

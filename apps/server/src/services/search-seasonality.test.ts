@@ -7,9 +7,7 @@ import {
     seasonalityStart,
 } from './search-seasonality';
 
-/** Sales a week equal to the rank, so sums read back directly. */
 const identity = (bsr: number) => bsr;
-// A Tuesday afternoon: the rolling year ends at Tuesday's midnight, 52 weeks after 2025-01-21.
 const now = new Date('2026-01-20T12:00:00Z');
 
 describe('bucketSeasonality', () => {
@@ -30,7 +28,6 @@ describe('bucketSeasonality', () => {
             [
                 series([
                     ['2025-01-01T00:00:00Z', 100],
-                    // Superseded before the first week (Jan 21–27) ends, so only 300 counts.
                     ['2025-01-22T00:00:00Z', 200],
                     ['2025-01-27T23:59:00Z', 300],
                     ['2025-01-28T00:00:00Z', 400],
@@ -56,7 +53,6 @@ describe('bucketSeasonality', () => {
             now
         );
         const weeks = result?.weeks ?? [];
-        // Dec 16–22 ends with 50 in force; Dec 9–15 had no point yet; Jan 6–12 ends rankless.
         expect(weeks.find(week => week.start === '2025-12-09')).toMatchObject({ sales: null });
         expect(weeks.find(week => week.start === '2025-12-16')).toMatchObject({ sales: 50 });
         expect(weeks.find(week => week.start === '2026-01-06')).toEqual({
@@ -81,7 +77,6 @@ describe('bucketSeasonality', () => {
     });
 
     it('is null when no design has a rank in the window', () => {
-        // Stamped today, after the last whole week ended.
         expect(bucketSeasonality([series([['2026-01-20T06:00:00Z', 5]])], identity, now)).toBe(
             null
         );

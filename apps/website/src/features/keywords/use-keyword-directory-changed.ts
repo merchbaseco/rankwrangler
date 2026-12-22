@@ -6,11 +6,6 @@ import { type DirectoryInput, patchKeywordPage } from './keyword-directory-cache
 import { createKeywordDirectoryEventUpdates } from './keyword-directory-event-updates';
 import { useKeywordDirectoryRows } from './use-keyword-directory-rows';
 
-/**
- * Keeps the grid's page live: changed terms from `keyword.directory.changed` are re-read
- * (enriched, at the page's view) and patched in place. Other pages and filters are only marked
- * stale, and the sidebar counts refetch; a resync refetches the page once.
- */
 export const useKeywordDirectoryChanged = (input: DirectoryInput) => {
     const utils = api.useUtils();
     const queryClient = useQueryClient();
@@ -21,20 +16,19 @@ export const useKeywordDirectoryChanged = (input: DirectoryInput) => {
         const queryKey = getQueryKey(api.api.app.keywordDirectory, input, 'query');
         const listener = createKeywordDirectoryEventUpdates({
             patch: (rows, terms) => {
+                // WARNING: a page arriving after a patch overwrites it, so refuse to patch mid-fetch
                 if (queryClient.isFetching({ queryKey })) {
                     return false;
                 }
                 directory.setData(input, previous =>
                     patchKeywordPage(previous, rows, terms, input)
                 );
-                // Other filters' cached pages missed this change; refetch them when shown again.
                 directory
                     .invalidate(undefined, {
                         predicate: query => query.queryHash !== hashKey(queryKey),
                         refetchType: 'none',
                     })
                     .catch(() => undefined);
-                // Counts and KPI bands moved with the rows; the server caches them briefly.
                 utils.api.app.keyword.directoryFacets.invalidate().catch(() => undefined);
                 return true;
             },

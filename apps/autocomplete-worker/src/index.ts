@@ -1,9 +1,3 @@
-/**
- * Minimal Cloudflare Worker relay for Amazon US desktop autocomplete suggestions.
- * Keeps automated storefront requests off the RankWrangler server's local IP while
- * restricting outbound requests strictly to `https://www.amazon.com/suggestions`.
- */
-
 interface WorkerEnv {
     AUTOCOMPLETE_RELAY_TOKEN?: string;
 }

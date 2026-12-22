@@ -19,23 +19,10 @@ import {
 } from './product-search-ranking';
 import { chooseTextForm } from './product-search-text-filter';
 
-/**
- * A caller-specific column selected for each returned Product in the same statement, from the
- * Product's qualified columns (a single-table select renders them bare).
- */
 export type ProductExtraColumn<T> = (product: { id: SQL; marketplaceId: SQL; asin: SQL }) => SQL<T>;
 
-/** Offset paging skips at most this many rows; deeper pages continue with the cursor. */
 export const MAX_SEARCH_OFFSET = 10_000;
 
-/**
- * One page of stored Products. `page` reads by offset, skipping at most MAX_SEARCH_OFFSET rows,
- * and ignores the cursor; otherwise keyset paging continues from `cursor`. Either way
- * `nextCursor` continues after the returned page. A term with more estimated matches than
- * TEXT_LOOKUP_LIMIT is matched per row (see ProductTextForm), and its relevance order is sales
- * rank, since ranking means scoring every match. `curve` is the rank-to-sales fit the estimates
- * use; omitted, the server's current fit for the marketplace is read.
- */
 export const searchStoredProducts = async <Extra = never>(
     input: StoredProductSearchInput,
     {
@@ -98,8 +85,7 @@ export const searchStoredProducts = async <Extra = never>(
             firstAvailableAt: products.dateFirstAvailable,
             discoveredAt: products.createdAt,
             updatedAt: productSearchUpdatedAt,
-            // Qualified by hand: Drizzle renders a bare `"id"` in a single-table select, which
-            // this subquery would bind to `pfv.id`.
+            // WARNING: Drizzle renders a bare "id" in a single-table select, which this subquery would bind to pfv.id
             facets: sql<Array<{ facet: string; name: string }>>`coalesce((
             select jsonb_agg(jsonb_build_object('facet', pfv.facet, 'name', pfv.name) order by pfv.facet, pfv.name)
             from product_facets pf join product_facet_values pfv on pfv.id = pf.facet_value_id
@@ -154,8 +140,6 @@ export const searchStoredProducts = async <Extra = never>(
     };
 };
 
-// The caller's extra column is typed only when one was asked for, so the public search's items
-// carry no `extra` key at all.
 type SearchItem<Item, Extra> = [Extra] extends [never] ? Item : Item & { extra: Extra };
 
 const qualifiedColumns = {

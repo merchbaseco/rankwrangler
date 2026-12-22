@@ -14,17 +14,6 @@ import { clearedKeywordFilters, type KeywordFilters, keywordHeats } from './keyw
 import { heatDisplay, isRatedHeat } from './keyword-model';
 import type { KeywordFacets } from './use-keyword-facets';
 
-/**
- * The Keywords KPI header (Grid I), every figure from
- * `keyword.directoryFacets` for the current filters: the active filters as
- * removable tags (over #, Keyword); Score distribution (over Score, 12 weeks) as the heat-coloured
- * score histogram; Mined 24h (over the shelf) and Needs sync + syncing (over
- * New, Merch, Status) as meters of their share of the set; Shelf BSR (over
- * Median BSR) as its place on the log rank scale, in its tier's ink. The
- * facets carry no daily series, so those bands are shares, not histories.
- * While the facets for new filters load, the previous ones stay on screen
- * marked busy.
- */
 export const KeywordKpis = ({
     facets,
     filters,
@@ -34,10 +23,8 @@ export const KeywordKpis = ({
 }: {
     facets: KeywordFacets | null;
     filters: KeywordFilters;
-    /** `facets` describe the previous filters while the current ones load. */
     isStale: boolean;
     onChange: (patch: Partial<KeywordFilters>) => void;
-    /** The Track button for a searched phrase the directory does not have yet. */
     track: ReactNode;
 }) => {
     const histogram = facets?.scoreHistogram ?? [];
@@ -63,7 +50,6 @@ export const KeywordKpis = ({
                 onClear={() => onChange(clearedKeywordFilters)}
                 onRemove={ids => onChange(withoutKeywordFilters(filters, ids))}
                 mix={
-                    // Rendered before the counts load so the band keeps its height.
                     <MixBar
                         label="Heat mix"
                         noun={['keyword', 'keywords']}

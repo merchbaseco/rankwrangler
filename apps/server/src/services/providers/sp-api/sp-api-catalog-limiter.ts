@@ -1,11 +1,7 @@
 import { SP_API_CATALOG_QUEUE_WAIT_MS, SpApiLimiterWaitError } from './sp-api-limiter-wait';
 
-// The fastest the server starts Catalog searches, all callers together: Amazon's documented 2 a
-// second, after 0.5 and 1 ran without a 429. Amazon's `x-amzn-RateLimit-Limit`, less a 20% margin,
-// caps it at runtime, so a reported 2 runs at 1.6.
+// WARNING: Amazon documents 2/s. x-amzn-RateLimit-Limit less 20% caps it at runtime, so a reported 2 runs at 1.6.
 export const CATALOG_MAX_RPS = 2;
-// Background work (keyword scans, variation backfill, Merch reclassification) may start at most this
-// share of the current rate. Foreground reads always go first and keep the rest.
 export const CATALOG_BACKGROUND_SHARE = 0.75;
 
 export type CatalogPriority = 'foreground' | 'background';
@@ -14,12 +10,6 @@ export type CatalogOutcome =
     | { kind: 'throttled'; observedRate: number | null; retryAfterMs: number }
     | { kind: 'failed'; observedRate: number | null };
 
-/**
- * The one Catalog search rate limit, held in process because one server process makes every call.
- * Callers wait their turn: foreground ahead of background, background capped at its share. A 429
- * halves the rate and pauses every start for at least a minute (or Retry-After); each success then
- * raises the rate 10% until it is back at the ceiling.
- */
 export class CatalogLimiter {
     private readonly maxRps: number;
     private readonly backgroundShare: number;
@@ -44,8 +34,6 @@ export class CatalogLimiter {
         this.rps = this.maxRps;
     }
 
-    // Resolves when the caller may send one request. Foreground gives up after its wait deadline;
-    // background waits as long as it takes.
     acquire = (priority: CatalogPriority) =>
         new Promise<void>((resolve, reject) => {
             const waiter: Waiter = { resolve, deadline: null };
@@ -71,7 +59,6 @@ export class CatalogLimiter {
             this.ceilingRps = Math.min(this.maxRps, outcome.observedRate * rateLimitMargin);
         if (outcome.kind === 'throttled') {
             this.throttles += 1;
-            // Requests already in flight when the first 429 lands do not halve the rate again.
             if (now >= this.cooldownUntil) this.rps = Math.max(minRps, this.rps / 2);
             this.cooldownUntil = Math.max(
                 this.cooldownUntil,
@@ -141,7 +128,6 @@ export class CatalogLimiter {
 
 type Waiter = { resolve: () => void; deadline: ReturnType<typeof setTimeout> | null };
 
-// Amazon's Catalog burst; background never bursts.
 const burst = 2;
 const rateLimitMargin = 0.8;
 const minRps = 0.05;

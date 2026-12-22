@@ -1,5 +1,4 @@
-// Every catalog search asks for the same item sections. Merch classification reads `identifiers`
-// (UPC, EAN, GTIN), `productTypes`, and the package dimensions and weight under `attributes`.
+// WARNING: Merch classification reads identifiers, productTypes and package size; dropping one changes verdicts.
 export const CATALOG_INCLUDED_DATA = [
     'summaries',
     'salesRanks',

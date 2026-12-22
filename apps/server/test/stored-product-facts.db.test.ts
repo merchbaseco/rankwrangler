@@ -67,7 +67,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('stored Product fac
             stored: [612, minute(150)],
             old: [612, minute(150)],
         });
-        // The incoming value wins a shared minute, so the best can move off it.
         await writeRanks(product, [[150, 5_000]]);
         expect(await storedVsOld(product)).toEqual({
             stored: [612, minute(100)],
@@ -84,7 +83,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('stored Product fac
         expect((await storedVsOld(missing)).stored).toEqual([]);
         expect((await getProductAppDetail(productInfo('B0LOWEST02', null))).bestEverBsr).toBeNull();
 
-        // A series written before the column: the first read fills it from the arrays.
         await db.execute(sql`update product_history_series set lowest_point = null`);
         const detail = await getProductAppDetail(productInfo('B0LOWEST01', null));
         expect(detail.bestEverBsr).toEqual({ value: 7, at: dateAt(10).toISOString() });
@@ -106,7 +104,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('stored Product fac
         expect(await nicheDrift()).toEqual([]);
         expect(await hasNiche(first)).toBe(true);
 
-        // Explore's niche filter reads the column; the old per-row probe agrees.
         for (const niche of ['has', 'none'] as const) {
             const { where } = productSearchFilters(productSearchFacetsInput.parse({ niche }), NOW);
             const ids = await db.execute<{ id: string }>(
@@ -139,7 +136,6 @@ const insertProduct = async (asin: string, extra: Partial<typeof products.$infer
     return row.id;
 };
 
-/** The count before the expression index: a regexp over every Product in the marketplace. */
 const oldBrandCount = async (brand: string) => {
     const [row] = await db.execute<{ total: number }>(sql`
         select count(*)::int total from products
@@ -165,7 +161,6 @@ const writeRanks = async (productId: string, points: [number, number][]) => {
     });
 };
 
-/** The stored lowest point beside the old read: unnest the series, lowest value, then earliest. */
 const storedVsOld = async (productId: string) => {
     const [row] = await db.execute<{ stored: number[]; old: number[] | null }>(sql`
         select s.lowest_point stored, (
@@ -188,7 +183,6 @@ const classify = (
         ) as never,
     });
 
-/** Products whose has_niche disagrees with whether they carry a facet link. */
 const nicheDrift = () =>
     db.execute<{ asin: string }>(sql`
         select asin from products p

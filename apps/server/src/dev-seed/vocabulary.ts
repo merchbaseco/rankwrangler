@@ -1,10 +1,3 @@
-/**
- * Word pools for the synthetic catalog. Merch-on-Demand listings are built from
- * an audience plus a sentiment plus a garment, so titles generated the same way
- * read like the real thing and classify the same way under the shipped
- * Merch-listing and keyword heuristics.
- */
-
 export interface SeedAudience {
     readonly facet: string;
     readonly name: string;
@@ -72,12 +65,6 @@ export const SEED_BRANDS: readonly string[] = [
     'Third Shift Studio',
 ];
 
-/**
- * Only the seller's own bullets reach `products.bullet_1` / `bullet_2`: the
- * shipped classifier reads the Merch template bullets as evidence and then
- * drops them, and a non-Merch listing stores no bullets at all. These are
- * therefore written only for Products whose `is_merch_listing` is true.
- */
 export const SEED_DESIGN_BULLETS: readonly string[] = [
     'Original hand-drawn design, printed on demand just for you.',
     'Distressed vintage texture that stays soft wash after wash.',
@@ -94,12 +81,6 @@ export const SEED_CATEGORIES: readonly { readonly id: number; readonly name: str
     { id: 3_760_911, name: 'Kitchen & Dining' },
 ];
 
-/**
- * Search terms for the Catalog-search explorer and the Top Search Terms views.
- * Deliberately mixed: apparel-intent terms the shipped classifier keeps, and
- * commodity and brand terms it blocks, so both sides of `isMerchRelevant` and
- * the merch-only filter have rows to show.
- */
 export const SEED_MERCH_SEARCH_TERMS: readonly string[] = [
     'funny nurse shirt',
     'cat mom t shirt',
@@ -141,11 +122,6 @@ export const SEED_BLOCKED_SEARCH_TERMS: readonly string[] = [
     'coffee maker',
 ];
 
-/**
- * The audience a seeded search term is about ("taco tuesday shirt" → tacos),
- * so Search places a term's own niche on its shelf. Every audience name word
- * must lead a term word or be led by one (tacos ↔ taco).
- */
 export const seedAudienceForTerm = (term: string): SeedAudience | null => {
     const tokens = term.toLowerCase().split(/\s+/u);
     const matches = (word: string) =>

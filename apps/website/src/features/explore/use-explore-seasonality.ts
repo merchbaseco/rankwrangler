@@ -4,12 +4,6 @@ import { api } from '@/lib/trpc';
 import type { ExploreFilters } from './explore-filters';
 import { exploreFacetsInput } from './explore-search-input';
 
-/**
- * The searched keyword's weekly sales strength by year
- * (`product.searchSeasonality`), for the same set the grid shows. Only a
- * keyword search reads it; history barely moves, so a read stays fresh for an
- * hour. While new filters load, the previous season stays on screen.
- */
 export const useExploreSeasonality = (filters: ExploreFilters) => {
     const { brand, listing, niche, nicheState, price, published, q, tiers } = filters;
     const input = useMemo(

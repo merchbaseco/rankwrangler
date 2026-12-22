@@ -41,7 +41,7 @@ const MarketplaceEntrySchema = z.object({ marketplace_id: z.string().optional() 
 
 const MeasureSchema = z.object({ value: z.number(), unit: z.string() });
 
-// Package measurements only feed the Merch package profile; an odd value must not fail the item.
+// WARNING: Amazon can send odd package values; .catch(null) stops them failing the whole item.
 const PackageDimensionsEntrySchema = z
     .object({
         length: MeasureSchema,
@@ -56,7 +56,6 @@ const PackageWeightEntrySchema = MeasureSchema.extend({ marketplace_id: z.string
     .nullable()
     .catch(null);
 
-// Merch evidence reads the remaining attributes by presence only.
 const PresenceSchema = z.array(MarketplaceEntrySchema).optional();
 
 const ItemAttributesSchema = z.object({
@@ -133,7 +132,6 @@ export const ItemSearchResultsSchema = z.object({
 
 export type CatalogItem = z.infer<typeof ItemSchema>;
 
-/** What a catalog item shows about its listing: Merch evidence plus what the parent fallback reads. */
 export const readCatalogListingEvidence = (item: CatalogItem, marketplaceId: string) => {
     const attributes = item.attributes;
     const family = readVariationFamily(item, marketplaceId);
@@ -168,7 +166,6 @@ export const readCatalogListingEvidence = (item: CatalogItem, marketplaceId: str
     };
 };
 
-// A variant names its parent; a parent lists its variants. Either way the family shares one rank.
 export const readVariationFamily = (
     item: Pick<CatalogItem, 'asin' | 'relationships'>,
     marketplaceId: string
@@ -187,8 +184,6 @@ export const readVariationFamily = (
 
 const MERCH_LISTING_ATTRIBUTES = ['part_number', 'list_price'] as const;
 
-// The SP-API product types of everything Merch sells: shirts, hoodies and tanks, jackets, hats,
-// tote and crossbody bags, PopSockets grips, phone cases, mugs and tumblers, and pillows.
 const MERCH_PRODUCT_TYPES: ReadonlySet<string> = new Set([
     'SHIRT',
     'SWEATSHIRT',

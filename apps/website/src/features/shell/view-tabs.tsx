@@ -3,16 +3,6 @@ import { useLocation } from 'react-router-dom';
 import { useViewTabHint } from './use-view-tab-hint';
 import { resolveSelectedView, views } from './view-tabs-model';
 
-/**
- * The view switcher: stock primary link tabs (routed by the shell's React Aria
- * RouterProvider, so selection follows the URL). Hovering a built view shows a
- * tooltip naming its `g` shortcut; views not built yet keep HeroUI's disabled
- * look (stock, so no hover tooltip: a disabled tab takes no pointer events).
- *
- * The tooltip is anchored to the hovered tab rather than wrapping its label: a
- * Tooltip.Trigger inside a link tab is a nested focusable that swallows the
- * tab's pointer press, so clicking a tab did nothing.
- */
 export const ViewTabs = () => {
     const { pathname } = useLocation();
     const hint = useViewTabHint();
@@ -35,7 +25,6 @@ export const ViewTabs = () => {
                                     <Tabs.Indicator />
                                 </Tabs.Tab>
                             ) : (
-                                // HeroUI's disabled look; a disabled tab takes no pointer, so it says why in text.
                                 <Tabs.Tab
                                     className="view-tabs__soon"
                                     id={view.id}
@@ -51,6 +40,7 @@ export const ViewTabs = () => {
                 </Tabs.ListContainer>
             </Tabs>
             <Tooltip
+                // WARNING: a Tooltip.Trigger inside a link tab swallows its pointer press; keep this anchored outside
                 isOpen={hint.view !== null}
                 onOpenChange={open => {
                     if (!open) {

@@ -23,15 +23,12 @@ const CATALOG_SEARCH_POLL_INTERVAL_MS = 2 * 1000;
 type CatalogSearchResolution = Awaited<ReturnType<typeof resolveCatalogSearchRequest>>;
 type CatalogSearchRun = NonNullable<Awaited<ReturnType<typeof getCatalogSearchRun>>>;
 
-/** The Amazon search run that answered: which run, when Amazon was searched, and how many hits. */
 export interface CollectedKeywordHead {
     runId: string;
     searchedAt: string;
     resultCount: number;
 }
 
-// Polling is the fallback; the worker runs in this process and announces completion, which ends the
-// wait at once.
 const sleepUntilCompleted = async (delayMs: number, queryId: string) => {
     let unsubscribe = () => {};
     await new Promise<void>(resolve => {
@@ -132,8 +129,6 @@ export const awaitCatalogSearchRetrieval = async (
     if (prepared.kind === 'ready') {
         return await buildSearchResponse(prepared.runId, 'last-known', signal, timeoutMs, deps);
     }
-    // Stored evidence of any age answers at once with its searchedAt; resolution has already
-    // queued its refresh as background work.
     if (prepared.staleRunId) {
         return await buildSearchResponse(
             prepared.staleRunId,
@@ -167,9 +162,6 @@ export const awaitCatalogSearchRetrieval = async (
     return await buildSearchResponse(runId, 'blocking', signal, timeoutMs, deps);
 };
 
-// A stored run's Products are known, so they answer last-known and refresh in the background; a
-// fresh search may surface Products RankWrangler has never resolved, which it waits for, so the
-// stored catalog holds them once this returns.
 const buildSearchResponse = async (
     runId: string,
     fetchPolicy: 'blocking' | 'last-known',

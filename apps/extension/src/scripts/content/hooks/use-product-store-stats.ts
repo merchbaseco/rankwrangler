@@ -5,7 +5,6 @@ import type {
 	ProductStoreStats,
 } from "@/scripts/types/product-messages";
 
-/** Debug widget only: the service worker's Product cache size and in-flight requests. */
 export const useProductStoreStats = () =>
 	useQuery({
 		queryKey: ["productStoreStats"],

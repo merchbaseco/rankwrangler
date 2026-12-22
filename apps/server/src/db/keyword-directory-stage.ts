@@ -2,18 +2,10 @@ import { sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { keywordDirectoryFilters } from '@/api/keyword-directory-input';
 
-// Stage comes from durable target state alone: a keyword whose target is disabled is untracked, a
-// trial without enough Merch is dropped, and tracked means it passed or a user asked. Both
-// expressions read the `d` (keyword_directory) alias.
 export const keywordStageSql = sql`case when d.tracking='dropped' then 'dropped'
     when not d.enabled then 'untracked'
     when d.tracking='trial' then 'trial' else 'graduated' end`;
 
-/**
- * A stage selection restated over the directory columns, so a scan filters on plain columns
- * before computing anything per row. It matches `keywordStageSql` exactly; an empty selection is
- * `true`.
- */
 export const keywordStageTargetSql = (stage: string | readonly string[]) => {
     const stages = typeof stage === 'string' ? (stage === 'all' ? [] : [stage]) : stage;
     if (!stages.length) return sql`true`;

@@ -1,6 +1,5 @@
 import type { Database } from '@/db/index';
 
-/** The observed refill rate and measured costs admission plans with; null until all are known. */
 export const getKeepaAdmissionCapacity = async (
     database?: Pick<Database, 'select'>
 ): Promise<{

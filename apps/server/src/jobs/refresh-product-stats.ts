@@ -4,8 +4,6 @@ import { db } from '@/db/index';
 import { readProductStats, refreshProductStats } from '@/db/product-stats';
 import { defineJob } from './job-router';
 
-// Every five minutes: recount the stored Product and provider-call snapshot in one pass. The
-// exclusive queue holds one tick queued or running, so a slow pass never has others piling up.
 export const refreshProductStatsJob = defineJob('refresh-product-stats', {
     startupSummary: 'every five minutes; recounts the Product and provider-call snapshot',
 })
@@ -18,7 +16,6 @@ export const refreshProductStatsJob = defineJob('refresh-product-stats', {
         return { observedAt: observedAt.toISOString() };
     });
 
-/** Sends one count when no snapshot exists yet, and describes the snapshot for startup. */
 export const sendMissingProductStatsRefresh = async (boss: PgBoss) => {
     const stats = await readProductStats();
     if (stats) {

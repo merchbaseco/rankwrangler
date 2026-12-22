@@ -8,13 +8,8 @@ import { useRowMenuTarget } from '@/hooks/use-row-menu-target';
 import { exploreKeywordHref, keywordHref } from './product-keyword-links';
 import type { ProductKeyword } from './use-product-keywords';
 
-/** The Keyword cell carries this attribute so a right-click finds its row. */
 export const keywordRowAttribute = 'data-keyword-row-id';
 
-/**
- * One context menu for the keywords grid, opened by right-click or from a
- * focused row with the platform shortcut (useRowMenuTarget).
- */
 export const KeywordRowMenu = ({
     children,
     keywords,
@@ -36,8 +31,11 @@ export const KeywordRowMenu = ({
 
     return (
         <ContextMenu>
-            {/* The trigger is inline-block by default; block lets the grid fill its widget. */}
-            <ContextMenu.Trigger className="block" {...triggerProps}>
+            <ContextMenu.Trigger
+                // WARNING: the trigger is inline-block by default; block lets the grid fill its widget
+                className="block"
+                {...triggerProps}
+            >
                 {children}
             </ContextMenu.Trigger>
             <ContextMenu.Popover>

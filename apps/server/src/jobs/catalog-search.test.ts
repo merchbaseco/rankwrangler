@@ -261,7 +261,6 @@ const createDeps = (overrides: Record<string, unknown> = {}) => ({
         async (_id: string, _startedAt?: Date, _retryAt?: Date) => undefined
     ),
     notifyCompleted: mock(() => {
-        // Completion delivery is asserted through mock calls.
     }),
     ...Object.fromEntries(
         Object.entries(overrides).map(([key, implementation]) => [

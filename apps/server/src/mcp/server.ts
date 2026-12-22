@@ -97,8 +97,6 @@ const keywordInputSchema = z
         {
             cursor: keywordDirectoryCursor
                 .extend({
-                    // MCP clients such as Antigravity require a single items schema.
-                    // Keep the exact positional checks when parsing a returned cursor.
                     key: z
                         .array(z.union([z.number(), z.string()]))
                         .pipe(keywordDirectoryCursor.shape.key),

@@ -25,11 +25,6 @@ const defaultSearchDeps: McpProductSearchDeps = {
     consumeServiceAccountUsageForRequest,
 };
 
-/**
- * Reads go through the public tRPC procedures, except Product search: MCP search also collects a
- * never-seen term's first Amazon page (see `searchProductsCollectingTerm`). The browser extension
- * reports each Amazon search here once per session, so a term people search is collected too.
- */
 export const createRankWranglerMcpDataSource = (
     ctx: Context,
     searchDeps: McpProductSearchDeps = defaultSearchDeps

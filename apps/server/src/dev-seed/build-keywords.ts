@@ -3,16 +3,6 @@ import type { BuilderContext, DevSeedPlan, PlanRows } from '@/dev-seed/types';
 import { keywordPopularity } from '@/services/keyword-standing-policy';
 import { getShortNameInputFingerprint } from '@/services/product-short-name-request';
 
-/**
- * Keyword standing, membership, and score history over the seeded Search runs, plus stored short
- * names, so the Keywords and Product research reads render populated shelves, trends and names.
- *
- * Each Catalog query becomes a tracked keyword target whose head is its newest run's active
- * Merch Products in placement order, scored by the shipped popularity policy. Twelve weekly
- * observations walk toward that score so the trend and seven-day delta have a shape. Cutouts are
- * deliberately not seeded: a stored object key would point at an R2 asset that does not exist.
- */
-
 const TREND_WEEKS = 12;
 const SHORT_NAME_SHARE = 0.75;
 
@@ -72,7 +62,6 @@ export const buildKeywords = (
                 product =>
                     product?.isMerchListing === true && product.amazonListingStatus !== 'deleted'
             );
-        // Half the keywords had a page-one check in the last day, so mined-today is not empty.
         const observedAt =
             targets.length % 2 === 0
                 ? shiftMs(context.now, -random.int(1, 20) * HOUR_MS)
@@ -96,7 +85,6 @@ export const buildKeywords = (
             headProductIds: head.map(product => product?.id as string),
             headObservedAt: observedAt,
             firstObservedAt: runs[0].sourceCompletedAt as Date,
-            // Two keywords are due so the queued count and status have something to show.
             nextCheckAt:
                 targets.length < 2
                     ? shiftMs(context.now, -random.int(1, 6) * HOUR_MS)
@@ -133,7 +121,6 @@ export const buildKeywords = (
             nonMerchProducts: 0,
             newMerchMemberships: 0,
         });
-        // Expansion already ran, so the directory status follows the page-one schedule.
         autocomplete.push({
             queryId: query.id as string,
             stage: 'complete',
@@ -142,7 +129,6 @@ export const buildKeywords = (
             completedAt: observedAt,
             nextDueAt: observedAt,
         });
-        // Rising and falling keywords: the walk starts away from today's score and closes in.
         let walk = score - random.int(5, 45);
         for (let week = TREND_WEEKS - 1; week >= 0; week -= 1) {
             walk =
@@ -201,7 +187,6 @@ const time = (value: Date | undefined) => value?.getTime() ?? 0;
 const tierFor = (score: number) =>
     score >= 75 ? ('hot' as const) : score >= 35 ? ('warm' as const) : ('cold' as const);
 
-/** Seed titles end in a garment ("... T-Shirt"); the design name is what precedes it. */
 const shortNameFor = (title: string) => {
     const words = title.split(/\s+/u).filter(Boolean);
     return words.slice(0, Math.max(1, Math.min(4, words.length - 1))).join(' ');

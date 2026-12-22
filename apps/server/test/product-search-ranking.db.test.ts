@@ -70,8 +70,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
         });
 
         it('ranks estimated monthly sales above sparse badges and pages without gaps or repeats', async () => {
-            // 100 · (300,000 / rank) on all three segments: rank 3,000 → 10,000 (head);
-            // 60,000 → 500 (between the bends); 600,000 → 50 and 1M → 30 (tail).
             const curve = {
                 knots: [30_000, 300_000],
                 logSalesAtKnots: [Math.log(1_000), Math.log(100)],
@@ -79,7 +77,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                 tailSlope: -1,
             } as const;
             await insertProduct('B0STRONG01', { rootCategoryBsr: 3_000 });
-            // Seasonal surges: the current rank leads, not the lagging 30-day average.
             await insertProduct('B0AVERAGE1', {
                 rootCategoryBsr: 60_000,
                 keepaBsrAverage30: 900_000,
@@ -88,7 +85,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                 rootCategoryBsr: 60_000,
                 keepaBsrAverage30: 900_000,
             });
-            // Outside Clothing the curve says nothing, whatever the rank.
             await insertProduct('B0PHONECAS', {
                 rootCategoryBsr: 1_000,
                 rootCategoryId: 2_335_752_011,

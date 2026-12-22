@@ -1,29 +1,14 @@
-/**
- * Small deterministic generator so a seed run is varied but reproducible: the
- * same seed string always produces the same catalog, the same rank curves, and
- * the same keyword drift, while a new seed produces a different plausible week.
- * Lehmer's multiplicative generator, because it needs no bitwise arithmetic and
- * every intermediate stays inside a double.
- */
-
 const MODULUS = 2_147_483_647;
 const MULTIPLIER = 48_271;
 const HASH_MULTIPLIER = 31;
 
 export interface SeededRandom {
-    /** Uniform float in [min, max). */
     between(min: number, max: number): number;
-    /** True with the given probability. */
     chance(probability: number): boolean;
-    /** Uniform integer in [min, max]. */
     int(min: number, max: number): number;
-    /** Uniform float in [0, 1). */
     next(): number;
-    /** Uniform element of a non-empty list. */
     pick<T>(values: readonly T[]): T;
-    /** Approximately normal deviate, mean 0 and standard deviation 1. */
     normal(): number;
-    /** A copy of the list in a deterministic shuffled order. */
     shuffle<T>(values: readonly T[]): T[];
 }
 
@@ -46,8 +31,6 @@ export const createSeededRandom = (seed: string): SeededRandom => {
         return value;
     };
 
-    // Irwin-Hall with n = 6, rescaled. Cheap, bounded, and smooth enough for
-    // rank jitter and price wobble.
     const normal = () => {
         let sum = 0;
         for (let index = 0; index < 6; index += 1) {
@@ -81,7 +64,6 @@ export const createSeededRandom = (seed: string): SeededRandom => {
     };
 };
 
-/** Polynomial hash into the generator's non-zero state range. */
 const hashSeed = (seed: string) => {
     let hash = 7;
     for (let index = 0; index < seed.length; index += 1) {

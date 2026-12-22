@@ -10,20 +10,15 @@ import {
 } from './rank-history-axis';
 
 export interface RankChartGeometry {
-    /** The exact series, oldest first, as an open path. */
     readonly line: string;
-    /** The line closed down to the plot's floor, filled with each band's halftone. */
     readonly area: string;
-    /** Each tier's rank span on the plot, best (lowest) first; `label` when it is tall enough. */
     readonly bands: readonly {
         readonly tier: BsrTier;
         readonly y: number;
         readonly height: number;
         readonly label: boolean;
     }[];
-    /** Dashed rules at the thresholds between bands. */
     readonly cuts: string;
-    /** Hairlines at the rank ticks. */
     readonly grid: string;
     readonly yTicks: readonly { readonly y: number; readonly label: string }[];
     readonly xTicks: readonly { readonly x: number; readonly label: string }[];
@@ -33,11 +28,8 @@ export interface RankChartGeometry {
         readonly top: number;
         readonly bottom: number;
     };
-    /** Each sample's position, for the pointer and the markers. */
     readonly points: readonly { readonly x: number; readonly y: number }[];
-    /** The best-ranked sample. */
     readonly best: number;
-    /** The time the plot spans, oldest to latest sample, in ms; equal for one sample. */
     readonly span: { readonly start: number; readonly end: number };
 }
 
@@ -48,17 +40,10 @@ export interface RankChartInset {
     readonly top: number;
 }
 
-/** Room for the rank labels (left), the tier rail and names (right) and the dates (below). */
 export const RANK_CHART_INSET: RankChartInset = { bottom: 26, left: 44, right: 68, top: 10 };
 
 const YEAR_SPAN_MS = 400 * 86_400_000;
 
-/**
- * Lays a rank history into a `width × height` drawing: rank rising from the
- * floor (a worse rank climbs) on the fixed tier axis or a log axis fit to it,
- * over the tier bands of that domain, time across. Returns null without a
- * ranked sample; one sample draws flat across.
- */
 export const rankChartGeometry = (
     series: readonly RankPoint[],
     {
@@ -70,11 +55,8 @@ export const rankChartGeometry = (
         width,
     }: {
         height: number;
-        /** Room around the plot; a narrow chart that drops the tier names passes a tighter one. */
         inset?: RankChartInset;
-        /** The most date labels the axis may carry; a narrow chart passes fewer. */
         maxTimeTicks?: number;
-        /** Room held right of the plot, before the tier rail, for a second y axis. */
         rightAxis?: number;
         scale: RankScale;
         width: number;
@@ -144,7 +126,6 @@ export const rankChartGeometry = (
     };
 };
 
-/** A month tick names its year in January once the span runs past a year. */
 const timeLabel = (tick: number, span: number) =>
     span > YEAR_SPAN_MS && new Date(tick).getUTCMonth() === 0
         ? String(new Date(tick).getUTCFullYear())

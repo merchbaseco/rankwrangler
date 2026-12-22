@@ -14,11 +14,6 @@ export type KeepaScheduledRefreshCandidate = {
     asin: string;
 };
 
-/**
- * Admitted Merch Products whose BSR tier makes them due, best BSR first. The due-at expression
- * index (`products_keepa_refresh_due_idx`, see product-refresh-due) yields only due rows, so fresh
- * Products are never read; the sort covers the due set alone, a few dozen rows between runs.
- */
 export const getKeepaScheduledRefreshCandidates = async ({
     limit,
     now = new Date(),
@@ -30,8 +25,7 @@ export const getKeepaScheduledRefreshCandidates = async ({
         return [];
     }
 
-    // Materialized so the due set is read from its index first; ordering the whole query by BSR
-    // would invite a walk of the BSR range filtering out every fresh Product.
+    // WARNING: Keep "due" materialized, or ordering by BSR can walk the BSR range past every fresh Product.
     return await db.execute<KeepaScheduledRefreshCandidate>(sql`
         with due as materialized (
             select ${products.marketplaceId} "marketplaceId", ${products.asin} asin,
@@ -49,7 +43,6 @@ export const getKeepaScheduledRefreshCandidates = async ({
         limit ${limit}`);
 };
 
-/** How much work the scheduled top-up keeps queued: about half an hour of the plan's refill. */
 export const getKeepaRefreshQueueTarget = async () => {
     const [state] = await db
         .select({ refillRate: keepaCapacityState.refillRate })
@@ -59,8 +52,7 @@ export const getKeepaRefreshQueueTarget = async () => {
         : KEEPA_REFRESH_QUEUE_FALLBACK_TARGET;
 };
 
-// Counts work that is due or in flight. Items backing off after a failure wait up to a day and must
-// not make the queue look full, or a run of failures would starve the top-up.
+// WARNING: Do not count items in failure backoff (up to a day), or failures make the queue look full.
 export const countQueuedKeepaRefreshes = async (now = new Date()) => {
     const [row] = await db
         .select({ queued: count() })

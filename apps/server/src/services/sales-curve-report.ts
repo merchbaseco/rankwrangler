@@ -5,21 +5,12 @@ import {
     type SalesObservation,
 } from './sales-curve-fit';
 
-/** The rank ranges the accuracy check groups Products into, best rank first. */
 export const ACCURACY_RANGE_EDGES = [
     10_000, 20_000, 40_000, 60_000, 100_000, 150_000, 200_000, 300_000, 400_000, 500_000, 700_000, 1_000_000,
     3_000_000,
 ] as const;
-/** Fewest Products a rank bin needs before its badges are drawn as evidence. */
 const MIN_BIN_PRODUCTS = 8;
 
-/**
- * What the Status page draws from one fit, built with the fit so a page view never analyses
- * Products. `evidence` is the typical badged shirt per log-rank bin, kept only where most of the
- * bin shows a badge (elsewhere the badged few are not typical); its sales are the midpoint of the
- * typical badge's step. `ranges` set how many Products show a badge in each rank range against
- * how many the curve expects: the two agree while the curve is current.
- */
 export const buildSalesCurveReport = (
     observations: readonly SalesObservation[],
     curve: SalesCurve
@@ -65,7 +56,6 @@ export const buildSalesCurveReport = (
 const sum = (rows: readonly SalesObservation[]) =>
     rows.reduce((total, row) => total + row.count, 0);
 
-/** The badge reading half the badged Products are at or above. */
 const medianBadge = (rows: readonly SalesObservation[]) => {
     const sorted = [...rows].sort((a, b) => (a.sold ?? 0) - (b.sold ?? 0));
     let seen = 0;
@@ -78,11 +68,6 @@ const medianBadge = (rows: readonly SalesObservation[]) => {
     return null;
 };
 
-/**
- * The fit's log-rank bins, best rank first, with neighbouring bins merged until each holds
- * MIN_BIN_PRODUCTS: the best ranks hold a few shirts per bin, so without merging they would draw
- * no evidence where the curve bends hardest. A merged bin sits at its Products' mean log rank.
- */
 const evidenceBins = (observations: readonly SalesObservation[]) => {
     const byRank = new Map<number, SalesObservation[]>();
     for (const row of observations) {

@@ -5,9 +5,6 @@ import { SyncPausedError } from '@/services/discovery-types';
 import { persistProductSyncResults } from '@/services/product-retrieval';
 import { searchCatalogItemsByAsins } from '@/services/spapi/search-catalog-items-by-asins';
 
-// Five catalog calls of 20 a minute (about 0.08 calls a second at background priority, behind
-// every live request and sharing the background rate with keyword scans): ~47k stored Products
-// take about eight hours, then the job finds nothing.
 export const VARIATION_BACKFILL_BATCH_SIZE = 20;
 export const VARIATION_BACKFILL_BATCHES_PER_RUN = 5;
 
@@ -23,11 +20,6 @@ const defaultDeps: BackfillDeps = {
     persistProductSyncResults,
 };
 
-/**
- * Re-reads stored Products whose variation relationships were never asked for. The normal product
- * write folds each variant into its parent family (merging duplicate rows and recording aliases),
- * so this only has to fetch them; it stops finding work once every Product has been checked.
- */
 export const backfillProductVariations = async (deps: BackfillDeps = defaultDeps) => {
     let checked = 0;
     let batches = 0;
@@ -44,7 +36,6 @@ export const backfillProductVariations = async (deps: BackfillDeps = defaultDeps
                 { priority: 'background' }
             );
         } catch (error) {
-            // Paused sync stops background Catalog work; try again next run.
             if (error instanceof SyncPausedError) break;
             throw error;
         }

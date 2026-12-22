@@ -12,10 +12,6 @@ import {
 } from './status-panel';
 import { useKeywordOverview } from './use-keyword-overview';
 
-/**
- * Keywords health at a glance: graduated keywords, 24h growth and checks, and freshness of
- * graduated terms. The discovery funnel and search-suggestion sweep sit further down the page.
- */
 export const StatusKeywords = () => {
     const { facets, stages } = useKeywordOverview();
     const total = stages
@@ -57,7 +53,6 @@ export const StatusKeywords = () => {
     );
 };
 
-/** Pause or resume automatic keyword sync: instantly reversible, so no confirmation. */
 const SyncControl = () => {
     const sync = useSyncControl();
     if (sync.paused === null) {

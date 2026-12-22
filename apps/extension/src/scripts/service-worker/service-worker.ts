@@ -22,7 +22,6 @@ browser.runtime.onInstalled.addListener(() => {
 	log.success("Extension installed");
 });
 
-// Handle messages from popup and content scripts
 browser.runtime.onMessage.addListener(
 	(
 		message:

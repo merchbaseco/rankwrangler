@@ -11,7 +11,6 @@ export const ThemeToggle = () => {
         <Tooltip>
             <Button
                 aria-label={label}
-                // Phones reach the theme from Settings; the bar keeps its width for the prompt.
                 className="max-md:hidden"
                 isIconOnly
                 onPress={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}

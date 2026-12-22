@@ -10,10 +10,6 @@ import {
     StatusSection,
 } from './status-panel';
 
-/**
- * Products: active Merch count, 24h growth, auto-tracked `<1M` BSR slice, and sales-history
- * coverage zoomed into that `<1M` set. Full BSR tier counts live in the provider cards below.
- */
 export const StatusProducts = ({ status }: { status: SystemStatus }) => {
     const { products } = status;
     if (!products) {

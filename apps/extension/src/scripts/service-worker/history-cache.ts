@@ -4,15 +4,10 @@ import type { ProductIdentifier } from "../types/product";
 import type { ProductHistoryResponse } from "../types/product-history";
 import { productKey } from "../types/product-messages";
 
-/** History moves daily at most, so a chart reopened within this window costs nothing. */
 const HISTORY_FRESH_MS = 6 * 60 * 60 * 1000;
 const HISTORY_RETAIN_MS = 14 * 24 * 60 * 60 * 1000;
 const inFlight = new Map<string, Promise<ProductHistoryResponse>>();
 
-/**
- * Serves a Product's history from the service worker's cache, joins a request already running for
- * it, or fetches it once. A failed fetch falls back to an older cached copy.
- */
 export const readHistoryCached = async (
 	identity: ProductIdentifier,
 	fetchHistory: () => Promise<ProductHistoryResponse>

@@ -10,8 +10,6 @@ import {
 } from '@/services/keepa-refresh-policy';
 import { getHistoryAdmissionOverload } from '@/services/product-history-overload';
 
-// Counts are refreshed every five minutes; past half an hour the refresh job is failing, and
-// admission waits rather than plan on a population it can no longer vouch for.
 export const PRODUCT_STATS_MAX_AGE_MS = 30 * 60_000;
 const autoCeiling = sql.raw(String(KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD));
 
@@ -26,7 +24,6 @@ export const getHistoryAdmissionForecast = ({
     productCost,
     refillRate,
 }: {
-    // Cohort counts in product_stats: <50k (daily), 50k–300k (2d), 300k–600k (7d), 600k–1M (14d).
     twiceDaily: number;
     daily: number;
     weekly: number;
@@ -34,18 +31,11 @@ export const getHistoryAdmissionForecast = ({
     productCost: number;
     refillRate: number;
 }) => ({
+    // WARNING: Cohort names mislead: twiceDaily (<50k) refreshes daily, daily (50k-300k) every 2 days.
     projectedDailyTokens: (twiceDaily + daily / 2 + weekly / 7 + biweekly / 14) * productCost,
-    // Scheduled refreshes may plan on 90% of the daily refill; the rest covers live requests,
-    // first-time history and keyword searches.
     protectedDailyTokens: refillRate * 60 * 24 * 0.9,
 });
 
-/**
- * Admits the best-BSR waiting listings while forecast refresh spend stays under the protected
- * refill. The standing population comes from the Product count plus every admission made since
- * (this job adds its own under the shared lock), so it is exact for admissions and minutes stale
- * only for BSR and listing changes, well inside the 10% margin.
- */
 export const admitProductHistory = async (
     capacity: HistoryAdmissionCapacity | null,
     now = new Date()
@@ -73,7 +63,7 @@ export const admitProductHistory = async (
             biweekly: stats.historyBiweekly,
             ...capacity,
         });
-        // Literal predicates, so the planner proves the partial candidate index applies.
+        // WARNING: Keep the predicates literal so the planner can prove the partial candidate index applies.
         const candidates = await tx
             .select({ id: products.id, bsr: products.rootCategoryBsr })
             .from(products)

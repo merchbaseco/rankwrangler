@@ -5,14 +5,6 @@ type Page = RouterOutputs['api']['app']['keywordDirectory'];
 export type DirectoryInput = RouterInputs['api']['app']['keywordDirectory'];
 export type DirectoryRow = Page['items'][number];
 
-/**
- * Patches realtime row reads into one grid page: changed terms leave the page,
- * re-reads that still match the filters come back, and a matching arrival
- * joins when its sort key falls inside the page's range (or the page has
- * room at the end of the list). The page re-sorts by the server's sort key
- * and never grows past its size; rows pushed off it remain on the next page,
- * which reads fresh when shown. The total is left to the next read.
- */
 export const patchKeywordPage = (
     previous: Page | undefined,
     updates: readonly DirectoryRow[],
@@ -32,7 +24,6 @@ export const patchKeywordPage = (
         previous.items.filter(row => !changed.has(row.term)).map(row => [row.term, row])
     );
     for (const row of updates) {
-        // Page one takes anything above its last row; later pages only what falls between their ends.
         const afterFirst =
             (input.page ?? 1) === 1 || !first || compareKeys(row.sortKey, first) >= 0;
         const beforeLast = isLastPage || !last || compareKeys(row.sortKey, last) <= 0;
@@ -47,7 +38,7 @@ export const patchKeywordPage = (
     return { ...previous, items };
 };
 
-/** Whether a re-read row still passes the grid's filters (the server's rules, client side). */
+// WARNING: repeats the server's filters; one missing here lets realtime patches keep rows that don't match
 export const matchesDirectory = (row: DirectoryRow, input: DirectoryInput) =>
     (!input.search || row.term.includes(input.search.toLowerCase())) &&
     (!input.stage?.length || (input.stage as readonly string[]).includes(row.stage)) &&
@@ -59,7 +50,6 @@ export const matchesDirectory = (row: DirectoryRow, input: DirectoryInput) =>
     (!input.shelfElite || hasEliteShelf(row) === (input.shelfElite === 'has')) &&
     (!input.merch || row.merch > 0 === (input.merch === 'tracked'));
 
-/** The server's Elite bound on any top-ten shelf product. */
 const hasEliteShelf = (row: DirectoryRow) =>
     row.shelf.some(product => classifyBsr(product.salesRank) === 'elite');
 

@@ -2,23 +2,16 @@ import type { ProductIdentity } from '@/db/product/get-products';
 import type { AmazonListingStatus } from '@/types';
 import { getProducts, type ProductRetrieval } from './product-retrieval';
 
-/** How long one read waits on Products RankWrangler has never resolved before answering pending. */
 const UNKNOWN_PRODUCT_WAIT_MS = 5000;
 
 export interface BasicProduct {
     marketplaceId: string;
     asin: string;
     title: string | null;
-    /** Amazon's main product image; null when none is known. */
     imageUrl: string | null;
-    /**
-     * `pending`: RankWrangler had never resolved this Product and is resolving it now; every
-     * other field is null until a later read.
-     */
     amazonListingStatus: AmazonListingStatus | 'pending';
     firstAvailableAt: string | null;
     category: { id: number; name: string | null } | null;
-    /** Last-known root-category sales rank; reading it never waits on a history refresh. */
     salesRank: number | null;
 }
 

@@ -4,27 +4,13 @@ import { db } from './index';
 
 const MINUTE_MS = 60_000;
 const HALF_HOUR_MS = 30 * MINUTE_MS;
-/** Events are kept this long (prune-event-logs); the fold never counts further back. */
 export const EVENT_LOG_RETENTION_MS = 30 * 24 * 60 * MINUTE_MS;
-/**
- * Each fold recounts at least this far behind the newest whole minute, so an event whose
- * transaction commits a little after its `occurred_at` is still counted.
- */
 export const EVENT_LOG_REFOLD_MS = 15 * MINUTE_MS;
-/** One step counts at most a day of events; a backlog (the first run, an outage) takes steps. */
 const FOLD_STEP_MS = 24 * 60 * MINUTE_MS;
-/** Steps one run takes at most: enough for the whole retention window. */
 const FOLD_MAX_STEPS = 32;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/**
- * Brings `event_log_counts` up to the newest whole minute before `now`. Each step recounts one
- * window of raw events from the watermark (less the refold margin, floored to a half-hour so
- * half-hour rows are recounted whole), writes only the counts that changed, deletes counts whose
- * events are gone, and advances the watermark, all in one transaction. A first run starts at the
- * retention horizon and catches up a day per step.
- */
 export const foldEventLogCounts = async (now = new Date()) => {
     let steps = 0;
     let foldedThrough: Date | null = null;
@@ -44,6 +30,7 @@ const foldStep = async (tx: Transaction, now: Date) => {
         .where(eq(eventLogCountState.id, 1))
         .for('update');
     const target = floorTo(now.getTime(), MINUTE_MS);
+    // WARNING: keep the half-hour floor so half-hour rows are recounted whole
     const from = state
         ? floorTo(
               Math.min(state.foldedThrough.getTime(), target - EVENT_LOG_REFOLD_MS),

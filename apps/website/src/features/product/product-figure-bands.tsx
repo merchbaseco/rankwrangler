@@ -15,7 +15,6 @@ import { heatDisplay, isRatedHeat } from '@/features/keywords/keyword-model';
 import { useElementWidth } from '@rankwrangler/history-chart/use-element-width';
 import type { ProductKeyword } from './use-product-keywords';
 
-/** The last 30 days of rank as the row halftone, at the cell's full width. */
 export const RankHalftoneBand = ({ days, tier }: { days: readonly RankPoint[]; tier: BsrTier }) => {
     const { ref, width } = useElementWidth<HTMLSpanElement>();
     return (
@@ -27,7 +26,6 @@ export const RankHalftoneBand = ({ days, tier }: { days: readonly RankPoint[]; t
     );
 };
 
-/** Ranks as dot columns lit to their strength and inked by their tier (daily or monthly). */
 export const RankDotBand = ({
     label,
     points,
@@ -35,7 +33,6 @@ export const RankDotBand = ({
 }: {
     label: string;
     points: readonly RankPoint[];
-    /** How a point's date reads in the tooltip. */
     when: (iso: string) => string;
 }) => {
     const values = useMemo(() => points.map(point => rankStrength(point.salesRank)), [points]);
@@ -68,7 +65,6 @@ export const RankDotBand = ({
     );
 };
 
-/** Rank drops per day: when the design sold, not only how often. */
 export const DropsBand = ({ days }: { days: readonly { at: string; drops: number }[] }) => {
     const values = useMemo(() => bandLevels(days.map(day => day.drops)), [days]);
     return (
@@ -92,12 +88,7 @@ export const DropsBand = ({ days }: { days: readonly { at: string; drops: number
     );
 };
 
-/**
- * One column per keyword in placement order, lit to its score: page-one
- * placements in the accent, the rest in their heat's ink.
- */
 export const KeywordsBand = ({ keywords }: { keywords: readonly ProductKeyword[] }) => {
-    // Padded to a floor of columns so a handful of keywords reads as a handful, not a wall.
     const values = useMemo(
         () => [
             ...keywords.map(keyword => (keyword.score === null ? null : keyword.score / 100)),
@@ -141,7 +132,6 @@ export const KeywordsBand = ({ keywords }: { keywords: readonly ProductKeyword[]
     );
 };
 
-/** `Oct 2026` for a monthly best. */
 export const formatMonth = (iso: string) =>
     new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC', year: 'numeric' }).format(
         new Date(iso)
@@ -149,8 +139,6 @@ export const formatMonth = (iso: string) =>
 
 const pageOneKey = 'page-one';
 
-/** About one keyword per dot column in a 7-up KPI cell. */
 const KEYWORD_COLUMNS = 28;
 
-/** The 62px band less its rule and an 8px top margin. */
 const SPARK_HEIGHT = 52;

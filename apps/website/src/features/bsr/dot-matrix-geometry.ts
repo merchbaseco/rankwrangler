@@ -1,20 +1,10 @@
 export interface DotMatrixGeometry {
-    /** The unlit dots as one path (drawn in `--dot-off`, transparent on paper). */
     readonly off: string;
-    /** Lit dots grouped by key (a tier, a heat), in first-seen order, one path each. */
     readonly on: readonly { readonly key: string; readonly d: string }[];
     readonly viewBox: string;
-    /** Columns drawn, so callers can map a pointer x back to a value. */
     readonly columns: number;
 }
 
-/**
- * The KPI cells' dot-matrix band (Grid J/K/I): values in 0..1 laid into a
- * grid of dots `gap` apart, each column lit from the bottom up to its value
- * (at least one dot when the value is present). More columns than values
- * repeat a value across its share of the width; a null value leaves its
- * column unlit. `keys` colours each value's lit dots (BSR tier, keyword heat).
- */
 export const dotMatrixGeometry = (
     values: readonly (number | null)[],
     {
@@ -60,10 +50,6 @@ export const dotMatrixGeometry = (
     };
 };
 
-/**
- * Which value a pointer x (in drawing units) reads on a band: the dot column
- * under it, mapped back to the value that column draws. Null off the band.
- */
 export const bandValueIndex = (
     x: number,
     { columns, count, gap = 6 }: { columns: number; count: number; gap?: number }
@@ -75,19 +61,11 @@ export const bandValueIndex = (
     return Math.min(count - 1, Math.floor((column * count) / columns));
 };
 
-/**
- * Counts scaled for a band: each over the largest, square-rooted so a long
- * tail still shows a dot where a linear scale would round it away.
- */
 export const bandLevels = (counts: readonly number[]): number[] => {
     const max = Math.max(0, ...counts);
     return counts.map(count => (max > 0 ? Math.sqrt(count / max) : 0));
 };
 
-/**
- * A series scaled min to max into 0.12..1 (Grid I `norm`), so a flat stretch
- * still shows its floor of dots and the best week fills the column.
- */
 export const seriesLevels = (values: readonly number[]): number[] => {
     if (values.length === 0) {
         return [];
@@ -101,10 +79,6 @@ export const seriesLevels = (values: readonly number[]): number[] => {
 
 const floorLevel = 0.12;
 
-/**
- * A share (0..1) as a left-to-right meter for a band: lit full-height columns
- * up to the share, unlit after; nothing when the share is unknown.
- */
 export const bandMeter = (share: number | null, columns = 100): (number | null)[] =>
     share === null
         ? []

@@ -2,19 +2,13 @@ import { Checkbox, CheckboxGroup, Label, ListBox, Radio, RadioGroup, Select } fr
 import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { cn } from '@/lib/utils';
 
-/** One sidebar option: its value, label, optional dot scope and result count. */
 export interface FilterOption<T extends string> {
     readonly value: T;
     readonly label: string;
-    /** A scope class for the leading dot (`tier-hot`, `heat-warm`); omitted draws none. */
     readonly dot?: string;
     readonly count?: number | null;
 }
 
-/**
- * A multi-select group of stock Checkboxes under its own Label (the group's
- * heading and accessible name), each trailing its count (Grid J Tier, Niche).
- */
 export const FilterChecks = <T extends string>({
     label,
     onChange,
@@ -45,7 +39,6 @@ export const FilterChecks = <T extends string>({
     </CheckboxGroup>
 );
 
-/** A single choice of stock Radios under its Label, with counts (Grid J Published). */
 export const FilterRadios = <T extends string>({
     label,
     onChange,
@@ -81,7 +74,6 @@ export const FilterRadios = <T extends string>({
     </RadioGroup>
 );
 
-/** A stock full-width Select under its Label, over a fixed list (Grid J Sort by, Price). */
 export const FilterSelect = <T extends string>({
     label,
     onChange,
@@ -121,7 +113,6 @@ export const FilterSelect = <T extends string>({
     </Select>
 );
 
-/** `214`, `612,904`, `2.41M`: counts stay exact until they need a unit. */
 export const formatFilterCount = (count: number) =>
     count >= 1_000_000 ? `${(count / 1_000_000).toFixed(2)}M` : formatCount(count);
 

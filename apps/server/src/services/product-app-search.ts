@@ -20,13 +20,6 @@ const cachedTotal = createSwrCache<Awaited<ReturnType<typeof countStoredProducts
     runRefresh: runBackground,
 });
 
-/**
- * The dashboard's Product search: the shared stored search plus already-generated short names,
- * cutouts and a 30-day BSR sparkline per item, read in the same statement as the page, and the
- * result total (exact up to a bound, then a planner estimate; fresh per filter for a minute, then
- * served while a background count replaces it). Enrichment never starts generation; the public
- * search contract is unchanged.
- */
 export const searchAppProducts = async (
     input: StoredProductSearchInput & { recordInterest?: boolean }
 ) => {

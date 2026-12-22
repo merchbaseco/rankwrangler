@@ -5,13 +5,6 @@ import type { ProductIdentity } from './product-identity';
 
 const NEARBY_LIMIT = 6;
 
-/**
- * The best-ranked live Merch designs sharing this product's niche: one
- * `product.search` page by BSR, one extra row requested so dropping the
- * product itself still leaves a full row. Disabled until a niche is known and
- * the caller wants it (the Same niche list is shown, or the page's own reads
- * have landed), so it never competes with the page's first reads.
- */
 export const useNearbyProducts = (
     identity: ProductIdentity,
     niche: NicheFacet | null,

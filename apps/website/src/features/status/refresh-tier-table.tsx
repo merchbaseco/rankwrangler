@@ -5,11 +5,6 @@ import { Icon } from '@/components/ui/icon';
 import { formatCount, type RefreshTier } from './status-model';
 import { StatusBlock } from './status-panel';
 
-/**
- * A provider's refresh tiers: which BSR slice of the catalog it calls how often, and how many
- * Products sit in each. One line per tier; a tier whose rule needs more words than its label
- * carries them in an info tooltip.
- */
 export const RefreshTierTable = ({
     label,
     tiers,
@@ -17,7 +12,6 @@ export const RefreshTierTable = ({
     label: string;
     tiers: readonly RefreshTier[] | undefined;
 }) => {
-    // A phone drops the Sync column: the cadence already says which tiers run on their own.
     const isPhone = !useMediaQuery('(min-width: 48rem)', { initializeWithValue: true });
     const autoTiers = (tiers ?? []).filter(tier => tier.isAutoRefresh);
     const automatic = autoTiers.reduce((sum, tier) => sum + tier.count, 0);

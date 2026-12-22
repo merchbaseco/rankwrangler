@@ -15,13 +15,6 @@ export interface MerchReclassificationDeps {
     log: (message: string) => void;
 }
 
-/**
- * Re-fetches up to `limit` stored listings in SP-API batches and writes them back through the
- * Product upsert, where the latest verdict wins: fresh evidence promotes and demotes alike. A dry
- * run fetches and tallies without writing. Transition keys read `before->after`; a listing SP-API
- * didn't return is `missing` and keeps its stored status. A paused sync stops the run before the
- * batch it interrupted, so `lastAsin` is where the next run resumes.
- */
 export const reclassifyMerchListings = async (
     input: { afterAsin: string; limit: number; dryRun: boolean },
     deps: MerchReclassificationDeps

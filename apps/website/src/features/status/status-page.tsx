@@ -11,13 +11,6 @@ import { StatusSalesCurve } from './status-sales-curve';
 import { useRefreshTiers } from './use-refresh-tiers';
 import { useSystemStatus } from './use-system-status';
 
-/**
- * System Status (`/status`, admins only): one top-down read of the system, what says it works
- * first. Products and Keywords side-by-side (one health bar each), Keepa and SP-API usage above
- * their refresh tiers, the sales curve, keyword discovery pipelines (funnel and search
- * suggestions), then the event log explorer. A failing health check adds one alert at the top.
- * Everyone else goes to Explore.
- */
 export const StatusPage = () => {
     const access = useAdminAccess();
     if (access.isLoading) {
@@ -57,7 +50,6 @@ const StatusOverview = () => {
     );
 };
 
-/** One slim alert while `/api/health` is degraded, naming what failed; nothing while it is ok. */
 const HealthAlert = ({ status }: { status: SystemStatus }) => {
     const failing = failingChecks(status);
     if (failing.length === 0) {

@@ -35,7 +35,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Sales curve observ
         expect(observations.reduce((sum, row) => sum + row.count, 0)).toBe(3);
         expect(badged?.count).toBe(2);
         expect(observations.find(row => row.sold === null)?.count).toBe(1);
-        // Bins are an eighth of ln(BSR) wide, so a bin's rank sits within 6.5% of the real one.
         expect(Math.abs(Math.log((badged?.bsr ?? 0) / 300_000))).toBeLessThan(1 / 16);
     });
 });

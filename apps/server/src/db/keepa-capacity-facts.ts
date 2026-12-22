@@ -6,11 +6,6 @@ import { measuredKeepaCost } from './keepa-measured-costs';
 const hourAgo = sql`timezone('UTC',now())-interval '60 minutes'`;
 const dayAgo = sql`timezone('UTC',now())-interval '24 hours'`;
 
-/**
- * Everything a reservation decides on besides the bucket, in one statement of primary-key and
- * index range reads: measured costs, unsettled spend reserved in the last hour, the day's pilot-cap
- * counts, and whether an interactive attempt opened in the last five minutes is still waiting.
- */
 export const readKeepaReservationFacts = async (
     tx: Pick<typeof db, 'execute'>,
     attempt: { operation: KeepaCapacityOperation; keywordId: string | null }

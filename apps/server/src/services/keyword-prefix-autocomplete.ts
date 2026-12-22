@@ -14,8 +14,6 @@ const defaults = {
     release: releasePrefixAutocomplete,
 };
 
-// One Amazon autocomplete call with a prefix as the seed. Suggestions that name a Merch product and
-// keep the prefix ("teacher" -> "teacher tumbler") become keyword trials.
 export const expandPrefixAutocomplete = async (prefixId?: string, deps = defaults) => {
     const work = await deps.claim(new Date(), prefixId);
     if (!work) return { didWork: false, kind: 'idle' as const, nextWakeAt: null };

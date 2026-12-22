@@ -26,7 +26,6 @@ describe('apparel title pattern', () => {
             'V-Neck T-Shirt',
         ])
             expect(APPAREL_TITLE_PATTERN.test(title)).toBe(true);
-        // Other Merch product types are not judged by clicked titles: ordinary brands sell them.
         for (const title of [
             'Halloween Makeup Kit',
             'Christmas Lights',
@@ -116,7 +115,6 @@ describe('Brand Analytics accumulator', () => {
 
 describe('latest Brand Analytics week', () => {
     it('picks the latest Sunday–Saturday week Amazon has had two days to publish', () => {
-        // 2026-10-24 is a Saturday.
         expect(latestBrandAnalyticsWeek(new Date('2026-10-27T00:00:00Z'))).toEqual({
             weekStart: '2026-10-18',
             weekEnd: '2026-10-24',

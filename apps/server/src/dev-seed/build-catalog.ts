@@ -15,38 +15,15 @@ import {
     seedAudienceForTerm,
 } from '@/dev-seed/vocabulary';
 
-/**
- * The canonical catalog the dashboard opens onto: Products, the facet values
- * that populate the filter sidebar, and the Keepa categories their ranks are
- * measured in.
- *
- * Every Product is refreshed inside the freshness window, deliberately. A stale
- * `keepa_fetched_at` would make the first dashboard read schedule real provider
- * work, and a seeded database must never reach for Keepa or SP-API.
- */
-
-/**
- * Inside PRODUCT_DEFAULT_MAX_AGE_MS (48h) with margin, so no dashboard read
- * finds a stale Product and schedules provider work. The spread still straddles
- * 24 hours, which is where the catalog's "last updated" filter cuts, so that
- * filter partitions the catalog instead of matching all of it.
- */
 const MAX_FETCH_AGE_MS = 44 * HOUR_MS;
 const RECENT_FETCH_SHARE = 0.45;
 
-/** Delisting only touches non-Merch rows, so every Merch count agrees with Explore. */
 const LISTING_STATUS_DELETED_RATE = 0.4;
-/** Most designs belong to a niche the seed also searches, so shelves fill from the niche. */
 const FEATURED_AUDIENCE_SHARE = 0.8;
 const MERCH_LISTING_RATE = 0.9;
-/** Products off the Explore table (non-Merch, delisted, unranked) that still carry history. */
 const OFF_TABLE_HISTORY_SHARE = 0.5;
 const FACETS_READY_RATE = 0.86;
 const FACETS_ERROR_RATE = 0.04;
-/**
- * Every third Product was first available inside Explore's 60-day window, so its published band
- * has a shape. Chosen by position, not a draw, so the rest of the seeded stream stays put.
- */
 const RECENT_LAUNCH_EVERY = 3;
 
 export interface CatalogBuild {
@@ -54,9 +31,7 @@ export interface CatalogBuild {
     readonly productFacetValues: DevSeedPlan['productFacetValues'];
     readonly productFacets: DevSeedPlan['productFacets'];
     readonly keepaCategories: DevSeedPlan['keepaCategories'];
-    /** The same Products in the shape later builders consume. */
     readonly seedProducts: readonly SeedProduct[];
-    /** The search terms Search mines, one per featured niche. */
     readonly featuredTerms: readonly string[];
 }
 
@@ -100,14 +75,11 @@ export const buildCatalog = (context: BuilderContext): CatalogBuild => {
         const id = mintId('product');
         const asin = mintSeedAsin(index + 1);
         const audience = pickAudience();
-        // The secondary niche ranges the whole vocabulary, so every facet stays live.
         const secondaryAudience = random.pick(SEED_AUDIENCES);
         const title = buildTitle(context, audience.nouns);
         const category = random.pick(SEED_CATEGORIES);
 
         const isMerchListing = random.chance(MERCH_LISTING_RATE);
-        // Every Merch design on the table is ranked and listed; the rank-less
-        // and delisted rows sit off it, where the empty states still need them.
         const onTable = isMerchListing;
         const { demand, rank: rootCategoryBsr } = drawSeedDemand(
             context,
@@ -119,7 +91,6 @@ export const buildCatalog = (context: BuilderContext): CatalogBuild => {
         const keepaFetchedAt = pickFetchedAt(context);
         const spApiFetchedAt = pickFetchedAt(context);
         const createdAt = shiftMs(now, -random.between(0, options.dayCount * DAY_MS));
-        // Every card carries a 30-day sparkline; off-table rows exercise the empty chart.
         const hasHistory = onTable || random.chance(OFF_TABLE_HISTORY_SHARE);
         const launchedAt = shiftMs(
             now,
@@ -155,7 +126,6 @@ export const buildCatalog = (context: BuilderContext): CatalogBuild => {
             brand: random.pick(SEED_BRANDS),
             isMerchListing,
             amazonListingStatus: listingStatus,
-            // Only a Merch listing carries persisted seller bullets.
             bullet1: isMerchListing ? random.pick(SEED_DESIGN_BULLETS) : null,
             bullet2: isMerchListing && random.chance(0.6) ? random.pick(SEED_DESIGN_BULLETS) : null,
             thumbnailUrl: buildThumbnailDataUri(context, title),
@@ -211,7 +181,6 @@ export const buildCatalog = (context: BuilderContext): CatalogBuild => {
     };
 };
 
-/** "Funny Cat Mom Vintage Retro T-Shirt" — the shape Merch titles actually take. */
 const buildTitle = (context: BuilderContext, nouns: readonly string[]) => {
     const { random } = context;
     const lead = random.chance(0.55) ? `${random.pick(SEED_SENTIMENTS)} ` : '';
@@ -222,7 +191,6 @@ const buildTitle = (context: BuilderContext, nouns: readonly string[]) => {
     );
 };
 
-/** Straddles the 24-hour filter boundary while staying inside the freshness window. */
 const pickFetchedAt = (context: BuilderContext) => {
     const { now, random } = context;
     return random.chance(RECENT_FETCH_SHARE)

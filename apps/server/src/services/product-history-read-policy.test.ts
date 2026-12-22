@@ -20,7 +20,6 @@ describe('isHistoryWindowCovered', () => {
     });
 
     it('accounts for newer listings and sparse 7-day gaps when keepaFetchedAt is absent', () => {
-        // Listing first tracked 30 days ago while caller asks for 90 days.
         expect(
             isHistoryWindowCovered({
                 points: [createPoint('2026-07-12T00:00:00.000Z')],
@@ -30,7 +29,6 @@ describe('isHistoryWindowCovered', () => {
             })
         ).toBeTrue();
 
-        // Point within 7-day tolerance of window start.
         expect(
             isHistoryWindowCovered({
                 points: [createPoint('2026-05-14T00:00:00.000Z')],
@@ -39,7 +37,6 @@ describe('isHistoryWindowCovered', () => {
             })
         ).toBeTrue();
 
-        // Point far after both window start and listing origin.
         expect(
             isHistoryWindowCovered({
                 points: [createPoint('2026-07-20T00:00:00.000Z')],
@@ -53,7 +50,6 @@ describe('isHistoryWindowCovered', () => {
 
 describe('resolveProductHistoryReadPlan', () => {
     it('serves stored history without Keepa work when within the product tier cadence', () => {
-        // 300k–600k weekly tier, fetched 3 days ago (>12h old, still within 7d cadence).
         const product = createProduct({
             rootCategoryBsr: 450_000,
             keepaFetchedAt: '2026-08-03T12:00:00.000Z',

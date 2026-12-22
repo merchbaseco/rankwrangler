@@ -35,11 +35,6 @@ const cursorSchema = z.object({
 });
 export class InvalidProductSearchCursorError extends Error {}
 
-/**
- * Keyset paging for one sort. `ranking` carries the computed sort values: `relevance` (see
- * relevanceColumn) and `monthlySales` (see monthlySalesSortColumn). Every order ends with the
- * Product id, and the cursor holds the last row's sort value and id.
- */
 export const productSearchSort = (
     input: StoredProductSearchInput,
     ranking: { relevance: SQL<number>; monthlySales: SQL<number | null> }
@@ -76,7 +71,6 @@ export const productSearchSort = (
         },
     } satisfies Record<StoredProductSearchInput['sort'], SortDefinition>;
     const definition = definitions[sort];
-    // Paging fields stay out of the scope so a cursor survives page-size and offset changes.
     const { cursor: _cursor, limit: _limit, page: _page, pageSize: _pageSize, ...filters } = input;
     const scope = createHash('sha256').update(JSON.stringify(filters)).digest('base64url');
     let after: SQL | undefined;

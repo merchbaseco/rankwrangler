@@ -37,18 +37,9 @@ type DirectoryRow = {
     total: number;
 };
 
-/**
- * One directory page with the total under the request's filters. `page` reads by offset and
- * ignores the cursor; otherwise keyset paging continues from `cursor`. Reading specific `terms`
- * ignores the stage, freshness and sidebar filters so callers can re-evaluate a row.
- */
 export const readKeywordDirectory = (input: KeywordDirectoryReadInput, options?: ReadOptions) =>
     readDirectory<DirectoryRow>(input, options, false);
 
-/**
- * A directory page with each row's research detail (`keywordDetailColumns`), read in the same
- * statement as the page.
- */
 export const readKeywordDirectoryWithDetail = async (
     input: KeywordDirectoryReadInput,
     options?: ReadOptions
@@ -60,9 +51,7 @@ export const readKeywordDirectoryWithDetail = async (
     );
     const items = result.items.map(({ storedMedianBsr, storedFreshCount, ...item }) => {
         const row = withKeywordDetail(item, result.view.asOf);
-        // A dropped or untracked keyword (no freshness) keeps the shelf measures of its last check,
-        // which its sort, filters and facets read: show those, not live ones, so the row agrees
-        // with where it sorts. Live keywords' stored shelf trails the live one by under an hour.
+        // WARNING: dropped and untracked rows show the stored shelf, not the live one, to agree with how they sort
         return item.freshness === null
             ? { ...row, medianBsr: storedMedianBsr, freshCount: storedFreshCount }
             : row;
@@ -128,7 +117,6 @@ const readDirectory = async <Row extends DirectoryRow>(
     const view: KeywordDirectoryView = { asOf, sort };
     return {
         items,
-        // A page past the end carries no window total, so only then is it counted on its own.
         total:
             rows[0]?.total ??
             (cursor || (input.page ?? 1) > 1
@@ -146,7 +134,6 @@ const readDirectory = async <Row extends DirectoryRow>(
 const utcTimestamp = (value: string | null) =>
     value === null ? null : new Date(`${value.replace(' ', 'T')}Z`).toISOString();
 
-// The stored shelf measures over the page's `keyword_directory d` row.
 const storedShelfColumns = (asOf: string) => sql`d.shelf_median_bsr "storedMedianBsr",
     (select count(*)::int from unnest(d.shelf_first_available) fa
         where fa>=${asOf}::timestamp-${KEYWORD_FRESH_DAYS}*interval '1 day') "storedFreshCount"`;

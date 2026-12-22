@@ -5,7 +5,6 @@ export type EventLogLevel = EventLogRow['level'];
 export type EventLogStatus = EventLogRow['status'];
 export type EventLogPrimitiveType = EventLogRow['primitiveType'];
 
-/** `all` is the Segment's "no type filter" key; the server takes no type at all. */
 export type EventLogTypeFilter = EventLogPrimitiveType | 'all';
 
 export const levelOptions: readonly EventLogLevel[] = ['info', 'warn', 'error', 'debug'];
@@ -25,7 +24,6 @@ export const typeOptions: readonly EventLogPrimitiveType[] = [
 
 export type ChipColor = 'default' | 'accent' | 'success' | 'warning' | 'danger';
 
-/** A chip colour as the terminal's text ink (log cells are coloured words, not chips). */
 export const chipInk: Readonly<Record<ChipColor, string>> = {
     accent: 'text-accent',
     danger: 'text-danger',
@@ -34,10 +32,6 @@ export const chipInk: Readonly<Record<ChipColor, string>> = {
     warning: 'text-warning',
 };
 
-/**
- * Only trouble is coloured: info and success are the normal case on every row,
- * so they stay muted and a warning or failure is what the eye lands on.
- */
 export const levelChipColor: Readonly<Record<EventLogLevel, ChipColor>> = {
     debug: 'default',
     error: 'danger',
@@ -53,10 +47,6 @@ export const statusChipColor: Readonly<Record<EventLogStatus, ChipColor>> = {
     success: 'default',
 };
 
-/**
- * What an event is about, for navigation: a Product page, a Keywords search,
- * or nothing to open. Keyword events name their term in `detailsJson.keyword`.
- */
 export type LogSubject =
     | { readonly kind: 'product'; readonly asin: string; readonly marketplaceId: string | null }
     | { readonly kind: 'keyword'; readonly keyword: string }
@@ -107,7 +97,6 @@ export const formatLogTime = (isoDate: string) => {
     return timeFormatter.format(date);
 };
 
-/** The clock alone (`17:05`), for a phone's narrow time column. */
 export const formatLogClock = (isoDate: string) => {
     const date = new Date(isoDate);
     if (Number.isNaN(date.getTime())) {

@@ -3,7 +3,6 @@ import { eq, sql } from 'drizzle-orm';
 import { db } from './index';
 import { keywordProviderCapacity as capacity } from './keyword-autocomplete-schema';
 
-// Durable pacing and a daily ceiling for Amazon autocomplete calls, shared by every worker.
 export class AutocompleteDeferred extends Error {
     constructor(readonly retryAt: Date) {
         super('Autocomplete capacity deferred');
@@ -30,9 +29,6 @@ export const reserveAutocompleteCall = async (now = new Date()) =>
             .where(eq(capacity.provider, provider));
     });
 
-// A 429 or repeated 5xx doubles spacing (up to 15m) and backs off exponentially (1m to 30m).
-// An isolated 5xx without Retry-After backs off briefly without doubling standing spacing so a
-// single failure does not throttle the queue for long.
 // WARNING: Amazon autocomplete returns a stray 503 right after working (two in one sample, 2026-10).
 export const computeThrottlePlan = ({
     currentSpacingMs,
@@ -84,7 +80,6 @@ export const throttleAutocomplete = async (
         return retryAt;
     });
 
-// A successful response clears the throttle streak and eases spacing 20% back toward its base.
 export const relaxAutocomplete = async () => {
     await db
         .update(capacity)
@@ -117,7 +112,6 @@ export const retryAfterMs = (header: string | null, now = Date.now()) => {
     return Number.isFinite(wait) && wait > 0 ? wait : null;
 };
 
-// When autocomplete can next start: its spacing, or tomorrow (UTC) once today's ceiling is used.
 export const autocompleteReadyAt = (state: State | undefined, now: Date) => {
     if (!state) return now;
     if (state.day === utcDay(now) && state.dayStarts >= dailyLimit(state)) return nextUtcDay(now);
@@ -125,7 +119,6 @@ export const autocompleteReadyAt = (state: State | undefined, now: Date) => {
 };
 
 const provider = 'autocomplete' as const;
-// Raise with `update keyword_mining_capacity set daily_limit=… where provider='autocomplete'`.
 const defaultDailyLimit = 1000;
 const baseSpacingMs = 10_000;
 type State = typeof capacity.$inferSelect;

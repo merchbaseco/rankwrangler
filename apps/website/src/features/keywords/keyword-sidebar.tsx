@@ -13,14 +13,6 @@ import {
 import { heatDisplay } from './keyword-model';
 import type { KeywordFacets } from './use-keyword-facets';
 
-/**
- * The Keywords filter sidebar (Grid I): Sort, Stage, Freshness, Heat, Top 10
- * shelf and Merch results, bound to the URL and counted by
- * `keyword.directoryFacets` under the other groups' filters. Stage opens on
- * Graduated; no stage box means every stage, and Untracked shows only while
- * such keywords exist. The shelf and Merch groups are has/none pairs:
- * neither or both boxes mean any.
- */
 export const KeywordSidebar = ({
     facets,
     filters,
@@ -108,7 +100,6 @@ export const KeywordSidebar = ({
     </>
 );
 
-/** A has/none checkbox pair as one state: exactly one box picks it, neither or both mean any. */
 const pairState = <A extends string, B extends string>(
     values: readonly string[],
     first: A,

@@ -1,26 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-/**
- * Deploy-time guard: name-diffs the environment Docker baked into the running
- * server container against the schema's sensitivity split.
- *
- * For a Compose service the platform's "delivered copy" is the container spec
- * Docker writes at `up` time, so that is what gets inspected. Values are read
- * into this process (they are part of the inspect output) but are split off at
- * the first `=` and never printed, logged, or returned — only names leave.
- *
- * The inspect output is read as JSON rather than line-split text, so a
- * multi-line value cannot masquerade as stale variable names.
- *
- * Fails when a delivered name is not a schema item (a stale name surviving a
- * rename), when a delivered sensitive name is not schema-sensitive, or when a
- * production-required sensitive item never reached the container.
- */
 const containerName = "rankwrangler-server";
 
-// Names the runtime image sets for itself rather than receiving from the
-// schema; they are not part of the environment contract.
 const imageProvidedNames = new Set([
     "PATH",
     "NODE_ENV",
@@ -74,9 +56,7 @@ if (inspected.status !== 0) {
     process.exit(1);
 }
 
-// Parsed as JSON rather than line-split text: a delivered value may itself
-// contain newlines (a PEM key, for example), and splitting on them turns each
-// continuation line into a bogus "delivered name" that fails the guard.
+// WARNING: keep JSON: line-splitting turns a multi-line value (a PEM key) into bogus names and fails the guard
 let entries: string[];
 try {
     entries = JSON.parse(inspected.stdout ?? "[]");
@@ -85,7 +65,7 @@ try {
     process.exit(1);
 }
 
-// Split at the first `=` and discard the value immediately.
+// WARNING: entries hold secret values; drop everything from the first `=` and only ever print names
 const deliveredNames = entries
     .map((entry) => entry.slice(0, entry.indexOf("=")))
     .filter((name) => name.length > 0 && !imageProvidedNames.has(name));

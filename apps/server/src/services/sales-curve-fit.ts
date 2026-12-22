@@ -1,52 +1,27 @@
-/**
- * Fits monthly sales against BSR from Amazon's "bought in past month" badge (Keepa `monthlySold`).
- * The badge is a floor on a step scale (50+, 100+ … 900+, 1K+ … 9K+, 10K+ …) and is absent below
- * 50 a month, so each Product says only that its sales lie in an interval. Log sales are modelled
- * as normal (spread `sigma`) around a curve that is linear in log rank on three segments, joined
- * at two bends whose ranks are fitted, and the interval likelihood is maximised. A share `missing`
- * of Products lacks the badge whatever they sell (Keepa gaps), so a fast seller without one does
- * not drag the curve down.
- */
-
-/** Products at one rank with one badge reading; `sold: null` is no badge (under 50 a month). */
 export interface SalesObservation {
     readonly bsr: number;
     readonly sold: number | null;
     readonly count: number;
 }
 
-/**
- * Log median monthly sales against log rank: `headSlope` before the first bend, `tailSlope` past
- * the second, a straight line between the bends. Slopes are negative and the first bend sells
- * more than the second, so sales never fall as rank improves.
- */
 export interface SalesCurve {
-    /** The two ranks where the curve bends, best first. */
     readonly knots: readonly [number, number];
-    /** Log median monthly sales at each bend. */
     readonly logSalesAtKnots: readonly [number, number];
-    /** Power-law exponent on ranks better than the first bend. */
     readonly headSlope: number;
-    /** Power-law exponent on ranks worse than the second bend. */
     readonly tailSlope: number;
-    /** Spread of log sales around the median. */
     readonly sigma: number;
-    /** Share of Products missing the badge whatever they sell. */
     readonly missing: number;
 }
 
-/** What evaluating the median needs: the curve without its spread. */
 export type SalesCurveShape = Pick<
     SalesCurve,
     'knots' | 'logSalesAtKnots' | 'headSlope' | 'tailSlope'
 >;
 
-/** Amazon shows no badge under 50 a month. */
+// WARNING: Amazon's sold badge is a floor on a step scale, absent under 50 a month; it is not a sales count.
 export const BADGE_FLOOR = 50;
-/** The ranks a bend may sit at: ×1.5 steps from #20K to #1.15M. */
 const BEND_CANDIDATES = Array.from({ length: 11 }, (_, step) => 20_000 * 1.5 ** step);
 
-/** The median monthly sales the curve gives a rank. */
 export const curveMedianSales = (curve: SalesCurveShape, bsr: number) => {
     const first = Math.log(curve.knots[0]);
     const second = Math.log(curve.knots[1]);
@@ -61,16 +36,10 @@ export const curveMedianSales = (curve: SalesCurveShape, bsr: number) => {
     return Math.exp(atFirst + ((atSecond - atFirst) * (x - first)) / (second - first));
 };
 
-/** The share of Products at a rank the curve expects to show a badge (sell 50+ a month). */
 export const curveBadgeShare = (curve: SalesCurve, bsr: number) =>
     (1 - curve.missing) *
     (1 - normalCdf((Math.log(BADGE_FLOOR) - Math.log(curveMedianSales(curve, bsr))) / curve.sigma));
 
-/**
- * The maximum-likelihood curve, or null when too few badges or ranks pin one down. Each pair of
- * BEND_CANDIDATES at least MIN_BEND_RATIO apart, with MIN_SEGMENT_BADGED badged Products on each
- * of its three segments, gets its own fit; the pair whose fit is likeliest wins and is refined.
- */
 export const fitSalesCurve = (observations: readonly SalesObservation[]): SalesCurve | null => {
     const rows = observations.filter(row => row.bsr > 0 && row.count > 0);
     const badged = rows.filter(row => row.sold !== null);
@@ -99,14 +68,12 @@ export const fitSalesCurve = (observations: readonly SalesObservation[]): SalesC
     if (!best) {
         return null;
     }
-    // A simplex can stall short of the optimum; restarting from where it stopped settles it.
     for (let restart = 0; restart < RESTARTS; restart++) {
         best = fitWithBends(rows, best.knots, best.theta);
     }
     return toCurve(best.knots, best.theta);
 };
 
-/** How unlikely the observations are under a curve: lower fits better. */
 export const salesCurveNegativeLogLikelihood = (
     observations: readonly SalesObservation[],
     curve: SalesCurve
@@ -124,17 +91,12 @@ export const salesCurveNegativeLogLikelihood = (
     return total;
 };
 
-/** The step above a badge reading: 50→100, hundreds below 1K, thousands below 10K, and so on. */
 export const nextBadge = (sold: number) =>
     sold < 100 ? 100 : sold + 10 ** Math.floor(Math.log10(sold) + 1e-9);
 
-/** Fewest badged Products a fit needs before it says anything. */
 const MIN_BADGED = 30;
-/** Fewest badged Products on each segment, so no bend is placed past the evidence. */
 const MIN_SEGMENT_BADGED = 10;
-/** Bends closer than this leave the middle segment too short to measure its slope. */
 const MIN_BEND_RATIO = 2;
-/** Extra simplex runs for the winning bends, from where the last one stopped. */
 const RESTARTS = 2;
 
 interface Profile {
@@ -143,7 +105,6 @@ interface Profile {
     readonly cost: number;
 }
 
-/** The likeliest curve with its bends at fixed ranks, searched from `start`. */
 const fitWithBends = (
     rows: readonly SalesObservation[],
     knots: readonly [number, number],
@@ -155,16 +116,11 @@ const fitWithBends = (
     return { knots, theta, cost: cost(theta) };
 };
 
-/** A plain power law to start from: 100 a month at #300K, falling 1.3 per unit of log rank. */
 const initialTheta = (knots: readonly [number, number]) => {
     const at = (bsr: number) => Math.log(100) - 1.3 * Math.log(bsr / 300_000);
     return [at(knots[0]), 0, Math.log(at(knots[0]) - at(knots[1])), 0, 0, -2];
 };
 
-/**
- * Every parameter vector is a valid curve: slopes are minus an exponential, the second bend sells
- * an exponential less than the first, sigma is an exponential and `missing` a logistic.
- */
 const toCurve = (
     knots: readonly [number, number],
     [atFirst = 0, logHead = 0, logDrop = 0, logTail = 0, logSigma = 0, logit = 0]: readonly number[]
@@ -180,7 +136,6 @@ const toCurve = (
 const countProducts = (rows: readonly SalesObservation[]) =>
     rows.reduce((sum, row) => sum + row.count, 0);
 
-/** Standard normal CDF through the Abramowitz–Stegun erf approximation (error under 1.5e-7). */
 const normalCdf = (z: number) => {
     const x = Math.abs(z) / Math.SQRT2;
     const t = 1 / (1 + 0.3275911 * x);
@@ -197,7 +152,6 @@ interface Vertex {
     readonly value: number;
 }
 
-/** Nelder–Mead simplex minimisation: derivative-free, and plenty for six parameters. */
 const nelderMead = (cost: (point: readonly number[]) => number, start: readonly number[]) => {
     const vertex = (point: readonly number[]): Vertex => ({ point, value: cost(point) });
     let simplex = [

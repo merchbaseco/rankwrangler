@@ -25,9 +25,6 @@ class SearchInjector {
 	private readonly badges = new Map<string, BsrBadge>();
 	private readonly loggedCarouselEvents = new Set<string>();
 
-	/**
-	 * Find all products on search pages and inject BSR badges
-	 */
 	injectBsrBadges(): void {
 		const products = this.findSearchProducts();
 		log.info(`Injecting ${products.length} BSR badges`);
@@ -55,17 +52,13 @@ class SearchInjector {
 		}
 	}
 
-	/**
-	 * Check if an element has already been processed
-	 */
 	isProcessed(element: HTMLElement): boolean {
 		const productKey = this.getProductKey(element);
 		if (!(productKey && this.processedProducts.has(productKey))) {
 			return false;
 		}
 
-		// Carousel cards are frequently re-rendered. If the badge host was removed,
-		// drop the processed key so the card can be re-injected.
+		// WARNING: Amazon often re-renders carousel cards; without this check a redrawn card never gets its badge back
 		if (!this.hasBadgeHost(element)) {
 			this.processedProducts.delete(productKey);
 			return false;
@@ -74,9 +67,6 @@ class SearchInjector {
 		return true;
 	}
 
-	/**
-	 * Inject a single badge for a specific product element and ASIN
-	 */
 	injectSingleBadge(product: HTMLElement, asin: string): void {
 		const productKey = this.getProductKey(product);
 		if (!productKey) {
@@ -111,9 +101,6 @@ class SearchInjector {
 		);
 	}
 
-	/**
-	 * Find all search result products with valid ASINs
-	 */
 	private findSearchProducts(): HTMLElement[] {
 		return Array.from(
 			document.querySelectorAll<HTMLElement>(SEARCH_PRODUCT_SELECTOR)
@@ -122,9 +109,6 @@ class SearchInjector {
 		});
 	}
 
-	/**
-	 * Check whether a card currently has a RankWrangler badge host.
-	 */
 	private hasBadgeHost(productElement: HTMLElement): boolean {
 		return productElement.querySelector(".rw-bsr-badge") !== null;
 	}
@@ -171,10 +155,6 @@ class SearchInjector {
 		});
 	}
 
-	/**
-	 * Build a stable key to track whether a product card has already been processed.
-	 * Amazon can change per-card attributes, so we fallback to index/component-based keys.
-	 */
 	private getProductKey(productElement: HTMLElement): string | null {
 		const asin = productElement.getAttribute("data-asin");
 		if (!isValidAsin(asin)) {
@@ -204,10 +184,6 @@ class SearchInjector {
 		return `asin:${asin}`;
 	}
 
-	/**
-	 * Find the best place to inject the BSR badge.
-	 * Priority: directly below product image, then fallback near title.
-	 */
 	private findInjectionTarget(
 		productElement: HTMLElement
 	): InjectionTarget | null {
@@ -243,8 +219,6 @@ class SearchInjector {
 			}
 		}
 
-		// Sponsored brand collection cards often expose the body content wrapper.
-		// Inserting before it keeps the badge between the product image and details.
 		const sponsoredContentWrapper = productElement.querySelector<HTMLElement>(
 			'[class*="productWrapper"]'
 		);
@@ -262,11 +236,7 @@ class SearchInjector {
 		return null;
 	}
 
-	/**
-	 * Sponsored Brands carousel cards use a side-by-side image/details layout.
-	 * Injecting between those siblings can overlap content, so inject at the top
-	 * of the details wrapper instead.
-	 */
+	// WARNING: Sponsored Brands cards put image and details side by side; a badge between them overlaps content
 	private findSponsoredBrandsCarouselTarget(
 		productElement: HTMLElement
 	): InjectionTarget | null {
@@ -293,9 +263,6 @@ class SearchInjector {
 		});
 	}
 
-	/**
-	 * Find a stable anchor around the product image for consistent placement.
-	 */
 	private findImageAnchor(productElement: HTMLElement): HTMLElement | null {
 		const imageContainerSelectors = [
 			'[data-cy="image-container"]',
@@ -318,7 +285,6 @@ class SearchInjector {
 			return stableContainer ?? element;
 		}
 
-		// Fallback for ad cards that only expose generic image markup.
 		const genericImage = productElement.querySelector<HTMLElement>(
 			'img[alt]:not([alt=""])'
 		);
@@ -359,24 +325,18 @@ class SearchInjector {
 		return element.matches(INTERACTIVE_CONTAINER_SELECTOR);
 	}
 
-	/**
-	 * Create and inject a BSR badge for the given ASIN
-	 */
 	private createAndInjectBadge(
 		asin: string,
 		injectionTarget: InjectionTarget
 	): void {
-		// Create container for React component
 		const badge = reactRenderer.createContainer("rw-bsr-badge");
 
-		// Style the host element to take full width
 		badge.style.display = "block";
 		badge.style.width = "100%";
 
 		const shadowRoot = badge.attachShadow({ mode: "open" });
 		adoptExtensionStyles(shadowRoot);
 
-		// Render cached search badge component into shadow root
 		const cachedProductDisplayComponent = createElement(CachedProductDisplay, {
 			asin,
 			marketplaceId: US_MARKETPLACE_ID,
@@ -391,27 +351,20 @@ class SearchInjector {
 			parent.insertBefore(badge, anchor);
 		}
 
-		// Store badge reference
 		this.badges.set(asin, { element: badge, asin });
 	}
 
-	/**
-	 * Clear all processed product keys (for page navigation)
-	 */
 	reset(): void {
 		this.processedProducts.clear();
 		this.badges.clear();
 		this.loggedCarouselEvents.clear();
 
-		// Explicitly cleanup React roots before removing DOM elements
 		reactRenderer.forceCleanupBySelector(".rw-bsr-badge");
 
-		// Remove all existing badges
 		for (const badge of document.querySelectorAll(".rw-bsr-badge")) {
 			badge.remove();
 		}
 	}
 }
 
-// Export singleton instance
 export const searchInjector = new SearchInjector();

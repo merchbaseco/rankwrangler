@@ -201,7 +201,6 @@ const isAllowedMcpOrigin = (origin: string | undefined) => {
     }
 };
 
-/** The RankWrangler browser extension calls MCP from its service worker; no web page has these. */
 const EXTENSION_ORIGIN_PROTOCOLS = new Set([
     'chrome-extension:',
     'safari-web-extension:',

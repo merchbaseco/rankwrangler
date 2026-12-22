@@ -24,7 +24,6 @@ describe('public stored Product search', () => {
             sort: 'estimatedMonthlySalesDesc',
             limit: 50,
         });
-        // Collection needs the caller's identity; the stored search receives only the input.
         expect(searchProducts.mock.calls[0]).toHaveLength(1);
         expect(consumeServiceAccountUsageForRequest.mock.calls).toHaveLength(1);
     });

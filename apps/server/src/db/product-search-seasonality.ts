@@ -12,22 +12,11 @@ import { db } from './index';
 import { products } from './product-schema';
 import { chooseProductScope, scopeFilters, scopeLimit, scopeSource } from './product-search-scope';
 
-/** Designs sampled (uniformly, by random UUID order) for Explore's seasonality chart. */
 export const SEASONALITY_SAMPLE_SIZE = 1_000;
-/** Keepa minutes a UTC day; Keepa minute 0 is a UTC midnight (2011-01-01). */
+// WARNING: Keepa minute 0 is a UTC midnight (2011-01-01), so minutes / 1440 gives UTC days
 const DAY_MINUTES = 1_440;
-/** The curve gives median units a month; a week is 7 of a month's average 30.4375 days. */
 const WEEKS_PER_MONTH = 365.25 / 12 / 7;
 
-/**
- * Explore's seasonality: estimated units sold a week over the last 52 weeks, from the main BSR
- * history of a uniform sample of the designs matching
- * every Explore filter. The sample is the first SEASONALITY_SAMPLE_SIZE matches in UUID order, as
- * for the improvement share, drawn from a bounded scope (see ProductScope): every match when an
- * index finds at most EXACT_SCOPE_ROWS, else a block sample. Ranks become sales through the current rank-to-sales curve, so the
- * figures are orders of magnitude, not counts. Null while no curve is fitted or no sampled design
- * has history in the window.
- */
 export const readProductSearchSeasonality = async (
     input: ProductSearchFacetsInput,
     now = new Date()
@@ -38,12 +27,6 @@ export const readProductSearchSeasonality = async (
     return bucketSeasonality(series, bsr => curveMedianSales(curve, bsr) / WEEKS_PER_MONTH, now);
 };
 
-/**
- * The sampled designs' main BSR series, thinned in the database. Weeks end at UTC midnight, so a
- * point matters only when a day boundary falls before the next point; the rest are superseded
- * before any week's end. Points outside the window are dropped except the one in force at its
- * start. That leaves at most one point a day per design.
- */
 const readSampledBsrSeries = async (input: ProductSearchFacetsInput, now: Date) => {
     const scope = await chooseProductScope(input, now, 'where');
     const { where } = scopeFilters(input, now, scope);

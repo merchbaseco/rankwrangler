@@ -13,7 +13,6 @@ const eventLogsInput = eventLogFiltersSchema.extend({
         .optional(),
 });
 
-/** Events newest first, one cursor page at a time, under the shared event log filters. */
 export const eventLogsList = appProcedure
     .input(eventLogsInput.optional())
     .query(({ input }) => listEventLogs({ ...input, accountId: 'global' }));

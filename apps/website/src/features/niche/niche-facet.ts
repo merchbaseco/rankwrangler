@@ -20,17 +20,10 @@ type IconGlyph = typeof Tag01Icon;
 const wordSeparator = /[-_\s]+/u;
 
 export interface NicheFacet {
-    /** Facet category, e.g. `hobby`. */
     readonly facet: string;
-    /** Facet value slug, e.g. `bass-fishing`. */
     readonly name: string;
 }
 
-/**
- * Display metadata for product facet categories (the niche a design serves).
- * One icon per category so a niche chip reads at a glance; unknown categories
- * fall back to a tag.
- */
 const categories: Readonly<Record<string, { label: string; icon: IconGlyph }>> = {
     animal: { icon: CatIcon, label: 'Animal' },
     cause: { icon: RibbonIcon, label: 'Cause' },
@@ -47,20 +40,15 @@ const categories: Readonly<Record<string, { label: string; icon: IconGlyph }>> =
     subject: { icon: Globe02Icon, label: 'Subject' },
 };
 
-/** The icon for a facet category. */
 export const nicheFacetIcon = (facet: string): IconGlyph => categories[facet]?.icon ?? Tag01Icon;
 
-/** `Profession`, or the raw category title-cased. */
 export const nicheCategoryLabel = (facet: string): string =>
     categories[facet]?.label ?? titleCase(facet);
 
-/** `Bass Fishing` from `bass-fishing`. */
 export const nicheValueLabel = (name: string): string => titleCase(name);
 
-/** Stable key for a facet pair, `hobby:bass-fishing`. */
 export const nicheFacetKey = (facet: NicheFacet): string => `${facet.facet}:${facet.name}`;
 
-/** Parses a `nicheFacetKey`; null when malformed. */
 export const parseNicheFacetKey = (key: string): NicheFacet | null => {
     const separator = key.indexOf(':');
     if (separator <= 0 || separator === key.length - 1) {

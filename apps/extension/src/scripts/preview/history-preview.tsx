@@ -16,11 +16,6 @@ const STATES = [
 	{ asin: PREVIEW_HISTORY_ASINS.loading, label: "Loading" },
 ] as const;
 
-/**
- * The rank history popover as the content script mounts it: inside a shadow
- * root carrying the content stylesheet, opened by the same toggle event the
- * search badge's chart button sends. Below it, every state drawn in place.
- */
 export const HistoryPreview = () => {
 	const openFor = (asin: string) => (event: MouseEvent<HTMLButtonElement>) => {
 		const rect = event.currentTarget.getBoundingClientRect();
@@ -79,7 +74,6 @@ export const HistoryPreview = () => {
 	);
 };
 
-/** Children rendered into an open shadow root with the content stylesheet, as on Amazon. */
 const ShadowHost = ({ children }: { children: ReactNode }) => {
 	const [root, setRoot] = useState<ShadowRoot | null>(null);
 	const attach = useCallback((host: HTMLDivElement | null) => {

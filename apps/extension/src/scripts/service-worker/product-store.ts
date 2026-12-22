@@ -5,9 +5,7 @@ import {
 	productKey,
 } from "../types/product-messages";
 
-/** Served straight from the cache. */
 export const FRESH_MS = 6 * 60 * 60 * 1000;
-/** Served from the cache while one background request refreshes it. */
 export const SERVE_STALE_MS = 48 * 60 * 60 * 1000;
 const RETAIN_MS = 14 * 24 * 60 * 60 * 1000;
 

@@ -75,8 +75,6 @@ export const getProductHistoryOperationSurface = async (
             ? getPointsHistory(input, deps, product)
             : getMetricHistory(input, deps, product);
 
-    // A read that requests no refresh starts no work, so it need not wait for the Product check:
-    // both go out together and a missing Product still rejects the read (the dashboard's case).
     if (input.refresh === 'none') {
         const [, history] = await Promise.all([requireProduct(), readHistory()]);
         return history;
@@ -97,7 +95,6 @@ const getPointsHistory = async (
         });
     }
 
-    // The pending Operation is read alongside the points; a refresh this read starts replaces it.
     const [result, pending] = await Promise.all([
         deps.getProductHistoryPoints({
             marketplaceId: input.marketplaceId,

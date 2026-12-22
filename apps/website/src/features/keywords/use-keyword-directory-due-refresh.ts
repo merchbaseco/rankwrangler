@@ -2,11 +2,6 @@ import { useEffect } from 'react';
 import { api } from '@/lib/trpc';
 import type { DirectoryInput, DirectoryRow } from './keyword-directory-cache';
 
-/**
- * Status and order are computed at the first page's asOf, so a check coming due changes a row
- * without any database event. One timer, armed for the earliest due row, re-reads the loaded
- * pages at a fresh asOf; nothing repeats while no loaded row is waiting to come due.
- */
 export const useKeywordDirectoryDueRefresh = (
     input: DirectoryInput,
     rows: readonly DirectoryRow[]

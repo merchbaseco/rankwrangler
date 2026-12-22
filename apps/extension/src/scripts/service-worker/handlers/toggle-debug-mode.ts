@@ -8,11 +8,9 @@ export const handleToggleDebugMode = async (
 	try {
 		log.info("Handling toggle debug mode:", { debugMode: message.debugMode });
 
-		// Query all tabs and send message to each
 		const tabs = await browser.tabs.query({});
 		log.info(`Found ${tabs.length} tabs to notify`);
 
-		// Send message to all tabs (only content scripts will receive it)
 		const promises = tabs.map(async (tab) => {
 			if (tab.id) {
 				try {
@@ -22,7 +20,6 @@ export const handleToggleDebugMode = async (
 					});
 					log.info(`Sent debug mode toggle to tab ${tab.id}`, response);
 				} catch (error) {
-					// Content script might not be loaded, this is normal
 					log.info(`Could not send to tab ${tab.id}:`, error);
 				}
 			}

@@ -56,7 +56,6 @@ export const acceptKeywordObservation = async (
                     inArray(keywordProducts.productId, input.productIds)
                 )
             );
-        // The query's keyword target, if it has one, counts these Products: recount it here.
         await refreshKeywordQueryRows(transaction, [input.queryId], 'all');
     }
     if (input.page === 0) {

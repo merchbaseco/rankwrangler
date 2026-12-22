@@ -7,10 +7,6 @@ import {
     eventLogStatuses,
 } from '@/services/event-log-enums';
 
-/**
- * The filters an event log read honours, shared by the list and its histogram so both always
- * describe the same events. `since` bounds the time range from below.
- */
 export const eventLogFiltersSchema = z.object({
     levels: z.array(z.enum(eventLogLevels)).max(eventLogLevels.length).optional(),
     statuses: z.array(z.enum(eventLogStatuses)).max(eventLogStatuses.length).optional(),
@@ -28,10 +24,6 @@ export const eventLogFiltersSchema = z.object({
 
 export type EventLogFilters = z.infer<typeof eventLogFiltersSchema>;
 
-/**
- * Conditions an `(account_id, X, occurred_at)` index answers: the account, the time floor, and
- * the type, ASIN or job-run equality. A read walks one of those indexes newest first.
- */
 export const eventLogIndexedConditions = (accountId: string, filters: EventLogFilters): SQL[] => {
     const conditions: SQL[] = [eq(eventLogs.accountId, accountId)];
     if (filters.primitiveTypes && filters.primitiveTypes.length > 0) {
@@ -49,10 +41,6 @@ export const eventLogIndexedConditions = (accountId: string, filters: EventLogFi
     return conditions;
 };
 
-/**
- * Conditions no index answers (level, status, action, marketplace, free text). A read checks them
- * row by row, so it bounds how many rows it examines (see listEventLogs).
- */
 export const eventLogScanConditions = (filters: EventLogFilters): SQL[] => {
     const conditions: SQL[] = [];
     if (filters.levels && filters.levels.length > 0) {

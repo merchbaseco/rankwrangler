@@ -2,10 +2,6 @@ import styles from "@/styles/index.css?inline";
 
 let sharedSheet: CSSStyleSheet | null | undefined;
 
-/**
- * Gives a shadow root the extension stylesheet. One constructed sheet is parsed once and adopted
- * by every badge; a page without constructable stylesheets gets its own `<style>` copy.
- */
 export const adoptExtensionStyles = (root: ShadowRoot): void => {
 	sharedSheet ??= createSharedSheet();
 	if (sharedSheet) {
@@ -13,7 +9,6 @@ export const adoptExtensionStyles = (root: ShadowRoot): void => {
 			root.adoptedStyleSheets = [...root.adoptedStyleSheets, sharedSheet];
 			return;
 		} catch {
-			// Fall through to a per-root copy.
 		}
 	}
 	const style = document.createElement("style");

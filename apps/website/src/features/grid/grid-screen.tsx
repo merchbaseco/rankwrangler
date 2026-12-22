@@ -4,13 +4,6 @@ import { FilterHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 
-/**
- * A Grid-direction screen in the page shell (Handmade): the filter sidebar
- * straight on the shell and, past one hairline, the KPI header, grid and
- * pager filling the rest of the shell edge to edge. Below 72rem the sidebar would squeeze the figure columns,
- * so it moves into a stock left Sheet opened by `GridFiltersButton`
- * (rendered in the KPI header); the same filters render in both places.
- */
 export const GridScreen = ({
     children,
     filters,
@@ -18,7 +11,6 @@ export const GridScreen = ({
 }: {
     children: ReactNode;
     filters: ReactNode;
-    /** Names the screen, e.g. `Explore`. */
     label: string;
 }) => {
     const isNarrow = useMediaQuery(narrowQuery, { initializeWithValue: true });
@@ -57,7 +49,6 @@ export const GridScreen = ({
     );
 };
 
-/** Opens the filter Sheet; renders nothing while the sidebar is on screen. */
 export const GridFiltersButton = () => {
     const open = useContext(GridFiltersContext);
     if (!open) {
@@ -75,5 +66,4 @@ export const GridFiltersButton = () => {
 
 const GridFiltersContext = createContext<(() => void) | null>(null);
 
-/** Where the sidebar no longer fits beside the figure columns. */
 const narrowQuery = '(width < 72rem)';

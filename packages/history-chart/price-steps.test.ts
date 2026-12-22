@@ -3,8 +3,6 @@ import { priceAt, priceSteps } from './price-steps';
 
 const at = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 
-// B0DN4WYS1T's Keepa history, trimmed: launched at $14.99, set to $19.99, on sale at $17.99
-// under a $19.99 list price in September, back to full price, then cut to $16.95 outright.
 const effective = [
     { at: at('2024-12-05'), cents: 1499 },
     { at: at('2024-12-08'), cents: 1999 },

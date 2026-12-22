@@ -75,8 +75,6 @@ export const productInputSchema = z
         if (input.operation === 'getMany' && input.asins) {
             rejectDuplicateAsins(input.asins, context);
         }
-        // The public search procedure's own rules (range order) apply here too, so they surface
-        // as input errors before any read.
         const parsed = input.operation === 'search' ? productSearchInput.safeParse(input) : null;
         for (const issue of parsed?.success === false ? parsed.error.issues : []) {
             context.addIssue({ code: 'custom', message: issue.message, path: issue.path });

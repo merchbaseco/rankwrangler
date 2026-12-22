@@ -18,7 +18,6 @@ import {
     parseKeywordFilters,
 } from '@/features/keywords/keyword-filters';
 
-// The server warms its caches with these inputs after a restart; a mismatch wastes the warm-up.
 describe('dashboard default views', () => {
     const explore = parseExploreFilters(new URLSearchParams());
     const keywords = parseKeywordFilters(new URLSearchParams());

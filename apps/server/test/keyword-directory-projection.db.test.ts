@@ -68,7 +68,6 @@ const directoryRows = async () =>
         )
     ).map(row => ({ ...row }));
 
-/** The migration's backfill, so the tested statement is the shipped one. */
 const backfillStatement = () => {
     const file = readFileSync(
         new URL('../drizzle/0071_keyword_directory.sql', import.meta.url),

@@ -14,10 +14,6 @@ const GET_MANY_LIMIT = 200;
 const QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
 let quotaBlockedUntil = 0;
 
-/**
- * One MCP `getMany` per marketplace and 200 Products. getMany serves stored listing data and the
- * last-known rank without waiting on a Keepa history refresh, which is all a rank badge shows.
- */
 export const fetchProductBatch = async (
 	identities: readonly ProductIdentifier[]
 ): Promise<Record<string, ProductResult>> => {
@@ -130,7 +126,6 @@ const failureReason = (error: unknown): ProductFailureReason => {
 	}
 };
 
-/** At least ten minutes, longer when the server says when the allowance resets. */
 const quotaCooldownMs = (error: unknown) =>
 	Math.max(
 		QUOTA_COOLDOWN_MS,

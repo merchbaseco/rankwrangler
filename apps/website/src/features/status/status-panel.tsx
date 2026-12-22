@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { formatCount, formatPercent, fraction } from './status-model';
 
-/** One data series' colour on the status page; `status.css` maps each to a theme token. */
 export type SeriesTone = 'current' | 'due' | 'pending' | 'idle' | 'faint' | 'accent' | 'alert';
 
 export interface Segment {
@@ -12,7 +11,6 @@ export interface Segment {
     readonly value: number;
 }
 
-/** A status page section: a title with its caption trailing, then the content. */
 export const StatusSection = ({
     caption,
     children,
@@ -31,7 +29,6 @@ export const StatusSection = ({
     </section>
 );
 
-/** A surface card holding a section's content; a titled card heads it with the title and aside. */
 export const StatusCard = ({
     aside,
     children,
@@ -52,7 +49,6 @@ export const StatusCard = ({
     </div>
 );
 
-/** One titled part of a card, such as a provider's usage above its refresh tiers. */
 export const StatusBlock = ({
     aside,
     children,
@@ -71,11 +67,6 @@ export const StatusBlock = ({
     </div>
 );
 
-/**
- * The headline figures: the first is the big number, the rest sit beside it smaller. A figure
- * with `of` reads as "864 of 1,200" and a `note` trails it small; `display` replaces the
- * formatted value (a percentage), and `tone` colours a figure that needs attention.
- */
 export const Headline = ({ figures }: { figures: readonly HeadlineFigure[] }) => (
     <dl className="status-headline">
         {figures.map((figure, index) => (
@@ -109,11 +100,6 @@ export interface HeadlineFigure {
     readonly value: number | null;
 }
 
-/**
- * A horizontal bar split into its segments, proportional to their values over `total` (the
- * segments' sum by default; a larger total leaves the rest as track). `marker` draws a tick at a
- * fraction of the bar: a reserve line in warning, or an expectation in the accent.
- */
 export const SegmentedBar = ({
     label,
     marker,
@@ -164,7 +150,6 @@ export const SegmentedBar = ({
     );
 };
 
-/** The bar's key: a swatch, the series name and its count, wrapping on narrow widths. */
 export const Legend = ({
     segments,
     showShare = false,

@@ -3,13 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { hasCommandModifier, isTypingTarget } from './is-typing-target';
 import { views } from './view-tabs-model';
 
-/** How long after `g` the second key still counts. */
 const SEQUENCE_MS = 1000;
 
-/**
- * Go-to sequences, as in Linear and GitHub: `g` then `e` opens Explore, `g`
- * then `k` Keywords, from anywhere outside a text field.
- */
 export const useViewShortcuts = () => {
     const navigate = useNavigate();
     useEffect(() => {
@@ -30,12 +25,11 @@ export const useViewShortcuts = () => {
                 return;
             }
             if (key === 'g') {
-                // A grid's typeahead would otherwise jump to a row starting with "g".
                 event.stopPropagation();
                 pendingSince = Date.now();
             }
         };
-        // Captured so a focused table's typeahead or row cursor never takes the second key.
+        // WARNING: capture and stopPropagation keep grid typeahead from taking g or the second key
         window.addEventListener('keydown', handleKeyDown, true);
         return () => window.removeEventListener('keydown', handleKeyDown, true);
     }, [navigate]);

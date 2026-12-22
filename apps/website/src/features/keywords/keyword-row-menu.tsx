@@ -14,11 +14,6 @@ import { useRowMenuTarget } from '@/hooks/use-row-menu-target';
 import { keywordRowIdAttribute } from './keyword-cells';
 import { isTrackable, type KeywordRow } from './keyword-model';
 
-/**
- * One context menu for the whole directory table, opened by right-click or
- * from a focused row with the platform shortcut (useRowMenuTarget). Untracking
- * has no server operation, so only dropped and untracked rows offer Track.
- */
 export const KeywordRowMenu = ({
     children,
     onTrack,

@@ -3,10 +3,6 @@ import { EmptyState } from '@heroui-pro/react';
 import { Add01Icon, Search01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '@/components/ui/icon';
 
-/**
- * The table's empty body. A search with no match offers to track the phrase,
- * since an unknown keyword is the common reason; a failed read says it failed.
- */
 export const KeywordEmptyState = ({
     hasError,
     hasFacet,

@@ -24,7 +24,6 @@ describe('buildSalesCurveReport', () => {
             ],
             curve
         );
-        // 10 of 12 badged at #120K, median badge 100 → the 100–199 step's midpoint.
         expect(evidence).toEqual([
             { bsr: 120_000, products: 12, typicalSales: Math.sqrt(100 * 200) },
         ]);
@@ -40,7 +39,6 @@ describe('buildSalesCurveReport', () => {
             ],
             curve
         );
-        // 8 shirts across three bins, at their mean log rank: (8K·12.5K)^(3/8) · 20K^(2/8).
         expect(evidence).toEqual([
             {
                 bsr: Math.round(Math.exp((3 * Math.log(8_000 * 12_500) + 2 * Math.log(20_000)) / 8)),

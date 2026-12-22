@@ -1,20 +1,7 @@
-/**
- * Every row the seed writes is marked in its own primary key, and every
- * fabricated ASIN is marked in its own text. That marking is what makes a
- * re-run idempotent without a `truncate`: the writer deletes exactly the rows
- * a previous seed wrote and leaves anything a developer collected by hand.
- *
- * Ids are minted from a counter rather than the RNG, so the same row occupies
- * the same id across seeds and a re-run with a different seed replaces cleanly.
- */
-
-/** Reads as "de-seed". Chosen so a marked row is obvious in a query result. */
 export const DEV_SEED_UUID_PREFIX = 'de5eed00';
 
-/** Ten characters, the ASIN shape, in a range Amazon does not mint. */
 export const DEV_SEED_ASIN_PREFIX = 'B0DEV';
 
-/** Matches every id the seed has ever minted, for the clear step. */
 export const DEV_SEED_UUID_LIKE = `${DEV_SEED_UUID_PREFIX}-%`;
 
 export const DEV_SEED_ASIN_LIKE = `${DEV_SEED_ASIN_PREFIX}%`;
@@ -79,6 +66,5 @@ export const createIdMinter = (): DevSeedIdMinter => {
     };
 };
 
-/** `B0DEV` plus a zero-padded ordinal, so ASIN sort order matches catalog order. */
 export const mintSeedAsin = (index: number) =>
     `${DEV_SEED_ASIN_PREFIX}${index.toString().padStart(5, '0')}`;

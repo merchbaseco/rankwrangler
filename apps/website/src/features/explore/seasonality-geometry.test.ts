@@ -34,7 +34,6 @@ describe('keyword seasonality geometry', () => {
             { height: 100, width: 500 }
         );
         expect(geometry.line.match(/M/g)).toHaveLength(2);
-        // A new year is labelled with the year rather than "Jan".
         expect(geometry.xTicks.map(tick => tick.label)).toEqual(['2026']);
     });
 

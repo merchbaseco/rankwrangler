@@ -9,11 +9,6 @@ import {
 } from './status-panel';
 import { useKeywordOverview } from './use-keyword-overview';
 
-/**
- * Keyword discovery pipelines: how the full keyword pool divides by stage (trial, graduated,
- * dropped, untracked) and how far the one-time search-suggestion sweep has expanded graduated
- * terms. Shares the query cache with `StatusKeywords`.
- */
 export const StatusKeywordDiscovery = ({ status }: { status: SystemStatus }) => {
     const { facets, stages } = useKeywordOverview();
     const stageSegments: Segment[] = stages

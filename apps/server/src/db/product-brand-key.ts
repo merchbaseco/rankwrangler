@@ -1,10 +1,5 @@
 import { type SQLWrapper, sql } from 'drizzle-orm';
 
-/**
- * A brand's comparison key: lower case, trimmed, inner whitespace runs collapsed to one space. The
- * `products_marketplace_brand_key_idx` expression index is built from this exact expression, so a
- * read that compares `productBrandKey(products.brand)` is an index read; `official_brands` stores
- * its brands already in this form.
- */
+// WARNING: must match the products_marketplace_brand_key_idx expression exactly, or brand reads lose the index
 export const productBrandKey = (column: SQLWrapper) =>
     sql`lower(btrim(regexp_replace(${column}, '[[:space:]]+', ' ', 'g')))`;

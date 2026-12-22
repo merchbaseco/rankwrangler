@@ -38,7 +38,6 @@ const SUPPORTED_COMMANDS = new Set([
     'config:set',
 ]);
 
-// Unknown options (including removed ones) answer as INVALID_INPUT JSON like every other error.
 const parseCliArgs = () => {
     try {
         return parseArgs(cliArgs);

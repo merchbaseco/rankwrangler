@@ -29,7 +29,6 @@ describe('MCP contact sheet', () => {
         ]);
         const image = sharp(Buffer.from(sheet?.data ?? '', 'base64'));
         const { width, height, format } = await image.metadata();
-        // Four images: a 2 x 2 grid of 320px cells with 6px gaps.
         expect({ width, height, format }).toEqual({ width: 658, height: 658, format: 'jpeg' });
         const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
         const pixel = (x: number, y: number) => {
@@ -38,12 +37,9 @@ describe('MCP contact sheet', () => {
         };
         const near = (actual: Array<number | undefined>, expected: number[]) =>
             actual.every((value, index) => Math.abs((value ?? -999) - (expected[index] ?? 0)) < 24);
-        // Cell 1 is the red image; its badge sits dark in the top-left corner.
         expect(near(pixel(200, 200), [220, 0, 0])).toBe(true);
         expect(near(pixel(8, 8), [17, 17, 17])).toBe(true);
-        // The "1" is a white upright stroke inside the badge.
         expect(near(pixel(46, 30), [255, 255, 255])).toBe(true);
-        // Cell 2 failed, cell 3 had no image, cell 4 was off the allowlist: all grey.
         expect(near(pixel(480, 200), [200, 200, 200])).toBe(true);
         expect(near(pixel(200, 480), [200, 200, 200])).toBe(true);
         expect(near(pixel(480, 480), [200, 200, 200])).toBe(true);

@@ -5,10 +5,6 @@ import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { mixShares } from '@/features/bsr/mix-geometry';
 import { cn } from '@/lib/utils';
 
-/**
- * One part of a mix: its filter key, label, count and colour scope (`tier-hot`). A null count is
- * not loaded yet: the bar keeps its layout with an empty track.
- */
 export interface MixPart<K extends string> {
     readonly key: K;
     readonly label: string;
@@ -16,13 +12,6 @@ export interface MixPart<K extends string> {
     readonly scope: string;
 }
 
-/**
- * A stacked mix bar over its legend (HeadO): the current results split by
- * tier (or heat) in their colours, widths proportional with a visible
- * minimum. Every segment and legend item is a stock ToggleButton for that
- * part's filter (keyboard reachable, `aria-pressed`); hovering one raises it,
- * dims the rest and names it in a cursor tooltip; chosen parts stay raised.
- */
 export const MixBar = <K extends string>({
     label,
     noun,
@@ -30,9 +19,7 @@ export const MixBar = <K extends string>({
     parts,
     selected,
 }: {
-    /** Names the bar for assistive tech, e.g. `Tier mix`. */
     label: string;
-    /** What a count counts, singular and plural: `['design', 'designs']`. */
     noun: readonly [string, string];
     onToggle: (key: K) => void;
     parts: readonly MixPart<K>[];
@@ -58,7 +45,6 @@ export const MixBar = <K extends string>({
                                     aria-label={describe(part)}
                                     className={cn(
                                         'mix-bar__segment',
-                                        // With parts chosen, the unchosen ones recede.
                                         selected.size > 0 &&
                                             !selected.has(part.key) &&
                                             'mix-bar__segment--dim'

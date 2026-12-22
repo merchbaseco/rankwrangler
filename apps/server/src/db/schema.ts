@@ -72,7 +72,6 @@ export const productFacets = pgTable(
     })
 );
 
-// SP-API sync queue table (backed by legacy `product_ingest_queue` table name)
 export const spApiSyncQueue = pgTable(
     'product_ingest_queue',
     {
@@ -154,12 +153,6 @@ export const productHistoryImports = pgTable(
     })
 );
 
-/**
- * Keepa history, one row per Product, source, metric and category: the whole series as two parallel
- * integer arrays in Keepa's own coordinates, minutes ascending (decoded by
- * `services/keepa-history-series.ts`). Writers merge a fetched series into the stored one, so
- * history older than a fetch's window survives it.
- */
 export const productHistorySeries = pgTable(
     'product_history_series',
     {
@@ -171,9 +164,6 @@ export const productHistorySeries = pgTable(
         categoryId: bigint('category_id', { mode: 'number' }).notNull().default(-1),
         keepaMinutes: integer('keepa_minutes').array().notNull(),
         keepaValues: integer('keepa_values').array().notNull(),
-        // The lowest non-missing value and the first minute it was recorded, `{value, minute}`
-        // (best-ever rank for a BSR series), kept by every write; `{}` when no point is present.
-        // Null only on rows written before the column existed, filled on first read.
         lowestPoint: integer('lowest_point').array(),
         updatedAt: timestamp('updated_at', { mode: 'date' }).notNull().defaultNow(),
     },

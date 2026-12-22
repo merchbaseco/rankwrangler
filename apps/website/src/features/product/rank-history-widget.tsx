@@ -19,14 +19,6 @@ import { ProductSection } from './product-section';
 import { RankChartOptionsMenu } from './rank-chart-options';
 import type { RankChartOptions } from './use-rank-chart-options';
 
-/**
- * The rank history section of the Product page: a section bar with the
- * category the rank is measured in, Keepa sync status, the 30d/90d/1y/All
- * range and the chart options menu, over the halftone chart with, when shown,
- * the price on its own axis. The chart area keeps one height while the
- * history loads, while Keepa is still collecting a product with none stored
- * (it says so instead of claiming there is none), and once it draws.
- */
 export const RankHistoryWidget = ({
     category,
     isLoading,
@@ -138,14 +130,13 @@ const ChartBody = ({
     );
 };
 
-/** The pointer reads the nearest sample in a tooltip that follows the cursor. */
 const cursorTooltip: RankChartTooltip = ({ children, content }) => (
     <CursorTooltip content={content} triggerClassName="block">
         {children}
     </CursorTooltip>
 );
 
-/** The chart's drawing height in px: `--rank-chart-height`, which the frame holds in every state. */
+// WARNING: must equal --rank-chart-height in px, which the frame holds in every state
 const CHART_HEIGHT = 320;
 
 const SyncStatus = ({ error, isSyncing }: { error: string | null; isSyncing: boolean }) => {

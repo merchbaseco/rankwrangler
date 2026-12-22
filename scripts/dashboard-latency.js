@@ -1,9 +1,3 @@
-// Dashboard latency benchmark. Paste into the console of a signed-in dashboard tab
-// (production or local) and run `await rwLatency()`. See docs/operations/latency.md.
-//
-// For each default Explore and Keywords read it reports browser wall time and the server's
-// `Server-Timing` split (auth, total) as p50/max over `runs` sequential requests, then times
-// switching between the two views until the target grid has rows.
 globalThis.rwLatency = async ({ runs = 6, switches = 4 } = {}) => {
     const reads = {
         'product.search': {
@@ -76,7 +70,7 @@ globalThis.rwLatency = async ({ runs = 6, switches = 4 } = {}) => {
         }
         element.dispatchEvent(new MouseEvent('click', init));
     };
-    // A MutationObserver, not requestAnimationFrame, so a background tab is not throttled.
+    // WARNING: a MutationObserver, not requestAnimationFrame, so a background tab is not throttled
     const go = path =>
         new Promise((resolve, reject) => {
             const started = performance.now();

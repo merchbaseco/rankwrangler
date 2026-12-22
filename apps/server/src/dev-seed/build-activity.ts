@@ -2,23 +2,6 @@ import { eventLogLevels, eventLogStatuses } from '@/services/event-log-enums';
 import { DAY_MS, HOUR_MS, MINUTE_MS, shiftMs } from '@/dev-seed/time-offsets';
 import type { BuilderContext, DevSeedPlan, PlanRows, SeedProduct } from '@/dev-seed/types';
 
-/**
- * The observability surfaces: the customer-visible activity stream, background
- * job executions with their logs, and short-lived Provider telemetry.
- *
- * These three are separate stores on purpose, and the seed keeps them separate:
- * an activity event is domain history, a job execution is background work, and
- * a Provider attempt is one outbound request. They are generated from the same
- * week so the Logs page reads coherently across all three, but no row is
- * duplicated between them.
- *
- * Every level and status the Logs filters offer appears at least once, so an
- * empty filter result means a bug rather than thin data. Primitive types are
- * not rotated the same way: each event template owns the one its action really
- * carries, because an event whose action is `product.sync` but whose primitive
- * type says `job` is not data the product can produce.
- */
-
 const EVENT_TEMPLATES = [
     {
         action: 'keyword.expanded',
@@ -193,15 +176,9 @@ export const buildActivity = (
     return { eventLogs, jobExecutionLogs, jobExecutions, providerAttempts };
 };
 
-/** A random instant inside the given whole day before `now`. */
 const withinDay = (context: BuilderContext, day: number) =>
     shiftMs(context.now, -day * DAY_MS - context.random.between(0, 23 * HOUR_MS + 59 * MINUTE_MS));
 
-/**
- * Rotates deterministically through every enum value for the first pass, then
- * falls back to a weighted pick. Guarantees each filter option has rows without
- * making the stream look mechanically uniform.
- */
 const coverAll = <T>(
     values: readonly T[],
     ordinal: number,

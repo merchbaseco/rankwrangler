@@ -8,8 +8,6 @@ import { keywordPrefixes as prefixes } from './keyword-prefix-schema';
 
 const leaseMs = 300_000;
 
-// Claims a prefix whose one-time autocomplete expansion is due. With a prefixId, only that prefix.
-// Shares the keyword autocomplete lock, pacing and daily ceiling, and waits while sync is paused.
 export const claimPrefixAutocomplete = async (now = new Date(), prefixId?: string) =>
     db.transaction(async tx => {
         if (await isAutomaticSyncPaused(tx)) return null;
@@ -40,8 +38,6 @@ export type PrefixAutocompleteWork = NonNullable<
     Awaited<ReturnType<typeof claimPrefixAutocomplete>>
 >;
 
-// Saves the prefix's suggestions, registers the kept ones as keyword trials with
-// `prefixAutocomplete` evidence naming the prefix, and completes the prefix in one transaction.
 export const finishPrefixAutocomplete = async (
     work: PrefixAutocompleteWork,
     suggestions: readonly string[],

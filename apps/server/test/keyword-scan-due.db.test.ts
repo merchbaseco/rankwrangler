@@ -76,7 +76,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('keyword scan due i
                 )
             )
         );
-        // Instants after every creation: before it, a target does not exist to be listed.
         const instants = [0, -minute, 4 * minute, 7 * minute, 2 * 3_600_000, 2 * day, 30 * day];
         for (const instant of instants) await expectMatchesClaimRule(at(instant));
         expect((await listDueKeywordScans(now, 100)).map(row => row.depth)).toEqual([
@@ -246,7 +245,6 @@ const insertCase = async (item: Case, created: Date, now: Date) => {
         });
 };
 
-// The pre-index listing, kept here as the reference the indexed listing must agree with.
 const referenceDue = (now: Date) =>
     db.execute<{ id: string; depth: boolean; tracked: boolean }>(sql`
         select t.id,coalesce(latest.stop_reason in ('running','budget','jobCap')

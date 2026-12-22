@@ -11,7 +11,6 @@ import {
 } from './status-model';
 import type { HeadlineFigure } from './status-panel';
 
-/** The provider's verdict as one chip: within limits, throttled often, failing or unreachable. */
 export const ProviderVerdictChip = ({
     provider,
     status,
@@ -27,10 +26,6 @@ export const ProviderVerdictChip = ({
     );
 };
 
-/**
- * Secondary Keepa header chip when eligible `<1M` BSR listings are waiting for admission (either
- * paused on an overdue backlog or throttled by daily token headroom). Renders nothing when open.
- */
 export const KeepaAdmissionChip = ({
     admission,
 }: {
@@ -58,10 +53,6 @@ export const KeepaAdmissionChip = ({
     );
 };
 
-/**
- * The last day's throttles (HTTP 429) and other errors as two headline figures, each with its
- * share of calls; a figure turns amber or red once its share crosses the verdict's line.
- */
 export const failureFigures = (status: SystemStatus, provider: Provider): HeadlineFigure[] => {
     const totals = providerTotals(status, provider);
     const verdict = providerVerdict(status, provider);

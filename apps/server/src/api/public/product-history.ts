@@ -11,7 +11,6 @@ import { productHistoryInput } from './product-input';
 export interface ProductHistoryDeps {
     getPublicProductHistory: typeof getPublicProductHistory;
     consumeServiceAccountUsageForRequest: typeof consumeServiceAccountUsageForRequest;
-    // A variant ASIN reads its family's history.
     resolveProductIdentity?: typeof resolveProductIdentity;
 }
 

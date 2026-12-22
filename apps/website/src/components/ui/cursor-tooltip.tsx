@@ -4,19 +4,6 @@ import { cn } from '@/lib/utils';
 
 const viewportPadding = 12;
 
-/**
- * A stock HeroUI Tooltip that follows the mouse across its trigger, for dense
- * data marks (shelf blocks, sparklines, tier tiles) where a tooltip pinned to
- * the trigger's edge would sit far from what the pointer is reading. React Aria
- * still owns the anchor, portal, and collision handling; the `cursor-tooltip`
- * theme rule (theme/overrides.css) adds the pointer offset through the
- * individual `translate` property. Port of Haus `cursor-hover-card.tsx`.
- *
- * The trigger stays out of the tab order (a dense table would otherwise get a
- * stop per mark) but keeps its semantics, so the open tooltip still describes
- * it. A mark whose tooltip carries information the screen reader needs puts
- * that text in its own accessible name too.
- */
 export const CursorTooltip = ({
     children,
     content,
@@ -26,11 +13,6 @@ export const CursorTooltip = ({
     children: ReactNode;
     content: ReactNode;
     onOpenChange?: (open: boolean) => void;
-    /**
-     * Layout for the trigger wrapper itself. The wrapper is a real box in its
-     * parent's layout, so a trigger inside a flex row needs `min-w-0` on it —
-     * the class cannot reach from inside `children`.
-     */
     triggerClassName?: string;
 }) => {
     const [open, setOpen] = useState(false);
@@ -120,7 +102,7 @@ export const CursorTooltip = ({
             }
             element.style.setProperty('--cursor-tooltip-x', `${offsetRef.current.x}px`);
             element.style.setProperty('--cursor-tooltip-y', `${offsetRef.current.y}px`);
-            // The surface has no size until it lays out; measure on the next frame.
+            // WARNING: the surface has no size until it lays out, so measure it on the next frame, not in this ref.
             repositionFrameRef.current = window.requestAnimationFrame(() => {
                 repositionFrameRef.current = null;
                 const pointer = pointerRef.current;

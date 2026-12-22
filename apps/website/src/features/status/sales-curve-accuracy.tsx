@@ -11,15 +11,8 @@ import {
 import { SegmentedBar } from './status-panel';
 import type { SalesCurveReport } from './use-sales-curve-fit';
 
-/**
- * Whether the curve still matches Amazon, one rank range a row: the share of
- * its shirts showing a badge as the status page's bar, the share the curve
- * expects as an accent tick on it, and the range's status. Agreement means the
- * estimates hold; a widening gap means the season moved faster than the fit.
- */
 export const SalesCurveAccuracy = ({ ranges }: { ranges: SalesCurveReport['ranges'] }) => {
     const rows = useMemo(() => accuracyRows(ranges), [ranges]);
-    // A phone keeps the range, the bar and the status.
     const isPhone = !useMediaQuery('(min-width: 48rem)', { initializeWithValue: true });
     return (
         <DataGrid

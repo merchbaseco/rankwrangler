@@ -15,17 +15,12 @@ import { retrialDroppedKeywords } from './discovery-work';
 import { db } from './index';
 
 const active = ['pending', 'requested', 'ready'] as const;
-// Longer than the slowest step (downloading and parsing a weekly report), so a live import is never
-// claimed twice; a crashed one is picked up again after it.
 const leaseMs = 90 * 60_000;
 const upsertBatch = 1000;
 
 export type BrandAnalyticsImport = typeof brandAnalyticsImports.$inferSelect;
 export type BrandAnalyticsImportWork = BrandAnalyticsImport & { claimToken: string };
 
-// Makes sure the latest publishable week has an import row and returns it when its next step is
-// due. Older unfinished weeks are superseded once no job holds them: only the latest week is
-// imported, but a download already under way may finish.
 export const ensureBrandAnalyticsImport = async (now = new Date()) =>
     db.transaction(async tx => {
         const week = latestBrandAnalyticsWeek(now);
@@ -98,9 +93,6 @@ export const releaseBrandAnalyticsImport = async (
         .where(ownedBy(work));
 };
 
-// Upserts the week's kept terms and finishes the import in one transaction. A term keeps its first
-// week; rank, clicks and last week move only forward. A week adds roughly 200k apparel-clicked
-// terms plus the product-text terms, upserted 1,000 per statement.
 export const saveBrandAnalyticsImport = async (
     work: BrandAnalyticsImportWork,
     result: { rows: number; terms: number; kept: readonly BrandAnalyticsTerm[] },
@@ -178,7 +170,6 @@ export const saveBrandAnalyticsImport = async (
                             'search_frequency_rank'
                         ),
                         apparelClicks: newer(sql`excluded.apparel_clicks`, 'apparel_clicks'),
-                        // Both follow from the term text alone, so the latest rules apply.
                         merchProductText: sql`excluded.merch_product_text`,
                         prefix: sql`excluded.prefix`,
                         clickedAsins: newer(sql`excluded.clicked_asins`, 'clicked_asins'),

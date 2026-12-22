@@ -1,17 +1,10 @@
 import sharp from 'sharp';
 
-/** A contact sheet as an MCP image content block's payload. */
 export interface ContactSheet {
     data: string;
     mimeType: 'image/jpeg';
 }
 
-/**
- * One JPEG grid of Product images in the given order, each cell badged with its 1-based index
- * (white digits on a dark badge, drawn as shapes so no font is needed). A missing image is an
- * empty grey cell. Cells shrink as the grid grows so the sheet stays near MAX_SHEET_WIDTH, and
- * the JPEG quality steps down until the sheet fits MAX_SHEET_BYTES. Null for no images.
- */
 export const composeContactSheet = async (
     images: ReadonlyArray<Buffer | null>
 ): Promise<ContactSheet | null> => {
@@ -58,7 +51,6 @@ const SHEET_BACKGROUND = { r: 255, g: 255, b: 255 };
 const EMPTY_CELL = { r: 200, g: 200, b: 200 };
 const BADGE_COLOR = '#111111';
 
-// A decoded image fitted inside the cell on white; null when it does not decode.
 const fitImage = async (image: Buffer, cell: number) => {
     try {
         return await sharp(image)
@@ -105,8 +97,6 @@ const DIGIT_HEIGHT = 14;
 const DIGIT_SPACING = 3;
 const STROKE = 2;
 
-// Seven-segment glyphs: a top, b upper right, c lower right, d bottom, e lower left, f upper
-// left, g middle.
 const SEGMENTS = {
     a: [0, 0, DIGIT_WIDTH, STROKE],
     b: [DIGIT_WIDTH - STROKE, 0, STROKE, DIGIT_HEIGHT / 2 + STROKE / 2],
@@ -129,6 +119,7 @@ const DIGIT_SEGMENTS = [
     'abcdfg',
 ] as const;
 
+// WARNING: Badge digits are drawn as shapes on purpose, so the sheet needs no font.
 const digitShapes = (digit: number, left: number, top: number, scale: number) =>
     [...(DIGIT_SEGMENTS[digit] ?? '')]
         .map(segment => {

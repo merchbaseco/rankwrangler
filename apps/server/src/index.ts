@@ -107,8 +107,7 @@ const startServer = async () => {
         disableServerJobRunner: env.RANKWRANGLER_DISABLE_SERVER_JOB_RUNNER,
     });
     const boss = createJobBoss();
-    // pg-boss re-emits pool and maintenance failures; unheard, one refused connection ends
-    // the process.
+    // WARNING: pg-boss re-emits pool and maintenance failures; unheard, one refused connection ends the process.
     boss.on('error', error => console.error('[pg-boss] Error:', error));
     await boss.start();
     console.log(`[Server] pg-boss initialized (pool ${JOB_BOSS_POOL_SIZE})`);
@@ -138,7 +137,6 @@ const startServer = async () => {
             (await readAutomaticSync()).paused ? 'Paused' : 'Running'
         );
 
-        // Kick the SP-API sync queue once on startup in case rows exist before the server starts.
         await sendProcessSpApiSyncQueueJob();
     } else {
         await prepareJobQueues(boss);
@@ -146,15 +144,14 @@ const startServer = async () => {
     }
 
     const fastify = Fastify({
-        logger: false, // Disable Pino logger to avoid bundling issues
-        // tRPC batches encode procedure names in a single path segment (comma-separated).
-        // Fastify defaults maxParamLength to 100, which is too small for multi-query batches.
+        // WARNING: Pino logger stays off to avoid bundling issues.
+        logger: false,
+        // WARNING: tRPC batch names share one path segment; Fastify's default maxParamLength of 100 is too small.
         maxParamLength: 1000,
     });
 
     registerInternalRouteBoundary(fastify);
 
-    // Register Fastify plugins
     await fastify.register(helmet);
     await fastify.register(cors, {
         origin: createCorsOriginHandler({

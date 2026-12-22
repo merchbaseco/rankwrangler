@@ -1,7 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { runInteractive } from '@/db/index';
 
-/** API and MCP requests read on the interactive pool (see `runInteractive`). */
 export const registerInteractiveRequests = (
     fastify: FastifyInstance,
     run: (work: () => void) => void = runInteractive

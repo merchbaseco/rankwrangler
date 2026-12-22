@@ -39,15 +39,12 @@ interface ReportsLimiterConfig {
 
 type ReportsLimiter = ReportsLimiterConfig & { state: SpApiLimiterState };
 
-// Catalog search goes through the one Catalog limiter (priority, background share, pause and 429
-// adaptation). Each Reports operation keeps its own Bottleneck reservoir tuned from rate headers.
 export class SpApiLimiterManager {
     private readonly reports: Map<ReportsOperationId, ReportsLimiter>;
 
     constructor(
         private readonly catalog: {
             limiter: CatalogLimiter;
-            // Amazon's documented rate, shown on System Status as the operation's ceiling.
             documentedRps: number;
             isBackgroundPaused: () => Promise<boolean>;
         },
@@ -132,8 +129,7 @@ export class SpApiLimiterManager {
     }) => {
         const { limiter } = this.catalog;
         await limiter.acquire(priority);
-        // Checked at the start, after any wait, so a pause stops keyword-pipeline requests at once
-        // while scheduled Product refreshes (respectSyncPause: false) stay outside Pause sync.
+        // WARNING: Check pause after the limiter wait, so a pause also stops requests that were already queued.
         if (priority === 'background' && respectSyncPause && (await this.catalog.isBackgroundPaused()))
             throw new SyncPausedError();
         await ensureAccessTokenFreshness();

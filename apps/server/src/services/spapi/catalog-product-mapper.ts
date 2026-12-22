@@ -10,15 +10,14 @@ export const mapSpApiCatalogItem = (
     merch: MerchListingClassification
 ): SpApiProduct => {
     const asin = item.asin;
-    // Get product site launch date from attributes
     const productSiteLaunchDate = item.attributes?.product_site_launch_date?.find(
         entry => entry.marketplace_id === marketplaceId
     );
     const dateFirstAvailable = productSiteLaunchDate?.value
         ? new Date(productSiteLaunchDate.value).toISOString().split('T')[0]
         : null;
-    // Extract root category ID and BSR from display group rank (only one display group per item)
     const salesRank = item.salesRanks?.find(sr => sr.marketplaceId === marketplaceId);
+    // WARNING: Amazon gives only one display group rank per item, so the first one is the root category BSR.
     const displayGroupRank = salesRank?.displayGroupRanks?.[0];
 
     let rootCategoryId: number | null = null;
@@ -32,14 +31,12 @@ export const mapSpApiCatalogItem = (
         }
     }
 
-    // Extract thumbnail URL from images (get MAIN variant or first image)
     const imageGroup = item.images?.find(img => img.marketplaceId === marketplaceId);
     const mainImage =
         imageGroup?.images?.find(img => img.variant === VariantSchema.enum.MAIN) ??
         imageGroup?.images?.[0];
     const thumbnailUrl = mainImage?.link ?? null;
 
-    // Extract title and brand from summaries
     const summary = item.summaries?.find(s => s.marketplaceId === marketplaceId);
     const title = summary?.itemName || null;
     const brand = summary?.brand || summary?.brandName || null;

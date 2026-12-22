@@ -17,9 +17,7 @@ import { searchCatalogItemsByAsins } from '@/services/spapi/index.js';
 import { sendProcessSpApiSyncQueueJob } from '@/services/spapi-sync-queue.js';
 
 const SP_API_SYNC_BATCH_SIZE = 20;
-// One batch is one Catalog call: up to 5 backoff attempts of a 45s SDK timeout plus ~15s of
-// backoff sleeps is ~4 minutes worst case. Five minutes covers that and stays far below the
-// 900s pg-boss handler limit, so a stalled batch fails with a named error instead of expiring.
+// WARNING: Must exceed a Catalog call's ~4 min worst case and stay under pg-boss's 900s handler limit.
 export const SP_API_SYNC_BATCH_DEADLINE_MS = 5 * 60 * 1000;
 type ProcessSpApiSyncQueueFailureStage = 'fetch' | 'persist' | 'delete_queue';
 const processSpApiSyncQueueJobDeps = { createEventLogSafe };
@@ -34,8 +32,6 @@ interface ProcessSpApiSyncQueueDeps {
     batchDeadlineMs?: number;
 }
 
-// Scheduled Product refreshes share the background Catalog limiter lane so they yield to live
-// reads, while staying outside Pause sync (which gates only the keyword pipeline).
 export const searchCatalogItemsForSyncQueue = (marketplaceId: string, asins: string[]) =>
     searchCatalogItemsByAsins(marketplaceId, asins, {
         priority: 'background',
@@ -188,7 +184,6 @@ export class SpApiSyncBatchDeadlineError extends Error {
     }
 }
 
-// Unwraps public-retrieval retry errors into the specific stall so job logs name the limiter.
 const toSyncBatchError = (error: unknown, deadlineMs: number) => {
     if (!(error instanceof RetrievalRetryableError)) {
         return error;

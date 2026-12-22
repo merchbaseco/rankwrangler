@@ -69,7 +69,6 @@ export const runTrackedJob = async <TResult>({
             return result;
         }
 
-        // A finished job stays finished if its history row cannot be written.
         await persistJobExecution({
             jobName,
             status: 'success',

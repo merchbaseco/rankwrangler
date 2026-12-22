@@ -6,10 +6,6 @@ import type { CatalogSearchTrigger } from '@/services/operations';
 
 const CATALOG_SOURCE = 'keepa' as const;
 
-/**
- * One Catalog query with its latest page-one run, latest Catalog-search Operation and page-one
- * run count, in one statement: each lateral reads one query's rows through an index.
- */
 export const getCatalogQuery = async (normalizedTerm: string, now = new Date()) => {
     const latestRun = db
         .select()

@@ -101,7 +101,6 @@ export const resolveCatalogSearchRequest = async (
             marketplaceId: input.marketplaceId,
             term: input.displayTerm,
             page: input.page,
-            // A background refresh of known evidence is classed like a scheduled head refresh.
             workClass: background ? 'head' : 'interactive',
             priority: background ? 'scheduled' : input.priority,
             trigger: input.trigger,

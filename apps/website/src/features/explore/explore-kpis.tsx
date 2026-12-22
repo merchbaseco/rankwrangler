@@ -21,21 +21,6 @@ import { clearedExploreFilters, type ExploreFilters } from './explore-filters';
 import type { ExploreRow } from './explore-rows';
 import type { ExploreFacets } from './use-explore-facets';
 
-/**
- * Explore's KPI header (Grid J/K): five cells over their column groups, each
- * a figure over a dot band, all from `product.searchFacets` for the current
- * filters except where noted. The first cell (over #, Design, Niche) holds the
- * active filters as removable tags; BSR distribution (over BSR, 30d) is the tier-
- * coloured log histogram with its median; Rising (over 7d) is the share of
- * results whose rank improved in seven days, drawn as a filled meter; Sold/mo
- * (over Sold/mo) is the median over the monthly-sold histogram; Published per
- * day (over Drops, Age, Price) is the 60-day daily count with its average.
- * Every band names its two ends underneath and every title explains its cell
- * on hover, so the scales read without probing the dots. The search keyword
- * is not a tag here: KeywordHeader names it, and Clear keeps it.
- * While the facets for new filters load, the previous ones stay on screen
- * marked busy, so the header never passes them off as the grid's.
- */
 export const ExploreKpis = ({
     facets,
     filters,
@@ -44,7 +29,6 @@ export const ExploreKpis = ({
 }: {
     facets: ExploreFacets | null;
     filters: ExploreFilters;
-    /** `facets` describe the previous filters while the current ones load. */
     isStale: boolean;
     onChange: (patch: Partial<ExploreFilters>) => void;
 }) => {
@@ -65,7 +49,6 @@ export const ExploreKpis = ({
                 onClear={() => onChange({ ...clearedExploreFilters, q: filters.q })}
                 onRemove={ids => onChange(withoutExploreFilters(filters, ids))}
                 mix={
-                    // Rendered before the counts load so the band keeps its height.
                     <MixBar
                         label="Tier mix"
                         noun={['design', 'designs']}
@@ -159,10 +142,8 @@ export const ExploreKpis = ({
     );
 };
 
-/** Dot height that leaves the band's axis line room in the shared band row. */
 const bandHeight = 44;
 
-/** A tier set with one tier switched on or off. */
 const toggled = (tiers: ReadonlySet<BsrTier>, tier: BsrTier) => {
     const next = new Set(tiers);
     if (next.has(tier)) {

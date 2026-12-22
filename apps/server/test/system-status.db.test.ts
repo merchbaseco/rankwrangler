@@ -61,7 +61,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('system status read
             merch: 7,
             new24h: 1,
             breakdown: { autoTracked: 4, onDemand: 2, noBsr: 1 },
-            // Active Merch partitions cleanly across all four buckets, including NULL-BSR rows.
             history: {
                 withHistory: 2,
                 autoSynced: 1,
@@ -109,7 +108,6 @@ const count = () => db.transaction(tx => refreshProductStats(tx, NOW));
 
 const hoursBefore = (hours: number) => new Date(NOW.getTime() - hours * HOUR_MS);
 
-// The live count the snapshot replaced, kept as the reference.
 const readProductIndexDirectly = async () => {
     const merch = sql`is_merch_listing and amazon_listing_status='active'`;
     const tracked = sql`${merch} and history_admission_state='admitted'

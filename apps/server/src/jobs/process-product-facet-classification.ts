@@ -91,7 +91,6 @@ export const processProductFacetClassificationJob = defineJob(
     { persistSuccess: 'didWork' }
 )
     .input(z.record(z.string(), z.unknown()))
-    // One tick queued or running: ticks sent during a slow run are dropped, not stacked.
     .queue({ policy: 'exclusive' })
     .options({
         singletonKey: 'process-product-facet-classification',

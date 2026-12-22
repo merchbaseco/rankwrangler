@@ -1,7 +1,4 @@
-// A weekly Brand Analytics search terms document is one JSON object whose
-// `dataByDepartmentAndSearchTerm` array holds millions of rows (about 8.8M for the US). Parsing it
-// whole exhausts a 2 GB heap, so this scans the text stream and hands each row object of that
-// top-level array to `onRow` as soon as it closes. Only the row being read is buffered.
+// WARNING: The US report has about 8.8M rows; parsing it whole exhausts a 2 GB heap, so keep it streaming.
 export const readBrandAnalyticsRows = async (
     chunks: AsyncIterable<Uint8Array | string>,
     onRow: (row: Record<string, unknown>) => void
@@ -15,8 +12,6 @@ export const readBrandAnalyticsRows = async (
 };
 
 const createScanner = (onRow: (row: Record<string, unknown>) => void) => {
-    // Open containers from the document root: `{` objects and `[` arrays. A row is an object
-    // directly inside an array that is itself directly inside the root object.
     const stack: string[] = [];
     let buffer = '';
     let rowStart = -1;
@@ -47,7 +42,6 @@ const createScanner = (onRow: (row: Record<string, unknown>) => void) => {
                 }
             }
         }
-        // Keep only an unfinished row; everything before it has been handled.
         if (rowStart >= 0) {
             buffer = buffer.slice(rowStart);
             rowStart = 0;

@@ -8,17 +8,9 @@ import type { RankPoint } from "@rankwrangler/history-chart/sparkline-geometry";
 import { LineChart, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** How far the tip keeps from the hovered sample, and from the drawing's top and bottom. */
 const TIP_GAP = 12;
 const TIP_EDGE = 30;
 
-/**
- * The rank chart in the state its history is in: a quiet block while it
- * loads, the error with a retry, an empty note when the window holds too
- * little to draw, else the shared rank chart with a gray wash under the line (Amazon's
- * pages read the website's dot grid as noise) and a tip that follows
- * the hovered sample. Every state keeps the frame's height, so nothing moves.
- */
 export const ProductHistoryChart = ({
 	compact,
 	error,
@@ -112,10 +104,6 @@ const ChartNote = ({
 	</div>
 );
 
-/**
- * A tip beside the hovered sample, inside the drawing's own box: right of the
- * sample in the left half, left of it in the right half, kept off the edges.
- */
 const floatingTooltip =
 	(height: number): RankChartTooltip =>
 	({ anchor, children, content, width }) => (

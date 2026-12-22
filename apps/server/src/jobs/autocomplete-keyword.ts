@@ -5,9 +5,6 @@ import { expandPrefixAutocomplete } from '@/services/keyword-prefix-autocomplete
 import { defineJob } from './job-router';
 import { keywordQueueOptions, keywordQueues } from './keyword-job-queues';
 
-// The once-per-seed Amazon autocomplete call, for a tracked keyword or a keyword prefix. Its kept
-// suggestions become keyword trials directly; each trial's first-page scan decides whether it is
-// tracked.
 export const autocompleteKeywordJob = defineJob(keywordQueues.autocomplete, {
     persistSuccess: 'didWork',
     startupSummary:

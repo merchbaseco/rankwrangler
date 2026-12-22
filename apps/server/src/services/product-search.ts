@@ -4,11 +4,6 @@ import { type ProductExtraColumn, searchStoredProducts } from '@/db/product-sear
 import { recordProductSearchInterest } from '@/db/product-search-interest';
 import { InvalidProductSearchCursorError } from '@/db/product-search-sort';
 
-/**
- * Stored Product search. A first page (no cursor, page 1 or unset) with a term records the phrase
- * as keyword interest unless the caller opts out (`recordInterest: false`, the dashboard's live
- * search).
- */
 export const searchProducts = async <Extra = never>(
     input: StoredProductSearchInput,
     {

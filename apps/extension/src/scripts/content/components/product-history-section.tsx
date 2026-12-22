@@ -12,18 +12,9 @@ import { HistoryRangeSegment } from "./history-range-segment";
 import { ProductHistoryChart } from "./product-history-chart";
 import { RankChartOptionsMenu } from "./rank-chart-options-menu";
 
-/** The popover chart's drawing height, the website's `--rank-chart-height`. */
 const CHART_HEIGHT = 320;
-/** The detail-page badge's narrower, shorter chart. */
 const COMPACT_CHART_HEIGHT = 168;
 
-/**
- * Rank history as the website's Product page shows it: a bar with the title,
- * the latest rank in its tier and the category, the 30d/90d/1y/All range and
- * the chart options, over the gray-wash chart. `compact` is the detail-page
- * badge's version: one row in the badge's own type over a smaller chart
- * without tier names; price follows the same chart option as the popover.
- */
 export const ProductHistorySection = ({
 	compact = false,
 	enabled,
@@ -96,7 +87,6 @@ export const ProductHistorySection = ({
 	);
 };
 
-/** The latest rank after its tier's swatch, in the tier's ink. */
 const LatestRank = ({ rank }: { rank: number }) => (
 	<span
 		className={`inline-flex items-center gap-1.5 ${tierClassName(classifyBsr(rank))}`}

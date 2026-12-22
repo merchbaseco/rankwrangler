@@ -3,7 +3,6 @@ import type { Product, ProductIdentifier } from "./product";
 export interface FetchProductsMessage {
 	type: "fetchProducts";
 	products: ProductIdentifier[];
-	/** Skip the cache, for an explicit refresh from the detail-page badge. */
 	force?: boolean;
 }
 
@@ -13,7 +12,6 @@ export type ProductFailureReason =
 	| "quota"
 	| "unavailable"
 	| "offline"
-	/** RankWrangler had never seen this Product and is looking it up; ask again shortly. */
 	| "pending";
 
 export interface ProductFailure {
@@ -25,7 +23,6 @@ export interface ProductFailure {
 
 export type ProductResult = { ok: true; product: Product } | ProductFailure;
 
-/** The extension compiles without strict mode, which keeps `ok` from narrowing the union. */
 export const isProductFailure = (
 	result: ProductResult
 ): result is ProductFailure => result.ok === false;

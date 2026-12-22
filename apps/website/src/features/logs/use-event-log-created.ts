@@ -1,13 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { api } from '@/lib/trpc';
 
-/**
- * Background jobs write logs in bursts. Coalesce `activity.created` into at most one refresh a
- * second of the event list and one every fifteen seconds of its histogram (a bucket gaining a few
- * events between refreshes is not worth a read per second), never cancel a refresh already
- * running, and mark other filters' cached pages stale for when they are shown. Paused (not live)
- * unsubscribes; resubscribing resyncs once.
- */
 export const useEventLogCreated = (enabled: boolean) => {
     const utils = api.useUtils();
     const listTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -26,6 +19,7 @@ export const useEventLogCreated = (enabled: boolean) => {
     api.api.app.activity.created.useSubscription(undefined, {
         enabled,
         onData: () => {
+            // WARNING: jobs log in bursts; never cancel a refresh already running
             const options = { cancelRefetch: false };
             if (!listTimer.current) {
                 listTimer.current = setTimeout(() => {

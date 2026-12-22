@@ -3,25 +3,18 @@ import { MERCH_TEMPLATE_BULLETS_BY_PRODUCT_TYPE } from '@/services/merch-templat
 
 const MAX_SELLER_BULLETS_TO_PERSIST = 2;
 
-/** What one catalog observation (an SP-API item or a Keepa product) shows about its listing. */
 export interface MerchListingEvidence {
     readonly bullets: readonly string[];
-    /** A UPC, EAN or GTIN. Seller listings carry one; licensed Merch sometimes does too. */
     readonly hasProductIdentifier: boolean;
     readonly packageProfile: PackageProfile | null;
-    /** Null from a source that does not report catalog attributes (Keepa). */
     readonly catalogAttributes: MerchCatalogAttributes | null;
 }
 
 export interface MerchCatalogAttributes {
-    /** A part number and list price, which Merch sets on every listing it creates. */
     readonly hasMerchListingAttributes: boolean;
-    /** A description, skipped offer or title differentiation, which only sellers set. */
     readonly hasSellerListingAttributes: boolean;
-    /** A battery, hazmat or identifier-exemption declaration, which some Merch listings carry. */
     readonly hasSupplierDeclarations: boolean;
     readonly isVariationParent: boolean;
-    /** A product type Merch sells: a shirt, hat, bag, phone accessory, mug or pillow. */
     readonly isMerchProductType: boolean;
 }
 
@@ -31,17 +24,6 @@ export interface MerchListingClassification {
     readonly bullet2: string | null;
 }
 
-/**
- * The Merch on Demand pipeline stamps every listing with its product type's template bullets and
- * package profile, and sets a part number and list price but no seller attributes. A template
- * bullet makes a listing Merch, licensed Merch keeps it beside a UPC, but sellers copy template
- * bullets, so where the catalog reports attributes it must also show the Merch listing attributes.
- * Without a template bullet, a Merch listing is a Merch product type with no product identifier,
- * the Merch listing attributes and no seller attributes, plus either a Merch package or, unless it
- * is a variation parent, no supplier declarations: Amazon has rewritten the bullets, remeasured
- * the package and dropped the manufacturer of some older Merch listings.
- * A Merch listing keeps its first two non-template bullets as seller bullets.
- */
 export const classifyMerchListing = (
     evidence: MerchListingEvidence
 ): MerchListingClassification => {
@@ -63,10 +45,6 @@ export const classifyMerchListing = (
     };
 };
 
-/**
- * A Merch template bullet on a package no profile matches means Merch launched or repackaged a
- * product type, and the profile table is missing its row. Returns that package.
- */
 export const findUnmatchedMerchPackage = (evidence: MerchListingEvidence) =>
     evidence.packageProfile !== null &&
     !matchesMerchPackageProfile(evidence.packageProfile) &&

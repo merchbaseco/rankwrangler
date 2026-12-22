@@ -15,20 +15,11 @@ type CompletedOperation = Extract<HistoryOperation, { status: 'completed' }>;
 const SYNC_DAYS = 365;
 const EMPTY_OPERATION_ID = '00000000-0000-4000-8000-000000000000';
 
-/**
- * Keeps the page's Keepa history current. Opening a live listing whose last
- * import is over 48 hours old starts one `loadProductHistory` sync; a pending
- * Operation (started here or already running server-side) is followed by the
- * `product.history.refresh.completed` event with an `operation.get` poll as
- * fallback. On completion every history read for this product, and the
- * product record (its Keepa averages), is invalidated.
- */
 export const useKeepaHistorySync = ({
     enabled,
     identity,
     rank,
 }: {
-    /** Only live listings sync; a deleted listing has no history to gain. */
     enabled: boolean;
     identity: ProductIdentity;
     rank: {
@@ -54,7 +45,6 @@ export const useKeepaHistorySync = ({
         [asin, marketplaceId, utils]
     );
 
-    // Adopt an Operation the server already has pending for this product.
     const observed = rank.operation;
     useEffect(() => {
         if (observed?.status === 'pending') {
@@ -106,7 +96,6 @@ export const useKeepaHistorySync = ({
         }
     }, [asin, isSyncing, marketplaceId, mutate]);
 
-    // One automatic sync per product when its stored history is stale.
     useEffect(() => {
         if (!enabled) {
             checkedRef.current = false;
@@ -130,7 +119,6 @@ export const useKeepaHistorySync = ({
     return { error, isSyncing, sync };
 };
 
-/** The realtime half: completion events and reconnects for the active Operation. */
 const useHistoryRefreshEvents = ({
     identity,
     invalidateHistory,
@@ -160,7 +148,6 @@ const useHistoryRefreshEvents = ({
     useRealtimeReconnect({ enabled: Boolean(operationId), onReconnect: handlers.onReconnect });
 };
 
-/** The completed Operation, from the latest poll or the mutation's own answer. */
 const terminalOperation = (
     polled: HistoryOperation | undefined,
     active: HistoryOperation | null

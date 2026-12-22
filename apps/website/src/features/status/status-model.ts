@@ -6,7 +6,6 @@ export type RefreshTier = RefreshTiers['keepa'][number] | RefreshTiers['spApi'][
 type HealthCheck = Extract<SystemStatus['health'], { status: 'degraded' }>['failing'][number];
 export type Provider = Exclude<HealthCheck, 'postgres'>;
 
-/** Overall state: ok when every health check passes, attention when any fails. */
 export type SystemTone = 'ok' | 'attention' | 'unknown';
 
 export const systemTone = (status: SystemStatus | undefined): SystemTone => {
@@ -22,15 +21,9 @@ export const healthCheckLabels: Readonly<Record<HealthCheck, string>> = {
     spapi: 'SP-API',
 };
 
-/** The checks `/api/health` reports failing, empty while it is ok. */
 export const failingChecks = (status: SystemStatus): readonly HealthCheck[] =>
     status.health.status === 'degraded' ? status.health.failing : [];
 
-/**
- * A provider's last day at a glance. Throttles (429) are judged apart from other errors: a
- * provider that throttles more than 1% of its calls is hitting its limit too often, and one that
- * fails more than 5% is failing. Unreachable wins over both.
- */
 export type ProviderVerdict = 'healthy' | 'throttled' | 'failing' | 'unreachable';
 
 export interface ProviderTotals {
@@ -70,10 +63,6 @@ export interface OperationUsage {
     readonly hourlyLimit: number | null;
 }
 
-/**
- * Each SP-API operation's last hour against its own rate limit, every limited operation first
- * (even idle ones, so the limits stay visible), then any unlimited operation that made calls.
- */
 export const spApiOperationUsage = (status: SystemStatus): OperationUsage[] => {
     const calls = new Map(
         status.calls.filter(row => row.provider === 'spapi').map(row => [row.operation, row])
@@ -95,7 +84,6 @@ export const spApiOperationUsage = (status: SystemStatus): OperationUsage[] => {
     return [...limited, ...unlimited];
 };
 
-/** Daily standing-load ink: green with headroom, amber near the 90% ceiling, red at/above it. */
 export const dailyLoadTone = (
     share: number | null
 ): 'success' | 'warning' | 'danger' | undefined => {
@@ -111,11 +99,9 @@ export const dailyLoadTone = (
     return 'success';
 };
 
-/** A share of a whole, clamped to 0–1; an unknown or empty whole is 0. */
 export const fraction = (part: number, whole: number | null) =>
     whole && whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0;
 
-/** "0.4%", "12%": one decimal below ten percent, where small rates matter. */
 export const formatPercent = (value: number) => {
     const percent = value * 100;
     if (percent > 0 && percent < 0.1) {
@@ -132,10 +118,6 @@ export interface WorkUsage {
     readonly tokens: number;
 }
 
-/**
- * Keepa tokens spent in the last hour by work class: every named class in a fixed order, idle or
- * not, so the card keeps its shape, then any class the dashboard does not name yet.
- */
 export const keepaWorkUsage = (keepa: SystemStatus['keepa']): WorkUsage[] => {
     const spent = new Map(keepa.spentLastHour.map(row => [row.workClass, row.tokens]));
     const named = [...keepaWorkLabels].map(([workClass, label]) => ({
@@ -153,7 +135,6 @@ export const keepaWorkUsage = (keepa: SystemStatus['keepa']): WorkUsage[] => {
     return [...named, ...unnamed];
 };
 
-/** A provider operation as people read it: `spapi.catalog.search` becomes "Catalog search". */
 export const operationLabel = (operation: string) => {
     const named = operationNames[operation];
     if (named) {
@@ -175,7 +156,6 @@ const operationNames: Readonly<Record<string, string>> = {
 
 const countFormatter = new Intl.NumberFormat('en-US');
 
-/** Keepa work classes as the dashboard names them, in the order the card lists them. */
 const keepaWorkLabels: ReadonlyMap<string, string> = new Map([
     ['head', 'Keyword checks'],
     ['history', 'Sales history'],

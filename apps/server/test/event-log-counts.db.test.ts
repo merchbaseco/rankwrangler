@@ -33,7 +33,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('event log counts',
         await insertVariedEvents();
         const fold = await foldEventLogCounts(NOW);
         expect(fold.steps).toBeGreaterThan(1);
-        // Arrives after the fold, newer than its watermark: counted from the raw tail.
         await insertEvent({ minutesAgo: 0.2, level: 'warn', primitiveType: 'job' });
         const filters: EventLogFilters[] = [
             {},
@@ -65,7 +64,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('event log counts',
     it('recounts late events, drops emptied buckets and folds nothing past the watermark', async () => {
         await insertEvent({ minutesAgo: 30 });
         await foldEventLogCounts(NOW);
-        // Committed after the fold, but stamped inside the folded window.
         await insertEvent({ minutesAgo: 5, level: 'error' });
         await db.execute(sql`delete from event_logs where level = 'info'`);
         await foldEventLogCounts(NOW);
@@ -157,7 +155,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('event log counts',
     });
 });
 
-/** The histogram statement before the folded counts: every event in the range, aggregated. */
 const referenceHistogram = async (filters: EventLogFilters, range: EventLogHistogramRange) => {
     const { bucketMs, buckets } = eventLogHistogramRanges[range];
     const end = (Math.floor(NOW.getTime() / bucketMs) + 1) * bucketMs;
@@ -198,7 +195,6 @@ const referenceHistogram = async (filters: EventLogFilters, range: EventLogHisto
     };
 };
 
-/** The list statement before the scan bound: walk newest first, filter, take a page. */
 const referenceList = async (filters: EventLogFilters, limit: number) =>
     db
         .select({ id: eventLogs.id })
@@ -209,7 +205,6 @@ const referenceList = async (filters: EventLogFilters, limit: number) =>
         .orderBy(sql`${eventLogs.occurredAt} desc, ${eventLogs.id} desc`)
         .limit(limit);
 
-/** Events across eight days and another account, varied in every folded dimension. */
 const insertVariedEvents = async () => {
     const rows = Array.from({ length: 600 }, (_, index) => {
         const level = levels[index % levels.length];

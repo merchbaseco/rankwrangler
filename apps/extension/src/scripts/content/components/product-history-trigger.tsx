@@ -6,12 +6,6 @@ import type {
 import type { ProductIdentifier } from "@/scripts/types/product";
 import { dispatchProductHistoryPopoverToggle } from "../services/product-history-popover-events";
 
-/**
- * The search badge's chart button: it asks the page's one history popover
- * (`GlobalProductHistoryPopover`) to open under it for this Product, or to
- * close when it is already showing it. It swallows the press so Amazon's
- * result card, which links the whole tile, never sees it.
- */
 export const ProductHistoryTrigger = ({
 	productIdentifier,
 }: {
@@ -31,6 +25,7 @@ export const ProductHistoryTrigger = ({
 			},
 		});
 	};
+	// WARNING: Amazon's result card links the whole tile; swallow every press or clicking the button follows it
 	const swallow = (
 		event:
 			| ReactMouseEvent<HTMLButtonElement>

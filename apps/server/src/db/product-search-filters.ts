@@ -7,11 +7,6 @@ import { productGridPredicates } from './product-search-grid';
 import { productSearchUpdatedAt } from './product-search-sort';
 import { type ProductTextForm, productSearchTextFilter } from './product-search-text-filter';
 
-/**
- * The stored search's WHERE clause. `base` is every filter except Explore's sidebar groups, which
- * come back separately in `grid` so the facet aggregate can count each group without its own
- * filter; `where` is all of them. `textForm` picks how a term is matched (see ProductTextForm).
- */
 export const productSearchFilters = (
     input: ProductCatalogFilterInput,
     now = new Date(),

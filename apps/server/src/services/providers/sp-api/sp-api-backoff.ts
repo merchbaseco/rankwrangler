@@ -42,7 +42,6 @@ export const runWithSpApiBackoff = async <T>({
         try {
             return await run();
         } catch (error) {
-            // A limiter wait or a pause is not an upstream failure; retrying would only queue again.
             if (error instanceof SpApiLimiterWaitError || error instanceof SyncPausedError) {
                 throw error;
             }

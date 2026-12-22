@@ -16,13 +16,6 @@ import { createCutoutObject, getCutoutPublicUrl } from './product-cutout-thumbna
 import { waitForProductEnrichment } from './product-enrichment-wait';
 
 const POLL_MS = 250;
-/**
- * Process-wide cap on cutout generations (one Cloudflare foreground-segmentation transform + one
- * R2 put each). Cloudflare publishes no per-zone transform concurrency limit, but segmentation is
- * the slowest enrichment step (~3s), each job buffers and re-encodes an image, and a job claims
- * its row only once it holds a slot, so queueing never burns the 45s claim lease. Six clears a
- * typical 10-chip message in two ~3.5s waves.
- */
 export const CUTOUT_GENERATION_CONCURRENCY = 6;
 const generationSlots = createConcurrencyLimit(CUTOUT_GENERATION_CONCURRENCY);
 export const CUTOUT_GENERATOR_VERSION = 'foreground-alpha-normalized-128:v3';
@@ -37,10 +30,6 @@ type StoredCutout = NonNullable<Awaited<ReturnType<typeof getStoredCutout>>>;
 const cutoutRetrievalKey = ({ marketplaceId, asin, inputFingerprint }: CutoutRequest) =>
     `product-cutout:${marketplaceId}:${asin}:${inputFingerprint}`;
 
-/**
- * Waits up to `timeoutMs` for the cutout URL. Slow or failed generation settles as `null` for
- * this response; generation keeps running so a later request reads the finished value.
- */
 export const getProductCutoutThumbnail = async ({
     signal,
     timeoutMs,
@@ -59,7 +48,6 @@ export const getProductCutoutThumbnail = async ({
     });
 };
 
-/** Returns null when the Product has no cutout source; the cutout is then final unavailable. */
 const prepareCutoutRequest = ({
     marketplaceId,
     asin,
@@ -76,10 +64,6 @@ const prepareCutoutRequest = ({
     };
 };
 
-/**
- * Classifies a stored row for the current source. `ready` with a null URL means generation
- * failed within the retry window; `missing` means generation has not finished for this source.
- */
 const readStoredCutout = (
     stored: StoredCutout | null,
     inputFingerprint: string
@@ -121,6 +105,7 @@ const resolveCutout = async (request: CutoutRequest): Promise<string | null> => 
         if (stored.state === 'ready') {
             return stored.url;
         }
+        // WARNING: Claim only after getting a slot, so time queued never burns the 45s claim lease.
         const result = await generationSlots.run(async () => {
             const claimId = randomUUID();
             const claimed = await claimCutoutGeneration({

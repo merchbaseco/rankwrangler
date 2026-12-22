@@ -106,9 +106,6 @@ describe('adaptive helpers', () => {
 });
 
 describe('retuned SP-API limiter', () => {
-    // Regression: Bottleneck 2.19.5 cleared its reservoir heartbeat on updateSettings(), so
-    // after one throttle retune the catalog reservoir drained to zero and every later SP-API
-    // call queued forever (patches/bottleneck@2.19.5.patch).
     it('keeps refilling the reservoir after a throttle retune', async () => {
         const catalogLimit = { burstCapacity: 2, maxConcurrent: 2, rps: 2 };
         const limiter = new Bottleneck(getLimiterSettingsFromRps(catalogLimit));

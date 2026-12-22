@@ -147,9 +147,6 @@ export const runCatalogSearchOperation = async (
             operationId,
             queryId: input.queryId,
         });
-        // The Operation keeps the sanitized public error; the admin-only run record keeps a cause:
-        // provider errors by code only (their text can echo provider payloads), anything else with
-        // its message, so failures such as database timeouts are diagnosable.
         const cause = failureCause(error);
         console.error('[Job][catalog-search] Catalog search failed', { operationId, cause });
         return { didWork: true, status: 'failed', cause } as const;
@@ -162,15 +159,12 @@ export const catalogSearchJob = defineJob(CATALOG_SEARCH_JOB_NAME, {
 })
     .input(catalogSearchJobInput)
     .options({ retryLimit: 0, priority: 10 })
-    // Interactive searches start in process (startCatalogSearchInProcess); the queue carries
-    // scheduled refreshes and recovered work, and Keepa pacing stays with the provider.
     .workOptions({ localConcurrency: 3 })
     .work(async job => {
         return await runCatalogSearchOperation(job.data.operationId);
     });
 
-// Off the request's interactive pool: the caller holds no connection while the search runs, and a
-// search waiting for Keepa tokens holds none between its reservation attempts.
+// WARNING: runBackground keeps the search off the request's interactive pool while it waits on Keepa.
 export const startCatalogSearchInProcess = (operationId: string) => {
     runBackground(() => runCatalogSearchOperation(operationId)).catch(error => {
         console.error('[Catalog Search] In-process search failed', {
@@ -206,15 +200,12 @@ const normalizeSearchResults = (
                 }),
             });
         } catch {
-            // Ignore malformed provider products; other results remain usable.
         }
     }
 
     return Array.from(accepted.values());
 };
 
-// A database failure arrives wrapped: its message is the SQL text and the reason (Postgres code,
-// message, constraint) sits on `cause`, so the deepest cause is what gets recorded.
 const failureCause = (error: unknown) => {
     if (error instanceof TRPCError) return `TRPCError ${error.code}`;
     let root = error;

@@ -12,10 +12,6 @@ import { keywordScanLeaseMs, syncKeywordTargets } from './keyword-target-sync';
 
 const continuing = ['running', 'budget', 'jobCap'];
 
-// Claims a keyword target's pass for one page if it is due and not leased. The target and pass row
-// locks keep a duplicate job from claiming twice; queue priority alone decides what runs first.
-// Either way the target's scan due time is rewritten, so a listing that sent a job too early
-// corrects itself instead of listing the target again.
 export const claimKeywordExploration = async (targetId: string, now = new Date()) =>
     db.transaction(async tx => {
         const [candidate] = await tx
@@ -38,7 +34,6 @@ export const claimKeywordExploration = async (targetId: string, now = new Date()
             .orderBy(desc(keywordExplorationPasses.createdAt), desc(keywordExplorationPasses.id))
             .limit(1)
             .for('update');
-        // A dropped target may only finish an in-progress one-time depth pass, never start a new one.
         const continuingDepth = Boolean(
             latest && continuing.includes(latest.stopReason) && latest.nextPage > 0
         );
@@ -52,6 +47,7 @@ export const claimKeywordExploration = async (targetId: string, now = new Date()
                   )) > now ||
                 (latest.claimAt && latest.claimAt.getTime() > now.getTime() - keywordScanLeaseMs))
         ) {
+            // WARNING: the refused claim still syncs, correcting a scan_due_at left too early so it is not listed again
             await syncKeywordTargets(tx, [target.id]);
             return null;
         }
@@ -114,8 +110,6 @@ export const reserveDiscoveryAttempt = async (input: {
             .for('update');
         if (!pass) return null;
         const now = input.now ?? new Date();
-        // The page request starts now: the attempt waits its turn in the Catalog limiter, sends, and
-        // is accepted by the checkpoint (or failed or canceled by the stop).
         const [attempt] = await tx
             .insert(keywordDiscoveryAttempts)
             .values({
@@ -222,7 +216,6 @@ export const stopDiscoveryWork = async (input: Stop) =>
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// Re-opens dropped keyword targets as trials on seasonal Brand Analytics surges (with cooldown).
 export const retrialDroppedKeywords = async (
     tx: Transaction,
     input: {

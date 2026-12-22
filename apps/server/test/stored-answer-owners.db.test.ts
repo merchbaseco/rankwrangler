@@ -17,7 +17,6 @@ import {
 
 const market = 'ATVPDKIKX0DER';
 
-// Each write path that changes a keyword's inputs leaves its directory row as a full re-sync would.
 describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('stored keyword answers', () => {
     beforeEach(resetDiscoveryFixture);
 
@@ -38,7 +37,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('stored keyword ans
 
         await db.transaction(tx => mergeProducts(tx, { survivorId: survivor, otherId: other }));
 
-        // The survivor is Merch now (merge ORs the verdict) and replaces the other everywhere.
         expect(await directory()).toEqual({
             'fishing dad': { products: 1, merch: 1, median: 5_000 },
             'golf dad': { products: 1, merch: 1, median: 5_000 },
@@ -122,7 +120,6 @@ const directory = async () =>
         ).map(({ term, ...row }) => [term, row])
     );
 
-// Directory rows that differ from what a full re-sync derives now.
 const drift = () =>
     db.transaction(async tx => {
         const before = await tx.execute(sql`select * from keyword_directory order by query_id`);

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
-// One row of Factory's `calls.jsonl` (the RankWrangler latency handoff dataset).
 const recordedCall = z.object({
     stack: z.string(),
     session: z.string(),
@@ -30,9 +29,7 @@ export interface ReplayBurst {
     readonly recordedWallMs: number;
 }
 
-// Calls one agent launches within this window of the burst's first call count as one burst.
 const BURST_WINDOW_MS = 3000;
-// Factory never reached RankWrangler for these, so they are not RankWrangler work.
 const FACTORY_CONNECTION_FAILURE = 'The MCP call failed. Check the connection in Settings.';
 
 export const loadReplayPlan = ({
@@ -89,10 +86,6 @@ export const loadReplayPlan = ({
     return bursts.sort((a, b) => a.id.localeCompare(b.id));
 };
 
-// Recorded calls are replayed in the current MCP contract. Recorded ASINs become seeded local
-// ones (stable per ASIN). A recorded keyword `results` call becomes the Product search that now
-// collects an uncollected term, its term prefixed per run so each run starts cold while repeats
-// within a run still reuse evidence.
 const rewriteCall = (
     row: { tool: string; operation: string; input: string },
     asins: readonly string[],
@@ -108,7 +101,6 @@ const rewriteCall = (
     } = JSON.parse(row.input) as Record<string, unknown>;
     if ('asin' in input) input.asin = localAsin(input.asin);
     if (Array.isArray(products)) {
-        // Many recorded ASINs map onto one local ASIN; getMany requires unique ASINs.
         input.asins = [
             ...new Set(products.map(product => localAsin((product as { asin?: unknown })?.asin))),
         ];

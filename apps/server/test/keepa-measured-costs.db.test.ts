@@ -135,7 +135,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Keepa measured cos
         const facts = await readKeepaReservationFacts(db, { operation: 'search', keywordId });
 
         expect(facts).toMatchObject({
-            // Only the unsettled head reserved half an hour ago is still open spend.
             reservedCost: 10,
             headRequests: 3,
             discoveryRequests: 2,
@@ -143,7 +142,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Keepa measured cos
             interactiveOperationAttempts: 1,
             interactiveWaiting: true,
         });
-        // The reference: the old statement over the same rows.
         const [old] = await db.execute<Record<string, number>>(sql`
             select
                 coalesce(sum(reserved_tokens) filter (where reserved_at > timezone('UTC',now())-interval '60 minutes' and actual_tokens is null),0)::float8 reserved,
@@ -181,8 +179,6 @@ const attempt = (
     ...overrides,
 });
 
-// Production-shaped history: per-product import shares of 1 and catalog searches of 10 alongside
-// settled attempts, product batches spending one token per item.
 const seedHistory = async () => {
     const [product] = await db
         .insert(products)
@@ -207,7 +203,6 @@ const seedHistory = async () => {
     );
 };
 
-// The computation this summary replaces, kept as the reference: p95 over all of history.
 const readAllHistoryCosts = async () => {
     const rows = await db.execute<{ operation: string; cost: number }>(sql`
         with measurements as (

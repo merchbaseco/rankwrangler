@@ -17,27 +17,8 @@ import { decodeKeepaHistorySeries } from '@/services/keepa-history-series';
 import { productFacetKeys } from '@/services/product-facet-taxonomy';
 import { PRODUCT_DEFAULT_MAX_AGE_MS } from '@/services/product-freshness-policy';
 
-/**
- * The coverage contract.
- *
- * This is not a test of how the builders are written; it is a test of what the
- * seed promises a developer who runs it. Each case states a promise the
- * dashboard depends on — a view that will not be empty, a filter that will
- * partition rather than match everything, a badge that will actually appear, a
- * provider that will never be called. If a promise stops holding, a developer
- * would otherwise find out by opening a blank page and doubting the feature
- * rather than the fixture.
- *
- * Where a promise is about application behaviour, it is asserted through the
- * shipped code that implements that behaviour — the real Catalog-query status
- * policy, the real keyword classifier, the real freshness constant — so the
- * contract tracks the product instead of restating the fixture.
- */
-
-/** The Product page's auto-sync threshold (`KEEPA_STALE_REFRESH_MS` in the website). */
 const KEEPA_AUTO_SYNC_AGE_MS = 48 * HOUR_MS;
 
-/** A fixed anchor, so a promise about the generated week cannot pass by luck. */
 const NOW = new Date('2026-08-20T15:30:00.000Z');
 const plan = buildDevSeedPlan({ now: NOW });
 const summary = summarizePlan(plan);
@@ -51,7 +32,6 @@ describe('dev seed coverage contract: shape and reproducibility', () => {
 
     it('promises a small, fast dataset rather than a load test', () => {
         const total = Object.values(summary).reduce((sum, count) => sum + count, 0);
-        // History is a few series rows per Product, not one row per point.
         expect(total).toBeGreaterThan(800);
         expect(total).toBeLessThan(6000);
     });
@@ -146,7 +126,6 @@ describe('dev seed coverage contract: the Product catalog', () => {
         expect(ranked.length).toBeGreaterThan(plan.products.length / 2);
         expect(Math.min(...ranked)).toBeLessThan(50_000);
         expect(Math.max(...ranked)).toBeGreaterThan(500_000);
-        // Rank-less Products exist too, because Amazon has plenty of them.
         expect(ranked.length).toBeLessThan(plan.products.length);
     });
 
@@ -165,8 +144,6 @@ describe('dev seed coverage contract: the Product catalog', () => {
         const attached = new Set(plan.productFacets.map(link => link.facetValueId));
         const orphans = plan.productFacetValues.filter(value => !attached.has(String(value.id)));
 
-        // Some vocabulary is allowed to go unused, but most of it must be live
-        // or the sidebar fills with facets that filter to nothing.
         expect(orphans.length).toBeLessThan(plan.productFacetValues.length / 3);
     });
 
@@ -178,7 +155,6 @@ describe('dev seed coverage contract: the Product catalog', () => {
 });
 
 describe('dev seed coverage contract: Product history', () => {
-    // Decoded the way every reader decodes them, so the contract is about what the chart sees.
     const points = plan.productHistorySeries.flatMap(row =>
         decodeKeepaHistorySeries({
             metric: row.metric,
@@ -191,9 +167,6 @@ describe('dev seed coverage contract: Product history', () => {
     it('promises the chart has both a rank series and a price series', () => {
         const metrics = new Set(points.map(point => point.metric));
 
-        // Asserted through the stored-name map, because the API key and the
-        // stored column name differ and a seed that writes the API key
-        // produces a series the history reader cannot find.
         expect(metrics.has(keepaHistoryMetricColumns.bsrMain)).toBe(true);
         expect(metrics.has(keepaHistoryMetricColumns.priceNew)).toBe(true);
         expect(metrics.has(keepaHistoryMetricColumns.bsrCategory)).toBe(true);
@@ -226,7 +199,6 @@ describe('dev seed coverage contract: Product history', () => {
         const years = new Set(rankPoints.map(point => point.observedAt.getUTCFullYear()));
 
         expect(years.has(NOW.getUTCFullYear() - 1)).toBe(true);
-        // The seasonal backfill (older than the last quarter) never predates a design's launch.
         const quarterAgo = NOW.getTime() - 90 * DAY_MS;
         for (const point of rankPoints.filter(p => p.observedAt.getTime() < quarterAgo)) {
             expect(point.observedAt.getTime()).toBeGreaterThanOrEqual(
@@ -352,9 +324,6 @@ describe('dev seed coverage contract: activity and observability', () => {
     });
 
     it('promises every primitive type the application emits appears, and no invented one', () => {
-        // The declared vocabulary and the seeded one are the same set, in both
-        // directions: a value nothing writes is a filter that always returns
-        // nothing, and a value nothing seeds is a filter the seed cannot prove.
         const emitted = distinct(plan.eventLogs, row => row.primitiveType).sort();
 
         expect(emitted).toEqual([...eventLogPrimitiveTypes].sort());
@@ -417,7 +386,6 @@ const groupBy = <T, K>(rows: readonly T[], select: (row: T) => K) => {
     return grouped;
 };
 
-/** Reproduces how the Catalog read model derives a query's badge. */
 const deriveStatus = (source: DevSeedPlan, query: DevSeedPlan['catalogQueries'][number]) => {
     const latestOperation = source.operations
         .filter(operation => operation.targetKey === query.id)

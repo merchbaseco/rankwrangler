@@ -48,9 +48,7 @@ export const persistCatalogSearchSuccess = async ({
     const orderedResults = [...results].sort((left, right) =>
         left.normalized.product.asin.localeCompare(right.normalized.product.asin)
     );
-    // Product rows need neither lock, so they are saved first in their own transaction: every live
-    // search's results wait on the keyword lock, and holding it only for the run keeps parallel
-    // searches from queueing behind each other's Product writes.
+    // WARNING: save Products before the keyword lock, or parallel live searches queue behind each other's writes
     const productIds = await db.transaction(transaction =>
         persistKeepaProductRows(
             transaction,
@@ -91,7 +89,6 @@ export const persistCatalogSearchSuccess = async ({
             throw new Error(`Failed to create Catalog Search run for ${queryId}`);
         }
 
-        // Variants of one family on a page count once, at the family's first position.
         const firstPositions = orderedResults.flatMap((result, index) =>
             productIds.indexOf(productIds[index]) === index
                 ? [{ productId: productIds[index], observed: result }]
@@ -148,9 +145,7 @@ export const persistCatalogSearchSuccess = async ({
 
         return { runId: run.id, productIds };
     });
-    // History is saved after the results commit, each Product in its own transaction, so the keyword
-    // lock never waits on it and a failed history save cannot fail the search. The caller saves it
-    // after announcing completion, so whoever waits on the run does not wait on its history either.
+    // WARNING: history stays out of the results transaction and runs after completion is announced, so none wait on it
     const saveHistory = async () => {
         for (const [index, result] of orderedResults.entries()) {
             const productId = saved.productIds[index];

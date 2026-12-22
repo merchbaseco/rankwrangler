@@ -5,15 +5,10 @@ type Event = RouterOutputs['api']['app']['keyword']['directory']['changed'];
 type Dependencies = {
     view: () => Page['view'] | undefined;
     read: (terms: string[], view: Page['view']) => Promise<Page['items']>;
-    // Returns false when the cache is mid-fetch; a page arriving later would overwrite the patch.
     patch: (rows: Page['items'], terms: string[]) => boolean;
     reconcile: () => Promise<unknown>;
 };
 
-/**
- * Coalesces `keyword.directory.changed` events into serialized row reads of at most 100 terms.
- * A `resync` (listener ready or reconnected) reconciles the loaded pages once instead.
- */
 export const createKeywordDirectoryEventUpdates = (deps: Dependencies) => {
     const pending = new Set<string>();
     let timer: ReturnType<typeof setTimeout> | null = null;

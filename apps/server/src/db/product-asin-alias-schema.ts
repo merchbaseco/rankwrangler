@@ -1,10 +1,6 @@
 import { index, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { products } from './product-schema';
 
-/**
- * Variant ASINs (sizes, colors) of a stored family. A lookup or scan that meets a variant resolves
- * to its family here without a provider call; the family row itself is keyed by the parent ASIN.
- */
 export const productAsinAliases = pgTable(
     'product_asin_aliases',
     {

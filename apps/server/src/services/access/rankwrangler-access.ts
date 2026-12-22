@@ -16,7 +16,6 @@ import { createCloudflareSigningKeys } from './cloudflare-signing-keys';
 import { createLocalGrantDeadline } from './local-grant';
 import { createRankWranglerRequestAccess } from './request-access';
 
-/** The immutable identity of a user's service account; usage is read fresh where it is metered. */
 export type RankWranglerServicePrincipal = Pick<
     typeof rankwranglerServiceAccounts.$inferSelect,
     'id' | 'service'

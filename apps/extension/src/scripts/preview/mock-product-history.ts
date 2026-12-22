@@ -4,7 +4,6 @@ import type {
 	ProductHistoryResponse,
 } from "@/scripts/types/product-history";
 
-/** Preview ASINs that answer with an edge state instead of a full history. */
 export const PREVIEW_HISTORY_ASINS = {
 	empty: "B0PREVEMPTY",
 	error: "B0PREVERROR",
@@ -15,12 +14,6 @@ export const PREVIEW_HISTORY_ASINS = {
 const DAY_MS = 86_400_000;
 const HISTORY_DAYS = 900;
 
-/**
- * A realistic daily history for the preview: about two and a half years of a
- * Merch shirt's rank walking through every tier (a slow launch, a climb into
- * Hot, a holiday run into Elite, a fade), with a price that steps a few times
- * and lapses once. Seeded, so every load draws the same chart.
- */
 export const mockProductHistoryResponse = async (
 	asin: string,
 	marketplaceId: string
@@ -82,7 +75,6 @@ const historyDays = (asin: string) => {
 	return asin === PREVIEW_HISTORY_ASINS.young ? 20 : HISTORY_DAYS;
 };
 
-/** Where the rank is heading at each point of the history, 0 (oldest) to 1 (today). */
 const rankTarget = (progress: number) => {
 	if (progress < 0.18) {
 		return 2_400_000;
@@ -102,7 +94,6 @@ const rankTarget = (progress: number) => {
 	return 48_000;
 };
 
-/** The new price in cents: launch, a raise, a lapse with no offer, then a promotion. */
 const priceAt = (progress: number) => {
 	if (progress < 0.3) {
 		return 1999;

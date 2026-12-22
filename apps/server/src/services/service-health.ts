@@ -1,7 +1,5 @@
 const MINUTE_MS = 60 * 1000;
 
-// A provider is down only when it answered nothing but errors across at least this many calls
-// in the window. A quiet provider is not down, and a backlog is not an outage.
 export const PROVIDER_HEALTH_WINDOW_MS = 15 * MINUTE_MS;
 export const PROVIDER_HEALTH_MIN_CALLS = 3;
 

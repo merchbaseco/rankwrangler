@@ -6,7 +6,6 @@ import {
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { IconGlyph } from '@/components/ui/icon';
 
-/** A page the shell can open Settings on. System metrics live on System Status (`/status`). */
 export type SettingsPage = 'general' | 'api' | 'notifications' | 'account';
 
 export const settingsSections: ReadonlyArray<{

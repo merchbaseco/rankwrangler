@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 
-/**
- * The content width of an element, kept current by a ResizeObserver, for
- * drawings that lay out in real pixels (dot bands stay round only at their
- * drawn size). Attach the returned ref callback; the width is 0 until measured.
- */
 export const useElementWidth = <T extends HTMLElement>() => {
     const [element, setElement] = useState<T | null>(null);
     const [width, setWidth] = useState(0);

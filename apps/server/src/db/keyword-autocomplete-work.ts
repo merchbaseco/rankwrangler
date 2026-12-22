@@ -12,8 +12,6 @@ import { listDueAutocomplete } from './keyword-work-due';
 import { normalizeDiscoveryKeyword } from '@/services/discovery-candidate-policy';
 import { keywordRetryAt } from '@/services/keyword-collection-policy';
 
-// Claims a tracked seed whose one-time expansion is due. With a queryId, only that seed;
-// without one, the first seed listDueAutocomplete offers.
 export const claimKeywordAutocomplete = async (now = new Date(), requested?: string) =>
     db.transaction(async tx => {
         if (await isAutomaticSyncPaused(tx)) return null;
@@ -57,8 +55,6 @@ export const claimKeywordAutocomplete = async (now = new Date(), requested?: str
     });
 export type AutocompleteWork = NonNullable<Awaited<ReturnType<typeof claimKeywordAutocomplete>>>;
 
-// Saves the suggestions, registers each as a keyword trial and completes the seed in one
-// transaction. No model judges them: a trial's first-page scan decides whether it is tracked.
 export const finishKeywordAutocomplete = async (
     work: AutocompleteWork,
     phrases: readonly string[],
@@ -110,7 +106,6 @@ export const finishKeywordAutocomplete = async (
                 details: { suggestions: suggestions.length, trials: registered.targets },
             },
         ]);
-        // The completed expansion sets the target's `autocompleted` flag (syncKeywordTargets).
         await refreshKeywordQueryRows(tx, [work.queryId]);
     });
 

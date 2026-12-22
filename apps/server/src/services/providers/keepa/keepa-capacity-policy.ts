@@ -1,8 +1,5 @@
 import type { KeepaWorkClass } from './keepa-capacity-types';
 
-// Keepa refills the bucket every minute and drops tokens older than an hour, so a full bucket wastes
-// its refill. Background work may spend down to a reserve kept for live requests; live requests
-// spend anything the bucket holds and background yields while one waits.
 export interface KeepaCapacityFacts {
     tokensLeft: number;
     productCost: number | null;
@@ -28,7 +25,6 @@ export const getKeepaReservation = (
     const measured = { product: facts.productCost, search: facts.headCost, category: null }[
         request.operation
     ];
-    // Unknown operations may only take a bounded interactive pilot; no background guesses.
     if (measured === null && request.workClass !== 'interactive') {
         return { reason: 'unmeasured-cost' };
     }
@@ -66,6 +62,7 @@ export const estimateKeepaTokens = (
     const refills =
         elapsed >= state.refillInMs ? Math.floor((elapsed - state.refillInMs) / 60_000) + 1 : 0;
     return Math.min(
+        // WARNING: Keepa refills per minute and drops tokens after an hour, so the bucket holds 60 refills.
         state.refillRate * 60,
         Math.max(0, state.tokensLeft + refills * state.refillRate)
     );

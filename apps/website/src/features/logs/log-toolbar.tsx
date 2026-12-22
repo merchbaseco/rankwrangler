@@ -19,11 +19,6 @@ import {
     statusOptions,
 } from './log-model';
 
-/**
- * Logs' pane bar controls (the terminal filter tokens): the type segment,
- * level and status menus and Clear, then the refresh and live controls
- * trailing. The row count rides in the pane footer.
- */
 export const LogToolbar = ({
     hasFilters,
     isFetching,
@@ -42,7 +37,6 @@ export const LogToolbar = ({
     hasFilters: boolean;
     isFetching: boolean;
     isLive: boolean;
-    /** Controls set before the type segment, such as System Status's time range and search. */
     leading?: ReactNode;
     levels: readonly EventLogLevel[];
     onClear: () => void;
