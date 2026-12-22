@@ -41,11 +41,9 @@ stack.env
 !.agents/cloud/
 
 # Claude Code keeps per-checkout state here (worktrees, local settings). The
-# shared slash commands and the cloud SessionStart hook are the committed
-# parts, so name them back in rather than ignoring the directory itself — git
-# will not look inside an ignored directory to find them.
+# cloud SessionStart hook is the committed part, so name it back in rather than
+# ignoring the directory itself — git will not look inside an ignored directory.
 .claude/*
-!.claude/commands/
 !.claude/settings.json
 
 # Design skill renders (render.sh output)
