@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { accuracyBarsGeometry, salesCurveGeometry } from './sales-curve-geometry';
+import { salesCurveGeometry } from './sales-curve-geometry';
 
 const curve = {
     headSlope: -0.6,

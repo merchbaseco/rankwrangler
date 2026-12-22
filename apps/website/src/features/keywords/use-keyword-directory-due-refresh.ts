@@ -14,7 +14,7 @@ export const useKeywordDirectoryDueRefresh = (
         }
         const timer = setTimeout(
             () => {
-                utils.api.app.keywordDirectory.invalidate(input).catch(() => undefined);
+                utils.api.app.keywordDirectory.invalidate(input);
             },
             Math.min(maxTimerMs, Math.max(minDelayMs, dueAt - Date.now()))
         );

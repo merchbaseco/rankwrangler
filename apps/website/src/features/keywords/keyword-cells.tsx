@@ -1,4 +1,5 @@
 import { Chip, Meter, ProgressCircle } from '@heroui/react';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
 import { formatBsr, formatCount } from '@rankwrangler/history-chart/bsr-format';
 import {
@@ -96,7 +97,7 @@ export const MedianBsrCell = ({
     asOfLastCheck?: boolean;
 }) => {
     if (medianBsr === null) {
-        return <span className="text-muted">—</span>;
+        return <span className="text-muted">{MISSING_VALUE}</span>;
     }
     const tier = classifyBsr(medianBsr);
     return (

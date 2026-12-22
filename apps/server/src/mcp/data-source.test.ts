@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- stand-ins passed in as arguments for provider and database calls */
 import { describe, expect, it, mock } from 'bun:test';
 import { TRPCError } from '@trpc/server';
 import type { Context } from '@/api/context';

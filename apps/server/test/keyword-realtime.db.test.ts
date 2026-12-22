@@ -1,5 +1,4 @@
 import { upsertProductInfo } from '@/db/product/upsert-product';
-import { discoveryProduct } from './discovery-fixture';
 import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/index';
@@ -12,6 +11,7 @@ import { setAutomaticSyncPaused } from '@/db/automatic-sync';
 import { readKeywordDirectory } from '@/db/keyword-directory';
 import { keywordDirectoryInput } from '@/api/keyword-directory-input';
 import {
+    discoveryProduct,
     resetDiscoveryFixture,
     seedDiscoveryTarget,
     syncDiscoveryFixture,

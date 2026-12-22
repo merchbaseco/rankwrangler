@@ -1,3 +1,5 @@
+/* oxlint-disable zknicker/no-wall-clock-in-tests -- the code under test reads the real clock */
+/* oxlint-disable landmines/no-test-doubles -- stand-ins passed in as arguments for provider and database calls */
 import { describe, expect, it, mock } from 'bun:test';
 import type { BrandAnalyticsImportWork } from '@/db/brand-analytics-imports';
 import { advanceBrandAnalyticsImport, BRAND_ANALYTICS_POLL_MS } from './brand-analytics-import';

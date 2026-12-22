@@ -1,3 +1,4 @@
+import { MISSING_VALUE } from '@/lib/missing-value';
 import type { RouterOutputs } from '@/lib/trpc';
 
 export type EventLogRow = RouterOutputs['api']['app']['eventLogs']['items'][number];
@@ -86,7 +87,7 @@ export const getTargetLabel = (log: EventLogRow) => {
     if (subject.kind === 'product') {
         return subject.marketplaceId ? `${subject.asin} · ${subject.marketplaceId}` : subject.asin;
     }
-    return log.jobName ?? '—';
+    return log.jobName ?? MISSING_VALUE;
 };
 
 export const formatLogTime = (isoDate: string) => {

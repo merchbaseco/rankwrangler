@@ -187,7 +187,9 @@ export const getProductDetails = async (
             [identity],
             indexStoredProducts(stored ? [stored] : []),
             deps
-        ).catch(() => undefined);
+        ).catch(error => {
+            console.error('[Product Retrieval] Background refresh enqueue failed:', error);
+        });
         return result;
     }
 

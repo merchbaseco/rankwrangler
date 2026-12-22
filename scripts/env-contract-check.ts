@@ -128,9 +128,6 @@ const deliverableNames = new Set(
         .filter((item) => !(item.isInternal || varlockBuiltins.has(item.name)))
         .map((item) => item.name)
 );
-const sensitiveNames = new Set(
-    schemaItems.filter((item) => item.isSensitive).map((item) => item.name)
-);
 
 const serverEnvContents = readFileSync(serverEnvPath, "utf8");
 const declaredNames = readNamedBlock(

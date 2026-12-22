@@ -5,7 +5,6 @@ import { defineConfig } from 'vite';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { createChromeManifestPlugin } from './scripts/chrome-manifest-plugin';
 
-const repoRoot = path.resolve(__dirname, '../..');
 const authMode = process.env.VITE_RANKWRANGLER_EXTENSION_AUTH_MODE?.trim();
 const target = authMode === 'safari' ? 'safari' : 'chrome';
 

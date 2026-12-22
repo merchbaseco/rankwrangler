@@ -36,7 +36,7 @@ export function TRPCProvider({ children }: PropsWithChildren) {
 
 	useEffect(() => {
 		return () => {
-			wsClient.close().catch(() => undefined);
+			wsClient.close();
 		};
 	}, [wsClient]);
 
@@ -65,7 +65,9 @@ export const useRealtimeReconnect = ({
 		const previous = previousConnection.current;
 		previousConnection.current = connection;
 		if (enabled && connection === "connected" && previous !== "connected") {
-			onReconnect().catch(() => undefined);
+			onReconnect().catch((error: unknown) => {
+				console.warn("[Realtime] Refresh after reconnecting failed:", error);
+			});
 		}
 	}, [connection, enabled, onReconnect]);
 };

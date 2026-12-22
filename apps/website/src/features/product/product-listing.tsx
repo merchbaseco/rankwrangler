@@ -1,6 +1,7 @@
 import { Button, Tooltip } from '@heroui/react';
 import { Copy01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type { ReactNode } from 'react';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { Icon } from '@/components/ui/icon';
 import { daysSince, formatPrice } from '@rankwrangler/history-chart/bsr-format';
 import { KeyValue } from '@/features/shell/term-pane';
@@ -70,7 +71,7 @@ export const ProductListing = ({
     );
 };
 
-const Missing = () => <span className="text-muted">—</span>;
+const Missing = () => <span className="text-muted">{MISSING_VALUE}</span>;
 
 const Property = ({ children, label }: { children: ReactNode; label: string }) => (
     <KeyValue label={label}>

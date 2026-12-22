@@ -5,7 +5,7 @@ export const handleOpenAccount = async (_message: OpenAccountMessage) => {
 	try {
 		await openExtensionAccount();
 		return { success: true };
-	} catch (_error) {
+	} catch {
 		return {
 			success: false,
 			error: "Unable to open the Merchbase account page. Try again.",

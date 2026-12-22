@@ -1,5 +1,4 @@
 import { getKeepaAdmissionCapacity } from '@/services/keepa-capacity';
-import { KEYWORD_DAY_MS } from '@/services/keyword-collection-policy';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { catalogQueries, catalogSearchResults, catalogSearchRuns } from './catalog-search-schema';
 import type { db } from './index';
@@ -7,7 +6,7 @@ import { refreshKeywordQueryRows } from './keyword-directory-notifications';
 import { products } from './product-schema';
 import { keywordProducts } from './keyword-collection-schema';
 import { readScheduledKeywordLoad } from './keyword-scheduled-load';
-import { nextKeywordObservation, type KeywordTier } from '@/services/keyword-collection-policy';
+import { KEYWORD_DAY_MS, nextKeywordObservation, type KeywordTier } from '@/services/keyword-collection-policy';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export const acceptKeywordObservation = async (

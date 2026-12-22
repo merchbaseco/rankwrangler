@@ -142,6 +142,6 @@ describe('Product enrichment wait', () => {
 });
 
 let keyCounter = 0;
-const uniqueKey = () => `test-enrichment:${Date.now()}:${keyCounter++}`;
+const uniqueKey = () => `test-enrichment:${keyCounter++}`;
 
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));

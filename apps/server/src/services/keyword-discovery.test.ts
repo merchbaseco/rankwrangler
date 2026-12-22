@@ -4,7 +4,7 @@ import { scanKeywordPage } from './keyword-discovery';
 
 describe('scanKeywordPage', () => {
     it('keeps the page and reports paused when sync pauses while the page waits its turn', async () => {
-        const stop = mock((_input: unknown) => Promise.resolve(new Date()));
+        const stop = mock((_input: unknown) => Promise.resolve(new Date('2026-08-01T00:00:00.000Z')));
         const checkpoint = mock(() => Promise.reject(new Error('not reached')));
         const result = await scanKeywordPage('target-1', {
             claim: mock(() =>

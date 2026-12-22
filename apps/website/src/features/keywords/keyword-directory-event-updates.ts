@@ -18,7 +18,9 @@ export const createKeywordDirectoryEventUpdates = (deps: Dependencies) => {
     let resync = false;
     const schedule = () => {
         timer = setTimeout(() => {
-            flush().catch(() => undefined);
+            flush().catch(error => {
+                console.warn('[Keywords] Realtime rows failed to update:', error);
+            });
         }, coalesceMs);
     };
     const flush = async () => {

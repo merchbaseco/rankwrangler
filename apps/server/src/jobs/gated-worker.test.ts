@@ -1,3 +1,4 @@
+/* oxlint-disable zknicker/no-wall-clock-in-tests -- the code under test reads the real clock */
 import { describe, expect, it, mock } from 'bun:test';
 import type { PgBoss } from 'pg-boss';
 import { startGatedWorker } from './gated-worker';

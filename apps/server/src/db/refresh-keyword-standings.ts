@@ -48,7 +48,7 @@ export const refreshKeywordStandings = async (now = new Date()) =>
             .orderBy(discoveryTargets.createdAt, discoveryTargets.id)
             .limit(500);
         const order = { unrated: -1, cold: 0, warm: 1, hot: 2 };
-        const updates = rows.flatMap(({ target, query, ranks }) => {
+        const updates = rows.flatMap(({ target, ranks }) => {
             const popularity = keywordPopularity({
                 ranks,
                 now,

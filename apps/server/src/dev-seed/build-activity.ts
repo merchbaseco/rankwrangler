@@ -75,7 +75,7 @@ export const buildActivity = (
     context: BuilderContext,
     seedProducts: readonly SeedProduct[]
 ): ActivityBuild => {
-    const { random, now, marketplaceId, mintId, options } = context;
+    const { random, marketplaceId, mintId, options } = context;
     const eventLogs: PlanRows<'eventLogs'> = [];
     const jobExecutions: PlanRows<'jobExecutions'> = [];
     const jobExecutionLogs: PlanRows<'jobExecutionLogs'> = [];

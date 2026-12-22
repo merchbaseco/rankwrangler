@@ -1,3 +1,4 @@
+/* oxlint-disable zknicker/no-wall-clock-in-tests -- the code under test reads the real clock */
 import { describe, expect, it, mock } from 'bun:test';
 import { getBasicProductReadModels } from './basic-product-read-model';
 import { getProducts } from './product-retrieval';

@@ -126,8 +126,8 @@ describe('normalizeKeepaProduct', () => {
             fetchedAt: new Date('2026-10-28T17:00:00.000Z'),
             product: {
                 asin: 'B0C7QHJ4BT',
-                rootCategory: 9_223_372_036_854_775_807,
-                salesRankReference: 9_223_372_036_854_775_807,
+                rootCategory: 2 ** 63,
+                salesRankReference: 2 ** 63,
             },
         });
 

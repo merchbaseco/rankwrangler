@@ -4,7 +4,6 @@ import { catalogQueries, catalogSearchRuns, operations } from '@/db/schema';
 import type { CatalogSearchOperationInput } from '@/services/operations';
 import type { ResolveCatalogSearchInput } from './catalog-query-resolution';
 import {
-    lockCatalogQueryForReconciliation,
     renewCatalogQueryInterest,
     resolveAndLockCatalogQuery,
 } from './catalog-query-resolution';

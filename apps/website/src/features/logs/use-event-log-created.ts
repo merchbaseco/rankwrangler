@@ -25,16 +25,14 @@ export const useEventLogCreated = (enabled: boolean) => {
                 listTimer.current = setTimeout(() => {
                     listTimer.current = null;
                     utils.api.app.eventLogs
-                        .invalidate(undefined, undefined, options)
-                        .catch(() => undefined);
+                        .invalidate(undefined, undefined, options);
                 }, listCoalesceMs);
             }
             if (!histogramTimer.current) {
                 histogramTimer.current = setTimeout(() => {
                     histogramTimer.current = null;
                     utils.api.app.eventLogHistogram
-                        .invalidate(undefined, undefined, options)
-                        .catch(() => undefined);
+                        .invalidate(undefined, undefined, options);
                 }, histogramCoalesceMs);
             }
         },

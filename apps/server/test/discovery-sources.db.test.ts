@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { eq } from 'drizzle-orm';
 import { discoveryTargets, discoveryEvidence } from '@/db/discovery-target-schema';
 import { db } from '@/db/index';
-import { catalogQueries, products, officialBrands } from '@/db/schema';
+import { catalogQueries, officialBrands } from '@/db/schema';
 import { syncOfficialBrandRegistry } from '@/db/official-brand-registry';
 import { recordProductSearchInterest } from '@/db/product-search-interest';
 import { recordDiscoveryCandidates } from '@/db/discovery-candidates';

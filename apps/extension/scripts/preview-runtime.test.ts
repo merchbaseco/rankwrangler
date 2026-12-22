@@ -1,3 +1,4 @@
+/* oxlint-disable zknicker/no-wall-clock-in-tests, landmines/no-elapsed-time-bound -- checks that preview data ends near today, not how long it took */
 import { describe, expect, test } from "bun:test";
 import { browser } from "../src/scripts/preview/mock-webextension-polyfill";
 

@@ -7,6 +7,7 @@ import {
     type SystemStatus,
     systemTone,
 } from '@/features/status/status-model';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { useSystemStatus } from '@/features/status/use-system-status';
 import { useAdminAccess } from '@/hooks/use-admin-access';
 import { cn } from '@/lib/utils';
@@ -87,7 +88,7 @@ const StatusHover = ({ status }: { status: SystemStatus }) => {
                         )}
                     >
                         {keepa.tokensLeft === null
-                            ? '—'
+                            ? MISSING_VALUE
                             : `${formatCount(Math.round(keepa.tokensLeft))} / ${capacity}`}
                     </span>
                 </div>

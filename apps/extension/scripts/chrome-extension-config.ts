@@ -1,4 +1,4 @@
-import { createHash, createPublicKey } from "node:crypto";
+import { createHash } from "node:crypto";
 
 export const CHROME_EXTENSION_ID = "hfoliiddbbblflnaakfggibiiphalbnc";
 export const ACCESS_ISSUER = "https://thearcade.cloudflareaccess.com";
@@ -110,19 +110,6 @@ export const deriveChromeExtensionId = (publicKey: string): string => {
 			return `${toChromeIdCharacter(highNibble)}${toChromeIdCharacter(lowNibble)}`;
 		})
 		.join("");
-};
-
-const _isValidChromePublicKey = (publicKey: string): boolean => {
-	try {
-		createPublicKey({
-			key: decodeChromePublicKey(publicKey),
-			format: "der",
-			type: "spki",
-		});
-		return true;
-	} catch {
-		return false;
-	}
 };
 
 const decodeChromePublicKey = (publicKey: string): Buffer => {

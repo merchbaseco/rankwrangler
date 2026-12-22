@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- captures the exact request the client sends */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { createRankWranglerClient } from '../src/index';
 import { productSearchInput } from './public-client.contract';

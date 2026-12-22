@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- console output is the failure path under test; silenced to keep the run readable */
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { classifyCatalogItems } from '@/services/spapi/classify-catalog-items';
 import type { CatalogItem } from '@/services/spapi/search-catalog-items-schema';

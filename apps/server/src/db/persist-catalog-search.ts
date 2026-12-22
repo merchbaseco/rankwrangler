@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db/index';
-import { catalogQueries, catalogSearchResults, catalogSearchRuns, operations } from '@/db/schema';
+import { catalogSearchResults, catalogSearchRuns, operations } from '@/db/schema';
 import type { NormalizedKeepaProduct } from '@/services/keepa-product-normalizer';
 import type { CatalogSearchOperationInput } from '@/services/operations';
 import { lockCatalogQueryForReconciliation } from './catalog-query-resolution';

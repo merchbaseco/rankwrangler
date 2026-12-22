@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- console output is the failure path under test; silenced to keep the run readable */
 import { describe, expect, it, mock, spyOn } from 'bun:test';
 import type { PgBoss } from 'pg-boss';
 import { ensureJobQueue, JOB_RETENTION_SECONDS } from './ensure-job-queue';

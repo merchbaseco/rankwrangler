@@ -38,7 +38,7 @@ export const createCloudflareSigningKeys = ({
     const resolve = async (header: { kid?: string }) => {
         if (!header.kid) throw new CloudflareAssertionError('unauthenticated');
         let keys = current ?? (await load());
-        if (now() - keys.fetchedAt >= REFRESH_MS) load().catch(() => undefined);
+        if (now() - keys.fetchedAt >= REFRESH_MS) load().catch(reportRefreshFailure);
         if (!keys.byKid.has(header.kid) && now() - keys.fetchedAt >= UNKNOWN_KEY_COOLDOWN_MS) {
             keys = await load();
         }
@@ -76,4 +76,8 @@ const parseKeySet = (keySet: unknown) => {
         byKid.set(jwk.kid, createPublicKey({ key, format: 'jwk' }));
     }
     return byKid;
+};
+
+const reportRefreshFailure = (error: unknown) => {
+    console.warn('[Auth] Cloudflare signing key refresh failed; using the current keys:', error);
 };

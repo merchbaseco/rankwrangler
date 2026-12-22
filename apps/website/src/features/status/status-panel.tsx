@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { cn } from '@/lib/utils';
 import { formatCount, formatPercent, fraction } from './status-model';
 
@@ -78,7 +79,7 @@ export const Headline = ({ figures }: { figures: readonly HeadlineFigure[] }) =>
                 <dd className={cn('status-figure__value', figure.tone && toneInk[figure.tone])}>
                     {figure.display ??
                         (figure.value === null
-                            ? '—'
+                            ? MISSING_VALUE
                             : `${figure.prefix ?? ''}${formatCount(figure.value)}`)}
                     {figure.of != null ? (
                         <span className="status-figure__of"> of {formatCount(figure.of)}</span>

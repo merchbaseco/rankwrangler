@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- console output is the failure path under test; silenced to keep the run readable */
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { PgBoss } from 'pg-boss';
 import { buildDatabaseUrl } from '@/config/database-url';

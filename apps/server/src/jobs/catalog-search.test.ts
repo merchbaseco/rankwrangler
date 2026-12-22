@@ -247,9 +247,7 @@ const createDeps = (overrides: Record<string, unknown> = {}) => ({
         },
     })),
     persistSuccess: mock(
-        async ({
-            results,
-        }: {
+        async (_input: {
             results: Array<{ normalized: { product: { marketplaceId: string; asin: string } } }>;
         }) => ({
             runId: 'run-1',

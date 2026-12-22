@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- stand-ins passed in as arguments for provider and database calls */
 import { describe, expect, it, mock } from 'bun:test';
 import { ServiceAccessError } from '@merchbaseco/access';
 import { repairAccessProjections } from './repair-access-projections';

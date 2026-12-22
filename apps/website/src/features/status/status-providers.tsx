@@ -1,3 +1,4 @@
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { failureFigures, KeepaAdmissionChip, ProviderVerdictChip } from './provider-verdict';
 import { RefreshTierTable } from './refresh-tier-table';
 import {
@@ -52,7 +53,7 @@ const KeepaSection = ({
                             {
                                 display:
                                     keepa.capacity === null
-                                        ? '—'
+                                        ? MISSING_VALUE
                                         : formatPercent(fraction(used, keepa.capacity)),
                                 label: 'Used',
                                 value: used,
@@ -60,7 +61,7 @@ const KeepaSection = ({
                             {
                                 display:
                                     keepa.dailyPlanLoad === null
-                                        ? '—'
+                                        ? MISSING_VALUE
                                         : formatPercent(keepa.dailyPlanLoad.share),
                                 label: 'Daily plan load',
                                 tone: dailyLoadTone(keepa.dailyPlanLoad?.share ?? null),
@@ -172,6 +173,6 @@ const keepaAside = (keepa: SystemStatus['keepa']) => {
     if (keepa.refillRate === null) {
         return 'Awaiting first observation';
     }
-    const left = keepa.tokensLeft === null ? '—' : formatCount(Math.round(keepa.tokensLeft));
+    const left = keepa.tokensLeft === null ? MISSING_VALUE : formatCount(Math.round(keepa.tokensLeft));
     return `${left} left · ${formatCount(keepa.refillRate)}/min`;
 };

@@ -18,7 +18,7 @@ export const usePrefetchProduct = () => {
                 utils.api.app.product.keywords.prefetch(identity, options),
                 utils.api.app.getProductHistory.prefetch(rankHistoryInput(identity), options),
                 utils.api.app.getProductHistory.prefetch(priceTrendInput(identity), options),
-            ]).catch(() => undefined);
+            ]);
         },
         [utils]
     );

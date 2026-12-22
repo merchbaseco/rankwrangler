@@ -4,7 +4,6 @@ import { db } from '@/db/index';
 import { persistNormalizedKeepaProduct } from '@/db/product/persist-normalized-keepa-product';
 import {
     countProductHistoryPoints,
-    writeProductHistorySeries,
 } from '@/db/product/product-history-series';
 import { keepaCategories, productHistorySeries, products } from '@/db/schema';
 import { getProductHistoryPoints } from '@/services/keepa';

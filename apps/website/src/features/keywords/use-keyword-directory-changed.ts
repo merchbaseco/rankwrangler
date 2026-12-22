@@ -27,9 +27,8 @@ export const useKeywordDirectoryChanged = (input: DirectoryInput) => {
                     .invalidate(undefined, {
                         predicate: query => query.queryHash !== hashKey(queryKey),
                         refetchType: 'none',
-                    })
-                    .catch(() => undefined);
-                utils.api.app.keyword.directoryFacets.invalidate().catch(() => undefined);
+                    });
+                utils.api.app.keyword.directoryFacets.invalidate();
                 return true;
             },
             read: (terms, view) => readRows({ terms, view }),

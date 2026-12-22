@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- console output is the failure path under test; silenced to keep the run readable */
 import { describe, expect, it, mock } from 'bun:test';
 import { SpApiLimiterWaitError } from '@/services/providers/sp-api/sp-api-limiter-wait';
 

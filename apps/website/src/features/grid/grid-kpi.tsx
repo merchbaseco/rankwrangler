@@ -1,6 +1,7 @@
 import { Tooltip } from '@heroui/react';
 import { KPI } from '@heroui-pro/react/kpi';
 import type { ReactNode } from 'react';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { cn } from '@/lib/utils';
 
 export const GridKpi = ({
@@ -55,7 +56,7 @@ export const KpiFigure = ({
     value: number | null;
 }) => {
     if (value === null) {
-        return <KPI.Value value={0}>{() => '—'}</KPI.Value>;
+        return <KPI.Value value={0}>{() => MISSING_VALUE}</KPI.Value>;
     }
     switch (format) {
         case 'compact':

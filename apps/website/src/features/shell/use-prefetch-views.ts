@@ -26,7 +26,7 @@ export const usePrefetchViews = () => {
                     keywordFacetsInput(keywords),
                     options
                 ),
-            ]).catch(() => undefined);
+            ]);
         }, PREFETCH_DELAY_MS);
         return () => clearTimeout(timer);
     }, [utils]);

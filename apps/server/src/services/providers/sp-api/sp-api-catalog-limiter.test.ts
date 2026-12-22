@@ -1,3 +1,4 @@
+/* oxlint-disable zknicker/no-wall-clock-in-tests, landmines/no-elapsed-time-bound -- measures the limiter against the real clock */
 import { describe, expect, it } from 'bun:test';
 import { CatalogLimiter, type CatalogPriority } from './sp-api-catalog-limiter';
 import { SpApiLimiterWaitError } from './sp-api-limiter-wait';

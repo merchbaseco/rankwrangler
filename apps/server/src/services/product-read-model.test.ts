@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- stand-ins passed in as arguments for provider and database calls */
 import { describe, expect, it, mock } from 'bun:test';
 import type { ProductInfo } from '@/types';
 import { PRODUCT_ENRICHMENT_DEADLINE_MS } from './product-enrichment-wait';

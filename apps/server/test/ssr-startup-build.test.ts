@@ -1,3 +1,4 @@
+/* oxlint-disable zknicker/no-wall-clock-in-tests -- the code under test reads the real clock */
 import { describe, expect, it } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { readFile, symlink } from 'node:fs/promises';

@@ -1,6 +1,7 @@
 import { daysSince, formatCompact, formatCount } from '@rankwrangler/history-chart/bsr-format';
 import { type BsrTier, classifyBsr } from '@rankwrangler/history-chart/bsr-tier';
 import type { RankPoint } from '@rankwrangler/history-chart/sparkline-geometry';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import type { ExploreProduct } from './use-explore-products';
 
 export interface ExploreRow extends ExploreProduct {
@@ -75,7 +76,7 @@ const isAmazonBucket = (value: number) =>
 
 export const formatAge = (days: number | null) => {
     if (days === null) {
-        return '—';
+        return MISSING_VALUE;
     }
     return days >= 365 ? `${(days / 365).toFixed(1)}y` : `${days}d`;
 };

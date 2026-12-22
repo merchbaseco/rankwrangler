@@ -47,7 +47,7 @@ async function findDerivedDataPath() {
 		if (rankwranglerDir) {
 			return join(derivedDataBase, rankwranglerDir, "Build/Products/Debug");
 		}
-	} catch (_error) {
+	} catch {
 		console.log("⚠️  Could not find DerivedData directory");
 	}
 	return null;
@@ -87,7 +87,7 @@ async function uninstall() {
 	try {
 		execSync('killall "rankwrangler" 2>/dev/null || true');
 		console.log("✅ Killed any running instances");
-	} catch (_error) {
+	} catch {
 	}
 
 	try {
@@ -98,7 +98,7 @@ async function uninstall() {
 			}
 		);
 		console.log("✅ Cleaned Xcode build state");
-	} catch (_error) {
+	} catch {
 		console.error("❌ Error cleaning Xcode build state");
 	}
 

@@ -11,7 +11,7 @@ const workspaceRoot = resolve(__dirname, "..");
 
 try {
 	execSync("xcode-select -p", { stdio: "pipe" });
-} catch (_error) {
+} catch {
 	console.error("\n❌ Xcode not properly configured!");
 	console.error("Please run these commands:");
 	console.error("1. Install Xcode from the App Store if not already installed");
@@ -56,7 +56,7 @@ try {
 			cwd: join(workspaceRoot, "safari-extension"),
 		}
 	);
-} catch (_error) {
+} catch {
 	console.warn(
 		"⚠️  Clean step failed – continuing with build. Consider cleaning manually in Xcode if issues persist."
 	);
@@ -71,7 +71,7 @@ try {
 			cwd: join(workspaceRoot, "safari-extension"),
 		}
 	);
-} catch (_error) {
+} catch {
 	console.error("\n❌ Failed to build Safari app!");
 	console.error("Make sure Xcode is properly configured:");
 	console.error("1. Open Xcode and accept the license agreement");

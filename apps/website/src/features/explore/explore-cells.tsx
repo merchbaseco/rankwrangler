@@ -1,5 +1,6 @@
 import { Meter } from '@heroui/react';
 import { TrendChip } from '@heroui-pro/react';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
 import { formatBsr, formatCount, formatPrice } from '@rankwrangler/history-chart/bsr-format';
 import { tierClassName } from '@rankwrangler/history-chart/bsr-tier';
@@ -47,7 +48,7 @@ export const NicheCell = ({ row }: { row: ExploreRow }) => {
     return facet ? (
         <span className="block truncate">{nicheValueLabel(facet.name)}</span>
     ) : (
-        <span className="text-muted">—</span>
+        <span className="text-muted">{MISSING_VALUE}</span>
     );
 };
 
@@ -75,7 +76,7 @@ export const SparkCell = ({ row }: { row: ExploreRow }) => {
 
 export const MoveCell = ({ move }: { move: number | null }) =>
     move === null ? (
-        <span className="text-muted">—</span>
+        <span className="text-muted">{MISSING_VALUE}</span>
     ) : (
         <TrendChip trend={trendOf(move)}>{`${Math.abs(move)}%`}</TrendChip>
     );
@@ -105,7 +106,7 @@ export const SoldCell = ({ row }: { row: ExploreRow }) =>
             </span>
         </CursorTooltip>
     ) : (
-        <span className="text-muted">—</span>
+        <span className="text-muted">{MISSING_VALUE}</span>
     );
 
 export const DropsCell = ({ row }: { row: ExploreRow }) => (
@@ -117,7 +118,7 @@ export const AgeCell = ({ row }: { row: ExploreRow }) => (
 );
 
 export const PriceCell = ({ row }: { row: ExploreRow }) => (
-    <span className="grid-figure">{formatPrice(row.price) ?? '—'}</span>
+    <span className="grid-figure">{formatPrice(row.price) ?? MISSING_VALUE}</span>
 );
 
 const comfortableSpark = { height: 32, width: 104 } as const;

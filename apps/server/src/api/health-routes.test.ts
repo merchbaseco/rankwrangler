@@ -1,3 +1,4 @@
+/* oxlint-disable landmines/no-test-doubles -- console output is the failure path under test; silenced to keep the run readable */
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import Fastify from 'fastify';
 import type { ServiceHealthResult } from '@/services/service-health';

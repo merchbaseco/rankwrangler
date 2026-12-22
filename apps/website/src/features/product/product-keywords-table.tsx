@@ -3,6 +3,7 @@ import { DataGrid, type DataGridColumn, EmptyState } from '@heroui-pro/react';
 import { Search01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { CursorTooltip } from '@/components/ui/cursor-tooltip';
 import { Icon } from '@/components/ui/icon';
 import { TopTenShelf } from '@/features/bsr/top-ten-shelf';
@@ -149,7 +150,7 @@ const columnsFor = (
 const PlacementCell = ({ keyword }: { keyword: ProductKeyword }) =>
     keyword.position === null ? (
         <CursorTooltip content="Not in the newest search pages" triggerClassName="inline-flex">
-            <span className="grid-figure grid-figure--muted">—</span>
+            <span className="grid-figure grid-figure--muted">{MISSING_VALUE}</span>
         </CursorTooltip>
     ) : (
         <span className="grid-figure">

@@ -1,5 +1,6 @@
 import { CloseButton, Link, Tooltip } from '@heroui/react';
 import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { Icon } from '@/components/ui/icon';
 import { DetailSheet } from '@/features/shell/detail-sheet';
 import { KeyValue, Pane, PaneBar, PaneBarSpacer, PaneBody } from '@/features/shell/term-pane';
@@ -69,7 +70,7 @@ const LogDetailContent = ({ log }: { log: EventLogRow }) => {
                 <KeyValue label="Type">{log.primitiveType}</KeyValue>
                 <KeyValue label="Job">
                     <span className="truncate" data-selectable-text>
-                        {log.jobName ?? '—'}
+                        {log.jobName ?? MISSING_VALUE}
                     </span>
                 </KeyValue>
             </dl>

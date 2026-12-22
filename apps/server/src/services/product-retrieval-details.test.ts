@@ -1,3 +1,4 @@
+/* oxlint-disable zknicker/no-wall-clock-in-tests -- the code under test reads the real clock */
 import { describe, expect, it, mock } from 'bun:test';
 import { getProductDetails, getRequiredProduct } from './product-retrieval';
 import { SpApiBackoffError } from './providers/sp-api/sp-api-backoff';

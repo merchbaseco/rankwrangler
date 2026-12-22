@@ -146,7 +146,7 @@ export const summarizeBuckets = (buckets: HistoryBucketTuple[]): HistoryBucketSu
         return emptySummary;
     }
 
-    const values = buckets.map(([_, value]) => value).filter(value => typeof value === 'number');
+    const values = buckets.map(([, value]) => value).filter(value => typeof value === 'number');
     return {
         first: buckets[0][1],
         latest: buckets.at(-1)?.[1] ?? null,
