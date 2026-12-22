@@ -1,80 +1,34 @@
 ---
-summary: Defines Chrome extension identity, Cloudflare Managed OAuth configuration, builds, and live verification.
+summary: The Chrome extension's fixed identity, its sign-in setup, and the live checks a preview can't cover.
 read_when:
-  - building or loading the RankWrangler Chrome extension
-  - changing its manifest identity, OAuth callback, permissions, or release checks
+  - building, loading or releasing the Chrome extension
+  - changing its manifest key, permissions, sign-in or callback
 ---
 
 # Chrome extension release
 
-Chrome signs in with Cloudflare Managed OAuth using Authorization Code and S256
-PKCE through `browser.identity.launchWebAuthFlow`. Its background worker sends
-the opaque access token to `https://rankwrangler-api.merchbase.co` in the
-Authorization header. Refresh credentials stay in trusted extension storage;
-content scripts never receive them. The extension does not accept suite API keys
-or old license keys.
-
-## Build
-
-Run from the repository root:
-
 ```bash
-bun run extension:test:auth
 bun run extension:build:chrome
 ```
 
-The build validates the fixed Cloudflare issuer and permanent public manifest key
-before emitting `apps/extension/dist/`. Public configuration is declared in
-`.env.schema`; `VITE_MERCHBASE_ACCESS_ISSUER` must match
-`https://thearcade.cloudflareaccess.com`. No machine secret belongs in the
-extension build.
+Load `apps/extension/dist/` as an unpacked extension. Publishing to the Web Store is a separate step.
 
-The manifest public key fixes the Chrome ID to
-`hfoliiddbbblflnaakfggibiiphalbnc`. Keep this identity across builds. Verify the
-built key matches the source before loading it:
+- **Never change the manifest key.** It fixes the extension's id, `hfoliiddbbblflnaakfggibiiphalbnc`, and
+  Cloudflare and the API both trust that id. The build fails if it changes.
+- **Cloudflare must allow this exact redirect** in the API application's Managed OAuth settings:
+  `https://hfoliiddbbblflnaakfggibiiphalbnc.chromiumapp.org/oauth/callback`
+- **Cloudflare rejects a `chrome-extension://` Origin,** so the build adds a rule that removes that header
+  from sign-in requests. It needs the `declarativeNetRequestWithHostAccess` permission.
 
-```bash
-jq -e -s '.[0].key == .[1].key' apps/extension/dist/manifest.json apps/extension/manifest.json
-```
+## Check it live
 
-## Provider and origin configuration
+A preview can't prove permissions or sign-in. In a separate Chrome profile with the built extension:
 
-Allow this exact redirect in the suite API Access application's Managed OAuth
-configuration:
+1. The loaded id matches the one above.
+2. Sign in from the popup, and a Product badge loads on Amazon.
+3. Wait past the five-minute token life, and several requests at once still work.
+4. Restart Chrome, and you are still signed in.
+5. Sign out, and requests stop.
+6. Refused access, the usage limit and a dropped network each show a clear message and don't retry forever.
 
-```text
-https://hfoliiddbbblflnaakfggibiiphalbnc.chromiumapp.org/oauth/callback
-```
-
-Cloudflare's registration, token, and revocation endpoints reject a
-`chrome-extension://` Origin ("Origin not allowed") and accept requests without
-one. The build emits `oauth-origin-rules.json`, a `declarativeNetRequest` rule
-that removes Origin from this extension's own requests to
-`/cdn-cgi/access/oauth/` on the issuer.
-
-The API must accept the exact extension origin in its browser Origin/CORS
-boundary. This permission does not replace signed assertion verification.
-The manifest uses `identity` for the OAuth browser flow, `declarativeNetRequestWithHostAccess` for that Origin rule, `storage` and `alarms`
-for credential lifecycle, and existing Amazon/debug permissions.
-
-## Live verification
-
-Use an isolated Chrome profile and the built extension. Mocked previews do not
-prove browser permissions or sign-in.
-
-1. Confirm the loaded ID matches the permanent ID above.
-2. Sign in from the popup and complete Cloudflare authorization. Confirm the
-   popup becomes signed in and an authorized product request succeeds.
-3. Exercise concurrent requests after one five-minute access-token lifetime.
-   They must use a renewed credential and remain successful. Inspect statuses
-   and redacted timing metadata only.
-4. Restart Chrome and verify refresh from the stored credential context.
-5. Sign out, then confirm product/history calls stop and trusted storage no
-   longer contains the credential. Verify provider revocation separately.
-6. Check denied access, usage-limit responses, and network failures show safe
-   messages and do not retry indefinitely or expose tokens.
-
-An unpacked build is the personal verification path; Web Store publication is a
-separate release action. Safari uses its own native OAuth and Keychain flow;
-follow [the wrapper guide](../../apps/extension/safari-extension/README.md) for
-associated-domain signing and live verification.
+Safari signs in differently: see [its guide](../../apps/extension/safari-extension/README.md).

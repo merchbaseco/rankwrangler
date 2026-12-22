@@ -1,5 +1,6 @@
 services:
   postgres:
+    # WARNING: MPTCP is off in every container for CVE-2026-98432 (2026-11-01).
     sysctls:
       net.mptcp.enabled: "0"
     image: postgres:15-alpine

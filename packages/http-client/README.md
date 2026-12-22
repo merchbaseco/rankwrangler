@@ -53,12 +53,9 @@ type ProductSearchOutput = PublicRouterOutputs['product']['search'];
 type KeywordListOutput = PublicRouterOutputs['keyword']['list'];
 ```
 
-When the public router changes, regenerate and build the declarations:
+When the public router changes, regenerate the declarations and commit `src/app-router.d.ts`:
 
 ```bash
 bun run http-client:types
 bun run http-client:build
 ```
-
-See the [HTTP client reference](../../docs/reference/http-client.md) for transport options and
-release workflow.

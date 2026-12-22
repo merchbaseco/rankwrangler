@@ -1,5 +1,5 @@
-// One queue per provider (see docs/decisions/background-jobs.md). Each queue holds at most one
-// queued-or-running job per entity, so schedulers can re-enqueue due work without duplicates.
+// Each queue holds at most one queued-or-running job per entity, so schedulers can re-enqueue due
+// work without duplicates.
 export const keywordQueues = {
     scan: 'scan-keyword',
     autocomplete: 'autocomplete-keyword',

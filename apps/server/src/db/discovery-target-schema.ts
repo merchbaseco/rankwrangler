@@ -100,7 +100,7 @@ export const discoveryTargets = pgTable(
 
 /**
  * One row per recorded standing: every page-one keyword observation, plus stored-rank refreshes
- * that changed the score. Feeds score deltas and weekly trends; see keyword-mining.md.
+ * that changed the score. Feeds score deltas and weekly trends.
  */
 export const keywordStandingObservations = pgTable(
     'keyword_standing_observations',

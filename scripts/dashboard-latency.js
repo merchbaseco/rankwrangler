@@ -1,5 +1,5 @@
 // Dashboard latency benchmark. Paste into the console of a signed-in dashboard tab
-// (production or local) and run `await rwLatency()`. See docs/operations/dashboard-latency.md.
+// (production or local) and run `await rwLatency()`. See docs/operations/latency.md.
 //
 // For each default Explore and Keywords read it reports browser wall time and the server's
 // `Server-Timing` split (auth, total) as p50/max over `runs` sequential requests, then times

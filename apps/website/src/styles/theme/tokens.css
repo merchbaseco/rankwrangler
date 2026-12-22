@@ -1,6 +1,6 @@
 /*
  * RankWrangler design system, in HeroUI's own theme shape, split by rung of
- * the customization ladder (AGENTS.md "UI Component Rules"), imported in this
+ * the customization ladder (AGENTS.md), imported in this
  * order by global.css:
  *
  *   theme/tokens.css     scale: spacing and density, radius, type, layout
@@ -17,7 +17,7 @@
  *   theme/screens.css    per-screen widths and the narrow-window rules
  *
  * Source of the values: the Grid direction mocks (Grid J/K Explore, Grid I
- * Keywords, OptsL row marks) and `docs/decisions/website-visual-direction.md`:
+ * Keywords, OptsL row marks) and `docs/decisions.md`:
  * a dark banner over one rounded content surface, a filter sidebar, KPI cells
  * over a hairline grid of 56px rows, Geist Mono figures and Onest names.
  *

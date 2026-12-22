@@ -24,7 +24,6 @@ export type ProductSearchFacets = Awaited<ReturnType<typeof readProductSearchFac
  * share samples the same rows. The read is bounded (see ProductScope): counts are exact when an
  * index finds the matches, and otherwise scaled from a block sample with `totalIsEstimate: true`.
  * `exhaustive` counts every match whatever it costs, for the background default-view snapshot.
- * See docs/internals/product-catalog.md.
  */
 export const readProductSearchFacets = async (
     input: ProductSearchFacetsInput,

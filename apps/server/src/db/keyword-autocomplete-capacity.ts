@@ -32,7 +32,8 @@ export const reserveAutocompleteCall = async (now = new Date()) =>
 
 // A 429 or repeated 5xx doubles spacing (up to 15m) and backs off exponentially (1m to 30m).
 // An isolated 5xx without Retry-After backs off briefly without doubling standing spacing so a
-// single flaky residential proxy exit does not permanently throttle the queue.
+// single failure does not throttle the queue for long.
+// WARNING: Amazon autocomplete returns a stray 503 right after working (two in one sample, 2026-10).
 export const computeThrottlePlan = ({
     currentSpacingMs,
     consecutiveThrottles,

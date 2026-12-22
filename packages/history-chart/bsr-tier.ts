@@ -1,7 +1,7 @@
 /**
  * BSR tiers: the one classification every screen colors rank by. Thresholds are
  * inclusive upper bounds on Amazon's main-category Best Sellers Rank, tuned
- * for Merch shirts in Clothing (`docs/decisions/website-visual-direction.md`):
+ * for Merch shirts in Clothing (`docs/decisions.md`):
  * Steady and better mostly carry Amazon's "bought in past month" badge, Slow
  * almost never does. Colors are theme tokens (`.tier-<key>` in
  * theme/product.css sets `--tier-fg/bg/bd`), so nothing here names a hex.

@@ -51,6 +51,7 @@ const buildAmazonUrl = (prefix: string): string => {
         ['prefix', prefix],
         ['suggestion-type', 'WIDGET'],
         ['suggestion-type', 'KEYWORD'],
+        // WARNING: Keep alias=aps; the fashion alias returned an ornament (one probe, 2026-10-26).
         ['alias', 'aps'],
         ['site-variant', 'desktop'],
         ['version', '3'],

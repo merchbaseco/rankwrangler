@@ -55,6 +55,7 @@ export const scheduleKeywordWork = async (queues: QueueAccess, overrides: Partia
         scanDepth: await deps.insert(keywordQueues.scan, scanJobs(scans, true)),
         autocomplete: 0,
         // Depth waiting six hours joins the heads, well before its SP-API cursor expires at a day.
+        // WARNING: The one-day cursor life is unverified; Amazon documents none and we never measured it.
         depthPromoted: await deps.promote(keywordQueues.scan, {
             from: scanPriority.depth,
             to: scanPriority.head,

@@ -3,7 +3,7 @@
 # agent contract: the loopback PostgreSQL cluster on 5433 and its synthetic
 # seed. Idempotent and safe to re-run. It returns; the development servers are
 # launched separately (Cursor's `dev` terminal, or by hand in Claude; see
-# "Cloud agents" in AGENTS.md).
+# "Cloud sessions" in docs/operations/development.md).
 set -euo pipefail
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"

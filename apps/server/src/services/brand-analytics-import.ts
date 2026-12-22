@@ -11,6 +11,7 @@ import {
 } from './brand-analytics-report';
 
 // Amazon took one to ten minutes to generate a weekly report in the POC; poll every two.
+// WARNING: A report can sit IN_QUEUE for hours; the 2026-03 job dropped one after three and asked again.
 export const BRAND_ANALYTICS_POLL_MS = 2 * 60_000;
 
 const defaults = {

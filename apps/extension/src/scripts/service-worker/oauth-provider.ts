@@ -115,6 +115,7 @@ export const createChromeOAuthProvider = (
 					authorization_servers: z.array(endpoint),
 				})
 				.parse(await json(location));
+			// WARNING: Cloudflare advertises the resource without a trailing slash; compare parsed URLs (2026-12-04).
 			if (
 				new URL(protectedResource.resource).href !== resource.href ||
 				!protectedResource.authorization_servers.includes(options.issuer)

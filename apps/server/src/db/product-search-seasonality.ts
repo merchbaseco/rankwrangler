@@ -26,7 +26,7 @@ const WEEKS_PER_MONTH = 365.25 / 12 / 7;
  * for the improvement share, drawn from a bounded scope (see ProductScope): every match when an
  * index finds at most EXACT_SCOPE_ROWS, else a block sample. Ranks become sales through the current rank-to-sales curve, so the
  * figures are orders of magnitude, not counts. Null while no curve is fitted or no sampled design
- * has history in the window. See docs/internals/product-catalog.md.
+ * has history in the window.
  */
 export const readProductSearchSeasonality = async (
     input: ProductSearchFacetsInput,

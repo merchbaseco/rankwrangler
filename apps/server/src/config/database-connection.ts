@@ -31,6 +31,7 @@ export const createDatabaseConnectionOptions = (
         password: configuration.RANKWRANGLER_DATABASE_PASSWORD || 'SecurePass123',
         ssl: configuration.RANKWRANGLER_DATABASE_SSL_MODE === 'verify-full' ? 'verify-full' : false,
         prepare: connection === 'direct',
+        // WARNING: Unpinned, a server on New York time broke daily accounting (2026-10-23).
         connection: { TimeZone: 'UTC' },
     }) satisfies postgres.Options<Record<string, never>>;
 

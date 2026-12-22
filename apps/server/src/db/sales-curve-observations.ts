@@ -5,6 +5,7 @@ import { products } from './product-schema';
 
 /** Clothing, Shoes & Jewelry: the root category Merch shirts rank in. */
 export const MERCH_ROOT_CATEGORY_ID = 7_141_123_011;
+// WARNING: The same rank sells more in Q4 than in spring, so a longer window mixes seasons.
 /** Keepa reads older than this describe a past season, so the fit leaves them out. */
 export const SALES_CURVE_WINDOW_DAYS = 30;
 /** Log-rank bins per unit of ln(BSR): a bin spans about 13%, noise beside the fit's spread. */

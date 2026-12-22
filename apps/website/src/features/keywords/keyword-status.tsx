@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { formatAgo, idleStageNotes, type KeywordRow } from './keyword-model';
 
 /**
- * A keyword's stage and freshness (docs/internals/keyword-mining.md) as Grid
+ * A keyword's stage and freshness as Grid
  * I's two lines. Graduated keywords read their freshness: Live (green dot,
  * time since the check), Needs sync (grey dot) or Syncing (accent spinner).
  * A trial reads as its qualification check: Awaiting check or Checking.

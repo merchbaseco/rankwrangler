@@ -117,6 +117,7 @@ export class KeepaProvider {
         priority: 'interactiveCatalog' | 'scheduledCatalog';
     }) => {
         const domainId = requireKeepaDomainId(marketplaceId);
+        // WARNING: Keepa search page 1 repeats page 0's products and charges again (live test, 2026-10-23).
         if (page !== 0) {
             throw new Error('Keepa search supports only the first result page');
         }

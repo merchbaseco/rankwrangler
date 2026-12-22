@@ -1,20 +1,12 @@
 ---
-summary: Defines the synchronized RankWrangler version bump, changelog, validation, commit, tag, and GitHub release workflow.
+summary: How to do a version bump and release.
 read_when:
-  - preparing a RankWrangler version bump or release
-  - updating release metadata, changelog entries, tags, or GitHub release notes
+  - Zach says "do a version bump", or you are preparing a release, tag or changelog entry
 ---
 
 # Releases
 
-The server, public HTTP client, and CLI share one `X.Y.Z`. The CLI dependency on
-`@rankwrangler/http-client` moves with that version. The website footer derives its version from
-the server package.
-
-## Version Bump
-
-When the user says `do a version bump`, complete this workflow unless they narrow the request. If no bump type was supplied, ask for `patch`, `minor`, `major`, or an explicit
-version.
+The server, HTTP client and CLI share one version. If Zach didn't say which kind of bump, ask.
 
 ```bash
 bun run release:bump <patch|minor|major|X.Y.Z>
@@ -22,28 +14,15 @@ bun install
 bun run release:collect-changelog-context
 ```
 
-Add the new top-level `CHANGELOG.md` entry as `## vX.Y.Z - YYYY-MM-DD`. Use only the applicable
-`Added`, `Changed`, and `Fixed` sections. Describe product outcomes rather than commit order, and
-do not keep a persistent `Unreleased` section.
-
-## Validate
+Add `## vX.Y.Z - YYYY-MM-DD` at the top of `CHANGELOG.md`, using `Added`, `Changed` and `Fixed` as needed.
+Say what changed for the person using it. Don't keep an `Unreleased` section.
 
 ```bash
-bun run release:check
-bun run cli:build
-bun run extension:build
+bun run release:check && bun run cli:build && bun run extension:build
 ```
 
-Commit only the intended version, dependency, lockfile, and changelog changes. The annotated
-`vX.Y.Z` tag is the canonical release boundary. Pushing it runs release integrity checks and
-publishes the matching changelog entry as the GitHub release body.
+Commit only the version, lockfile and changelog. Pushing the annotated `vX.Y.Z` tag publishes that entry as
+the GitHub release. Nothing goes to npm; the last version there is `0.18.0`.
 
-The HTTP client and CLI are private workspace packages. Nothing publishes them to npm. The last
-npm releases (`0.18.0`) stay installable but get no updates.
-
-## Version Policy
-
-- Do not proactively suggest a bump for ordinary backward-compatible changes.
-- Call out incompatible changes. Recommend `minor` while the product is `0.x`, and `major` after
-  `1.0`.
-- Prefer clean breaks over compatibility aliases unless the user requests otherwise.
+Point out breaking changes: `minor` while the version is `0.x`, `major` after `1.0`. Don't suggest a bump for
+anything else.

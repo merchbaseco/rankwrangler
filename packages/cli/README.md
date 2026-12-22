@@ -25,4 +25,4 @@ The CLI does not expose Catalog, Operation, provider status, or polling commands
 `--shortName` adds a nullable image-informed `listing.shortName` to a single Product get, waiting
 up to 20 seconds for generation and returning `null` if it is still running.
 
-See the [CLI reference](../../docs/reference/cli.md) for options and release workflow.
+`rw --help` lists every command and option.

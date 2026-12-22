@@ -72,6 +72,7 @@ export const products = pgTable(
         keepaMonthlySold: integer('keepa_monthly_sold'),
         keepaBsrAverage30: integer('keepa_bsr_average_30'),
         keepaBsrAverage90: integer('keepa_bsr_average_90'),
+        // WARNING: Not a sales count. Keepa sees one drop per sample, so daily sellers are undercounted (2026-11).
         keepaSalesRankDrops30: integer('keepa_sales_rank_drops_30'),
         keepaSalesRankDrops90: integer('keepa_sales_rank_drops_90'),
         keepaSalesRankDrops180: integer('keepa_sales_rank_drops_180'),

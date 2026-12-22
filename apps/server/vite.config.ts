@@ -24,7 +24,7 @@ export default defineConfig({
                 '@modelcontextprotocol/sdk/server/mcp.js',
                 '@modelcontextprotocol/sdk/server/streamableHttp.js',
                 '@modelcontextprotocol/sdk/types.js',
-                // Amazon SP-API SDK (complex dependencies, doesn't bundle well)
+                // WARNING: The SDK reads ../../package.json beside its own file, so a bundled copy throws at startup.
                 '@amazon-sp-api-release/amazon-sp-api-sdk-js',
                 // pg-boss (PostgreSQL job queue, uses native modules)
                 'pg-boss',
