@@ -185,7 +185,6 @@ declare const rankwranglerServiceAccounts: import("drizzle-orm/pg-core").PgTable
 	};
 	dialect: "pg";
 }>;
-/** The immutable identity of a user's service account; usage is read fresh where it is metered. */
 export type RankWranglerServicePrincipal = Pick<typeof rankwranglerServiceAccounts.$inferSelect, "id" | "service"> & {
 	merchbaseUserId: string;
 };
@@ -230,7 +229,6 @@ export interface Product {
 		brand: string | null;
 		firstAvailableAt: string | null;
 		bulletPoints: string[];
-		/** Amazon's main product image; null when none is known. */
 		imageUrl: string | null;
 		isMerchListing: boolean;
 		amazonListingStatus: AmazonListingStatus;
@@ -239,7 +237,6 @@ export interface Product {
 		id: number;
 		name: string | null;
 	} | null;
-	/** The current root-category best sellers rank. */
 	salesRank: number | null;
 	salesRankAverages: {
 		last30Days: number | null;
@@ -249,9 +246,7 @@ export interface Product {
 		amountMinor: number;
 		currencyCode: string;
 	} | null;
-	/** Amazon's bought-in-past-month badge (50, 100, …); null when none was observed. */
 	boughtInPastMonth: number | null;
-	/** The rank-to-sales curve's order-of-magnitude estimate; null without a rank or a curve. */
 	estimatedMonthlySales: number | null;
 	salesRankDrops: {
 		last30Days: number | null;
@@ -264,9 +259,14 @@ export interface BasicProduct {
 	marketplaceId: string;
 	asin: string;
 	title: string | null;
-	/** Amazon's main product image; null when none is known. */
 	imageUrl: string | null;
-	amazonListingStatus: AmazonListingStatus;
+	amazonListingStatus: AmazonListingStatus | "pending";
+	firstAvailableAt: string | null;
+	category: {
+		id: number;
+		name: string | null;
+	} | null;
+	salesRank: number | null;
 }
 export interface ProductHistorySummary {
 	first: number | null;
@@ -534,7 +534,7 @@ export declare const publicAppRouter: import("@trpc/server").TRPCBuiltRouter<{
 					input: {
 						marketplaceId: string;
 						asin: string;
-						bucket?: "week" | "day" | "auto" | "month" | undefined;
+						bucket?: "auto" | "week" | "day" | "month" | undefined;
 						days?: unknown;
 						endAt?: unknown;
 						limit?: unknown;

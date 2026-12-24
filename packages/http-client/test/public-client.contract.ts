@@ -74,7 +74,14 @@ export type ProductGetManyOutputContract = Assert<
 export type ProductGetManyOutputKeysContract = Assert<
     Equal<
         keyof ProductGetManyOutput[number],
-        'marketplaceId' | 'asin' | 'title' | 'imageUrl' | 'amazonListingStatus'
+        | 'marketplaceId'
+        | 'asin'
+        | 'title'
+        | 'imageUrl'
+        | 'amazonListingStatus'
+        | 'firstAvailableAt'
+        | 'category'
+        | 'salesRank'
     >
 >;
 export type ProductOutputContract = Assert<
