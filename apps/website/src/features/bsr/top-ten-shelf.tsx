@@ -88,9 +88,8 @@ export const TopTenShelf = ({
                                     'flex-1 rounded-swatch bg-tier-sw',
                                     product.asin === highlightAsin && 'top-ten-shelf__mine'
                                 )}
+                                onFocus={() => setHovered(index)}
                                 onPointerDown={keepFromRowPress}
-                                // WARNING: tabIndex -1 is deliberate: in a dense table each row's shelf would add 10 tab stops.
-                                tabIndex={-1}
                                 to={productHref({
                                     asin: product.asin,
                                     marketplaceId: usMarketplace,
