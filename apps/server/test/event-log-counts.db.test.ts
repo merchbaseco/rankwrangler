@@ -7,6 +7,7 @@ import {
     eventLogHistogramRanges,
     readEventLogHistogram,
 } from '@/db/event-log-histogram';
+import { expiredEventLogsDelete } from '@/db/event-log-retention';
 import { db } from '@/db/index';
 import { eventLogs } from '@/db/schema';
 import { pruneEventLogs } from '@/jobs/prune-event-logs';
@@ -130,6 +131,25 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('event log counts',
             expect(page.items.map(item => item.id)).toEqual(reference.map(row => row.id));
             expect(page.nextCursor?.id).toBe(reference[99]?.id);
         }
+    });
+
+    it('finds expired events through the account and time index', async () => {
+        const plan = await db.transaction(async tx => {
+            await tx.execute(sql`
+                insert into event_logs (account_id, occurred_at, level, status, category, action,
+                    primitive_type, message, details_json)
+                select ${ACCOUNT}, ${NOW.toISOString()}::timestamp - (n * interval '2 minutes'),
+                    'info', 'success', 'test', 'test.event', 'job', 'Routine', '{}'::jsonb
+                from generate_series(1, 22000) n`);
+            await tx.execute(sql`analyze event_logs`);
+            const before = new Date(NOW.getTime() - 30 * DAY_MS);
+            const rows = await tx.execute<{ 'QUERY PLAN': string }>(
+                sql`explain ${expiredEventLogsDelete({ before, batchSize: 10_000 })}`
+            );
+            return rows.map(row => row['QUERY PLAN']).join('\n');
+        });
+        expect(plan).toContain('event_logs_account_occurred_at_idx');
+        expect(plan).toContain("Index Cond: ((account_id = 'global'::text) AND (occurred_at <");
     });
 
     it('prunes events and folded counts older than thirty days', async () => {
