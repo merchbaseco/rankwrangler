@@ -86,6 +86,23 @@ export default defineConfig({
             },
         },
         {
+            files: ['apps/extension/src/scripts/content/**/*.{ts,tsx}'],
+            rules: {
+                'no-restricted-imports': [
+                    'error',
+                    {
+                        patterns: [
+                            {
+                                group: ['**/db', '**/db/*'],
+                                message:
+                                    'Content scripts run on amazon.com, so this opens a second, empty database. Ask the service worker.',
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+        {
             files: ['apps/website/src/components/ui/icon.tsx'],
             rules: { 'no-restricted-imports': 'off' },
         },

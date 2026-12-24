@@ -2,7 +2,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { browser } from "webextension-polyfill-ts";
 import { log } from "../../utils/logger";
-import { db } from "../db";
 import { DebugWidget } from "./components/debug-widget";
 import { GlobalProductHistoryPopover } from "./components/global-product-history-popover";
 import { productDetailInjector } from "./services/product-detail-injector";
@@ -168,11 +167,6 @@ const App = () => {
 			searchInjector.injectBsrBadges();
 		}
 
-		const handlePageHide = () => {
-			log.info("Page being hidden, closing IndexedDB connection");
-			db.close();
-		};
-
 		const handlePageShow = (event: PageTransitionEvent) => {
 			if (event.persisted) {
 				// WARNING: a page restored from bfcache keeps suspended badges with stale async work; reset and reinject
@@ -182,8 +176,6 @@ const App = () => {
 
 				searchInjector.reset();
 				productDetailInjector.reset();
-
-				db.open();
 
 				const isProductDetail = productDetailInjector.isProductDetailPage();
 				if (isProductDetail) {
@@ -208,7 +200,6 @@ const App = () => {
 			}
 		};
 
-		window.addEventListener("pagehide", handlePageHide);
 		window.addEventListener("pageshow", handlePageShow);
 
 		const productDetailObserver = new MutationObserver(() => {
@@ -232,7 +223,6 @@ const App = () => {
 		return () => {
 			observer.disconnect();
 			productDetailObserver.disconnect();
-			window.removeEventListener("pagehide", handlePageHide);
 			window.removeEventListener("pageshow", handlePageShow);
 			window.removeEventListener(
 				"debugModeChanged",

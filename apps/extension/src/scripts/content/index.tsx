@@ -7,6 +7,7 @@ import { adoptExtensionStyles } from "./services/shadow-styles";
 
 console.log("RankWrangler content script loading...");
 
+// WARNING: this is an old copy on amazon.com; the live cache of the same name is in the service worker
 indexedDB.deleteDatabase("RankWranglerDB");
 
 const isProduction: boolean = process.env.NODE_ENV === "production";
