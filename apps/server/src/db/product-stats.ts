@@ -1,5 +1,9 @@
 import { eq, type SQL, sql } from 'drizzle-orm';
-import { keepaRefreshInterval } from '@/db/product-refresh-due';
+import {
+    keepaRefreshDueAt,
+    keepaRefreshInterval,
+    keepaRefreshTracked,
+} from '@/db/product-refresh-due';
 import {
     KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD,
     KEEPA_DAILY_AUTO_BSR_THRESHOLD,
@@ -14,9 +18,11 @@ import {
     BSR_THRESHOLD_500K,
 } from '@/services/spapi-refresh-policy';
 import { db } from './index';
+import { products } from './product-schema';
 import { productStats } from './product-stats-schema';
 
 export type ProductStats = typeof productStats.$inferSelect;
+type StatsWriter = Pick<typeof db, 'execute' | 'insert' | 'update'>;
 
 // WARNING: history admission must take this lock too, or admitted counts overlap or go missing
 export const lockHistoryAdmission = (tx: Pick<typeof db, 'execute'>) =>
@@ -29,71 +35,124 @@ export const readProductStats = async (
     return row ?? null;
 };
 
-export const refreshProductStats = async (
-    tx: Pick<typeof db, 'execute'>,
-    now: Date
-): Promise<void> => {
-    const at = sql`${now.toISOString()}::timestamp`;
-    await lockHistoryAdmission(tx);
-    await tx.execute(sql`delete from product_stats`);
-    await tx.execute(sql`
-        insert into product_stats (id, observed_at, products, merch, new_24h, merch_with_history,
-            merch_awaiting_first, merch_not_tracked, merch_missing_bsr, sp_api_lt_200k,
-            sp_api_200k_to_500k, sp_api_500k_to_1m, sp_api_1m_to_3m, sp_api_gte_3m, sp_api_non_auto,
-            history_twice_daily, history_daily, history_weekly, history_biweekly,
-            keepa_waiting_daily, keepa_waiting_weekly, keepa_waiting_biweekly, keepa_on_demand,
-            keepa_merch_missing_bsr, keepa_non_merch, history_overdue, history_oldest_overdue_at,
-            provider_calls)
-        select 1, ${at}, count(*), count(*) filter (where merch),
-            count(*) filter (where created_at>${at}-interval '24 hours'),
-            count(*) filter (where merch and keepa_fetched_at is not null and not waiting),
-            count(*) filter (where tracked and keepa_fetched_at is null),
-            count(*) filter (where merch and keepa_fetched_at is null and not tracked and not waiting),
-            count(*) filter (where merch and bsr is null),
-            count(*) filter (where is_merch_listing and bsr<${BSR_THRESHOLD_200K}),
+export const historyWaiting = sql`history_admission_state <> 'admitted'
+    and amazon_listing_status = 'active' and is_merch_listing
+    and root_category_bsr < ${sql.raw(String(KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD))}`;
+
+const globalCounts = async (tx: StatsWriter, at: SQL) => {
+    const [row] = await tx.execute<
+        Pick<
+            ProductStats,
+            | 'products'
+            | 'merch'
+            | 'new24h'
+            | 'merchWithHistory'
+            | 'merchAwaitingFirst'
+            | 'merchNotTracked'
+            | 'merchMissingBsr'
+            | 'spApiLt200k'
+            | 'spApi200kTo500k'
+            | 'spApi500kTo1m'
+            | 'spApi1mTo3m'
+            | 'spApiGte3m'
+            | 'spApiNonAuto'
+            | 'keepaOnDemand'
+            | 'keepaMerchMissingBsr'
+            | 'keepaNonMerch'
+        >
+    >(sql`
+        select count(*)::int products, count(*) filter (where merch)::int merch,
+            count(*) filter (where created_at>${at}-interval '24 hours')::int "new24h",
+            count(*) filter (where merch and keepa_fetched_at is not null and not waiting)::int "merchWithHistory",
+            count(*) filter (where tracked and keepa_fetched_at is null)::int "merchAwaitingFirst",
+            count(*) filter (where merch and keepa_fetched_at is null and not tracked and not waiting)::int "merchNotTracked",
+            count(*) filter (where merch and bsr is null)::int "merchMissingBsr",
+            count(*) filter (where is_merch_listing and bsr<${BSR_THRESHOLD_200K})::int "spApiLt200k",
             count(*) filter (where is_merch_listing and bsr>=${BSR_THRESHOLD_200K}
-                and bsr<${BSR_THRESHOLD_500K}),
+                and bsr<${BSR_THRESHOLD_500K})::int "spApi200kTo500k",
             count(*) filter (where is_merch_listing and bsr>=${BSR_THRESHOLD_500K}
-                and bsr<${BSR_THRESHOLD_1M}),
+                and bsr<${BSR_THRESHOLD_1M})::int "spApi500kTo1m",
             count(*) filter (where is_merch_listing and bsr>=${BSR_THRESHOLD_1M}
-                and bsr<${BSR_THRESHOLD_3M}),
-            count(*) filter (where is_merch_listing and bsr>=${BSR_THRESHOLD_3M}),
-            count(*) filter (where not is_merch_listing or bsr is null),
-            count(*) filter (where tracked and bsr<${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD}),
-            count(*) filter (where tracked and bsr>=${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD}
-                and bsr<${KEEPA_DAILY_AUTO_BSR_THRESHOLD}),
-            count(*) filter (where tracked and bsr>=${KEEPA_DAILY_AUTO_BSR_THRESHOLD}
-                and bsr<${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD}),
-            count(*) filter (where tracked and bsr>=${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD}),
-            count(*) filter (where waiting and bsr<${KEEPA_DAILY_AUTO_BSR_THRESHOLD}),
-            count(*) filter (where waiting and bsr>=${KEEPA_DAILY_AUTO_BSR_THRESHOLD}
-                and bsr<${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD}),
-            count(*) filter (where waiting and bsr>=${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD}),
-            count(*) filter (where is_merch_listing and bsr>=${KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD}),
-            count(*) filter (where is_merch_listing and bsr is null),
-            count(*) filter (where not is_merch_listing),
-            count(*) filter (where tracked and due_at<=${at}),
-            coalesce(
-                (array_agg(due_at order by due_at) filter (where tracked and due_at<=${at}))[${sql.raw(String(KEEPA_ADMISSION_OVERLOAD_MIN_OVERDUE))}],
-                min(due_at) filter (where tracked and due_at<=${at})
-            ),
-            (${providerCalls(at)})
+                and bsr<${BSR_THRESHOLD_3M})::int "spApi1mTo3m",
+            count(*) filter (where is_merch_listing and bsr>=${BSR_THRESHOLD_3M})::int "spApiGte3m",
+            count(*) filter (where not is_merch_listing or bsr is null)::int "spApiNonAuto",
+            count(*) filter (where is_merch_listing and bsr>=${KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD})::int "keepaOnDemand",
+            count(*) filter (where is_merch_listing and bsr is null)::int "keepaMerchMissingBsr",
+            count(*) filter (where not is_merch_listing)::int "keepaNonMerch"
         from (
             select is_merch_listing, root_category_bsr bsr, keepa_fetched_at, created_at,
                 is_merch_listing and amazon_listing_status='active' merch,
-                is_merch_listing and amazon_listing_status='active'
-                    and history_admission_state='admitted'
-                    and root_category_bsr is not null
-                    and root_category_bsr<${KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD} tracked,
-                is_merch_listing and amazon_listing_status='active'
-                    and history_admission_state<>'admitted'
-                    and root_category_bsr is not null
-                    and root_category_bsr<${KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD} waiting,
-                coalesce(keepa_fetched_at + ${keepaRefreshInterval(sql.raw('root_category_bsr'))},
-                    history_admitted_at, created_at) due_at
+                (${keepaRefreshTracked(products)} and root_category_bsr is not null) tracked,
+                (${historyWaiting} and root_category_bsr is not null) waiting
             from products
-        ) p
+        ) p`);
+    return row;
+};
+
+const operationalCounts = async (tx: StatsWriter, at: SQL) => {
+    const [row] = await tx.execute<{
+        historyTwiceDaily: number;
+        historyDaily: number;
+        historyWeekly: number;
+        historyBiweekly: number;
+        keepaWaitingDaily: number;
+        keepaWaitingWeekly: number;
+        keepaWaitingBiweekly: number;
+        historyOverdue: number;
+        oldest: string | null;
+    }>(sql`
+        with tracked as (
+            select count(*) filter (where root_category_bsr<${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD})::int "historyTwiceDaily",
+                count(*) filter (where root_category_bsr>=${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD}
+                    and root_category_bsr<${KEEPA_DAILY_AUTO_BSR_THRESHOLD})::int "historyDaily",
+                count(*) filter (where root_category_bsr>=${KEEPA_DAILY_AUTO_BSR_THRESHOLD}
+                    and root_category_bsr<${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "historyWeekly",
+                count(*) filter (where root_category_bsr>=${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "historyBiweekly"
+            from products where ${keepaRefreshTracked(products)}
+        ), waiting as (
+            select count(*) filter (where root_category_bsr<${KEEPA_DAILY_AUTO_BSR_THRESHOLD})::int "keepaWaitingDaily",
+                count(*) filter (where root_category_bsr>=${KEEPA_DAILY_AUTO_BSR_THRESHOLD}
+                    and root_category_bsr<${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "keepaWaitingWeekly",
+                count(*) filter (where root_category_bsr>=${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "keepaWaitingBiweekly"
+            from products where ${historyWaiting}
+        ), due as (
+            select coalesce(keepa_fetched_at + ${keepaRefreshInterval(products.rootCategoryBsr)},
+                history_admitted_at, created_at) due_at
+            from products where ${keepaRefreshTracked(products)} and ${keepaRefreshDueAt(products)} <= ${at}
+        ), overdue as (
+            select count(*)::int "historyOverdue", coalesce(
+                (array_agg(due_at order by due_at))[${sql.raw(String(KEEPA_ADMISSION_OVERLOAD_MIN_OVERDUE))}],
+                min(due_at))::text oldest from due where due_at<=${at}
+        ) select * from tracked cross join waiting cross join overdue
     `);
+    const { oldest, ...counts } = row;
+    return { ...counts, historyOldestOverdueAt: oldest ? new Date(oldest + 'Z') : null };
+};
+
+export const refreshProductStats = async (
+    tx: StatsWriter,
+    now: Date,
+    full = true
+): Promise<void> => {
+    const at = sql`${now.toISOString()}::timestamp`;
+    const global = full ? await globalCounts(tx, at) : null;
+    const [calls] = await tx.execute<{ providerCalls: ProductStats['providerCalls'] }>(
+        sql`select (${providerCalls(at)}) "providerCalls"`
+    );
+    await lockHistoryAdmission(tx);
+    const operational = await operationalCounts(tx, at);
+    if (!global) {
+        await tx
+            .update(productStats)
+            .set({ ...operational, ...calls })
+            .where(eq(productStats.id, 1));
+        return;
+    }
+    const snapshot = { ...global, ...operational, ...calls, observedAt: now };
+    await tx
+        .insert(productStats)
+        .values({ id: 1, ...snapshot })
+        .onConflictDoUpdate({ target: productStats.id, set: snapshot });
 };
 
 const providerCalls = (at: SQL) => sql`

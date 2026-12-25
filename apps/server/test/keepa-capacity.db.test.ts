@@ -102,6 +102,14 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
         });
         it('enforces global and per-keyword discovery pilot caps', async () => {
             const keywordId = crypto.randomUUID();
+            const now = new Date();
+            await db.insert(keepaCapacityAttempts).values({
+                operation: 'search',
+                workClass: 'head',
+                actualTokens: 10,
+                reservedAt: new Date(now.getTime() - 3_600_000),
+                settledAt: now,
+            });
             await db.update(keepaCapacityState).set({ tokensLeft: 1200 });
             await db.insert(keepaCapacityAttempts).values(
                 Array.from({ length: 10 }, () => ({
@@ -110,8 +118,8 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                     keywordId,
                     actualTokens: 0,
                     reservedTokens: 10,
-                    reservedAt: new Date(),
-                    settledAt: new Date(),
+                    reservedAt: now,
+                    settledAt: now,
                 }))
             );
             const id = await capacity.enqueue({
@@ -121,6 +129,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             });
             await expect(capacity.reserve(id)).rejects.toMatchObject({
                 reason: 'discovery-pilot-cap',
+                retryAt: new Date(now.getTime() + 86_400_000),
             });
         });
     }

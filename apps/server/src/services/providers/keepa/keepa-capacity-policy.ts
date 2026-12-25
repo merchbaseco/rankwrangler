@@ -1,12 +1,16 @@
 import type { KeepaWorkClass } from './keepa-capacity-types';
 
+export const discoveryLimit = 20;
+export const keywordDiscoveryLimit = 10;
+
 export interface KeepaCapacityFacts {
     tokensLeft: number;
     productCost: number | null;
     headCost: number | null;
     reservedCost: number;
     reserveTokens: number;
-    headRequests: number;
+    keywordTokens: number;
+    keywordBudget: number;
     discoveryRequests: number;
     keywordDiscoveryRequests: number;
     interactiveWaiting: boolean;
@@ -42,12 +46,16 @@ export const getKeepaReservation = (
     if (available - cost < facts.reserveTokens) {
         return { reason: 'live-reserve' };
     }
-    if (request.workClass === 'head' && facts.headRequests >= 50) {
-        return { reason: 'head-pilot-cap' };
+    if (
+        (request.workClass === 'head' || request.workClass === 'discovery') &&
+        facts.keywordTokens + cost > facts.keywordBudget
+    ) {
+        return { reason: 'keyword-budget' };
     }
     if (
         request.workClass === 'discovery' &&
-        (facts.discoveryRequests >= 20 || facts.keywordDiscoveryRequests >= 10)
+        (facts.discoveryRequests >= discoveryLimit ||
+            facts.keywordDiscoveryRequests >= keywordDiscoveryLimit)
     ) {
         return { reason: 'discovery-pilot-cap' };
     }

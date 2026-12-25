@@ -5,6 +5,7 @@ import { readProductStats, refreshProductStats } from '@/db/product-stats';
 import { products } from '@/db/schema';
 import {
     admitProductHistory,
+    historyCandidateQuery,
     PRODUCT_STATS_MAX_AGE_MS,
 } from '@/services/product-history-admission';
 
@@ -60,7 +61,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
 
             await insert('B0ADMIT005', { rootCategoryBsr: 20_000 });
             const tight = {
-                refillRate: (1.5 + 1 / 7 + 1 / 14 + 0.5) / (60 * 24 * 0.9),
+                refillRate: (1.5 + 1 / 7 + 1 / 14 + 0.5) / (60 * 24 * 0.72),
                 productCost: 1,
             };
             expect(await admitProductHistory(tight, now)).toMatchObject({ admitted: 0, paused: 1 });
@@ -71,6 +72,28 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                 historyDaily: 1,
                 historyWeekly: 1,
                 historyBiweekly: 1,
+            });
+        });
+
+        it('recounts operational tiers without advancing the global snapshot', async () => {
+            await insert('B0ADMIT001');
+            await count(now);
+            await insert('B0ADMIT002', { rootCategoryBsr: 400_000 });
+            const later = new Date(now.getTime() + 300_000);
+            await db.transaction(tx => refreshProductStats(tx, later, false));
+            expect(await readProductStats()).toMatchObject({
+                products: 1,
+                observedAt: now,
+                keepaWaitingDaily: 1,
+                keepaWaitingWeekly: 1,
+            });
+            expect(await admitProductHistory(ample, later)).toMatchObject({ admitted: 2 });
+            await db.transaction(tx => refreshProductStats(tx, later, false));
+            expect(await readProductStats()).toMatchObject({
+                historyDaily: 1,
+                historyWeekly: 1,
+                keepaWaitingDaily: 0,
+                keepaWaitingWeekly: 0,
             });
         });
 
@@ -125,11 +148,11 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             const plan = await db.transaction(async tx => {
                 await tx.execute(sql`set local enable_seqscan = off`);
                 await tx.execute(sql`analyze products`);
-                return tx.execute<{ 'QUERY PLAN': string }>(sql`explain select id from products
-                where history_admission_state <> 'admitted' and amazon_listing_status = 'active'
-                    and is_merch_listing and root_category_bsr < 1000000
-                order by root_category_bsr, created_at, id limit 100`);
+                return tx.execute<{ 'QUERY PLAN': string }>(
+                    sql`explain (analyze, buffers) ${historyCandidateQuery}`
+                );
             });
+            expect(plan.map(row => row['QUERY PLAN']).join('\n')).toContain('LockRows');
             expect(plan.map(row => row['QUERY PLAN']).join('\n')).toContain(
                 'products_history_admission_candidate_idx'
             );

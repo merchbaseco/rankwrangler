@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte, or } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { catalogQueries } from '@/db/catalog-search-schema';
 import { db } from '@/db/index';
 import { mapOperationRecord } from '@/db/operations';
@@ -11,11 +11,9 @@ import type {
     OperationRecord,
 } from '@/services/operations';
 import { lockCatalogQueryForReconciliation } from './catalog-query-resolution';
-
-const OPERATION_DISPATCH_STALE_MS = 5 * 60 * 1000;
+import { catalogDispatchDue } from './catalog-search-lease';
 
 export const listStalePendingCatalogSearchOperations = async (now = new Date(), limit = 100) => {
-    const staleBefore = new Date(now.getTime() - OPERATION_DISPATCH_STALE_MS);
     const rows = await db
         .select()
         .from(operations)
@@ -23,9 +21,10 @@ export const listStalePendingCatalogSearchOperations = async (now = new Date(), 
             and(
                 eq(operations.type, 'catalogSearch'),
                 eq(operations.status, 'pending'),
-                or(isNull(operations.dispatchedAt), lte(operations.updatedAt, staleBefore))
+                catalogDispatchDue(now)
             )
         )
+        .orderBy(operations.updatedAt, operations.id)
         .limit(limit);
 
     return rows.map(mapOperationRecord);

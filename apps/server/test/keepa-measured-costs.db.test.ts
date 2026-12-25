@@ -109,34 +109,32 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Keepa measured cos
 
     it('counts reservations inside the hour and day windows only', async () => {
         const keywordId = crypto.randomUUID();
-        await db
-            .insert(keepaCapacityAttempts)
-            .values([
-                attempt('head', { reservedAt: minutesAgo(30), reservedTokens: 10 }),
-                attempt('head', { reservedAt: minutesAgo(61), reservedTokens: 10 }),
-                attempt('head', { reservedAt: minutesAgo(1441), reservedTokens: 10 }),
-                attempt('head', {
-                    reservedAt: minutesAgo(5),
-                    reservedTokens: 10,
-                    actualTokens: 10,
-                }),
-                attempt('discovery', { reservedAt: minutesAgo(90), keywordId }),
-                attempt('discovery', { reservedAt: minutesAgo(1439) }),
-                attempt('discovery', { reservedAt: minutesAgo(1500), keywordId }),
-                attempt('interactive', { reservedAt: minutesAgo(10), operation: 'product' }),
-                attempt('interactive', { reservedAt: minutesAgo(10) }),
-                attempt('interactive', {
-                    reservedAt: null,
-                    settledAt: null,
-                    createdAt: minutesAgo(4),
-                }),
-            ]);
+        await db.insert(keepaCapacityAttempts).values([
+            attempt('head', { reservedAt: minutesAgo(30), reservedTokens: 10 }),
+            attempt('head', { reservedAt: minutesAgo(61), reservedTokens: 10 }),
+            attempt('head', { reservedAt: minutesAgo(1441), reservedTokens: 10 }),
+            attempt('head', {
+                reservedAt: minutesAgo(5),
+                reservedTokens: 10,
+                actualTokens: 10,
+            }),
+            attempt('discovery', { reservedAt: minutesAgo(90), keywordId }),
+            attempt('discovery', { reservedAt: minutesAgo(1439) }),
+            attempt('discovery', { reservedAt: minutesAgo(1500), keywordId }),
+            attempt('interactive', { reservedAt: minutesAgo(10), operation: 'product' }),
+            attempt('interactive', { reservedAt: minutesAgo(10) }),
+            attempt('interactive', {
+                reservedAt: null,
+                settledAt: null,
+                createdAt: minutesAgo(4),
+            }),
+        ]);
 
         const facts = await readKeepaReservationFacts(db, { operation: 'search', keywordId });
 
         expect(facts).toMatchObject({
             reservedCost: 10,
-            headRequests: 3,
+            keywordTokens: 30,
             discoveryRequests: 2,
             keywordDiscoveryRequests: 1,
             interactiveOperationAttempts: 1,
@@ -145,20 +143,20 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Keepa measured cos
         const [old] = await db.execute<Record<string, number>>(sql`
             select
                 coalesce(sum(reserved_tokens) filter (where reserved_at > timezone('UTC',now())-interval '60 minutes' and actual_tokens is null),0)::float8 reserved,
-                count(*) filter (where work_class='head')::integer heads,
+                sum(coalesce(actual_tokens,reserved_tokens)) filter (where work_class in ('head','discovery'))::integer keyword_tokens,
                 count(*) filter (where work_class='discovery')::integer discoveries,
                 count(*) filter (where work_class='discovery' and keyword_id=${keywordId})::integer keyword_discoveries,
                 count(*) filter (where operation='search' and work_class='interactive')::integer interactive
             from keepa_capacity_attempts where reserved_at > timezone('UTC',now())-interval '24 hours'`);
         expect([
             facts.reservedCost,
-            facts.headRequests,
+            facts.keywordTokens,
             facts.discoveryRequests,
             facts.keywordDiscoveryRequests,
             facts.interactiveOperationAttempts,
         ]).toEqual([
             old.reserved,
-            old.heads,
+            old.keyword_tokens,
             old.discoveries,
             old.keyword_discoveries,
             old.interactive,

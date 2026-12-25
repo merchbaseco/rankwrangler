@@ -164,14 +164,23 @@ export const catalogSearchJob = defineJob(CATALOG_SEARCH_JOB_NAME, {
         return await runCatalogSearchOperation(job.data.operationId);
     });
 
+let activeSearches = 0;
+
 // WARNING: runBackground keeps the search off the request's interactive pool while it waits on Keepa.
 export const startCatalogSearchInProcess = (operationId: string) => {
-    runBackground(() => runCatalogSearchOperation(operationId)).catch(error => {
-        console.error('[Catalog Search] In-process search failed', {
-            operationId,
-            error: getErrorMessage(error),
+    if (activeSearches >= 2) return false;
+    activeSearches++;
+    runBackground(() => runCatalogSearchOperation(operationId))
+        .finally(() => {
+            activeSearches--;
+        })
+        .catch(error => {
+            console.error('[Catalog Search] In-process search failed', {
+                operationId,
+                error: getErrorMessage(error),
+            });
         });
-    });
+    return true;
 };
 
 const normalizeSearchResults = (
@@ -199,8 +208,7 @@ const normalizeSearchResults = (
                     fetchedAt,
                 }),
             });
-        } catch {
-        }
+        } catch {}
     }
 
     return Array.from(accepted.values());

@@ -53,7 +53,7 @@ describe('standing history admission', () => {
             getAutomaticHistoryDecision({ ...product, rootCategoryBsr: 1_000_000 }, now)
         ).toEqual({ shouldRefresh: false, reason: 'not_eligible' });
     });
-    it('forecasts daily, two-day, weekly and 14-day cohorts against 90% of the daily refill', () => {
+    it('forecasts daily, two-day, weekly and 14-day cohorts against 72% of the daily refill', () => {
         expect(
             getHistoryAdmissionForecast({
                 twiceDaily: 10,
@@ -63,7 +63,7 @@ describe('standing history admission', () => {
                 productCost: 2,
                 refillRate: 20,
             })
-        ).toEqual({ projectedDailyTokens: 200, protectedDailyTokens: 25920 });
+        ).toEqual({ projectedDailyTokens: 200, protectedDailyTokens: 20736 });
     });
     it('does not pause admission for isolated stuck rows, but pauses on a real 7-day backlog', () => {
         const eightDaysAgo = new Date(now.getTime() - 8 * 86_400_000);

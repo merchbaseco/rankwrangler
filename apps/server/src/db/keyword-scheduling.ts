@@ -1,3 +1,4 @@
+import { keepaDailyBudget } from '@/services/keepa-daily-budget';
 import { lockKeywordScheduling } from './keyword-scheduling-lock';
 import { and, asc, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from './index';
@@ -16,7 +17,7 @@ export const admitKeywordCandidates = async (now = new Date()) => {
     return await db.transaction(async tx => {
         await lockKeywordScheduling(tx);
         const load = await readScheduledKeywordLoad(tx, capacity.headCost);
-        const allowance = capacity.refillRate * 1440 * 0.2 * 0.9;
+        const allowance = keepaDailyBudget(capacity.refillRate).keywords;
         let initialSlots = Math.max(0, 20 - load.unobserved);
         let forecast = load.daily;
         let count = 0;
@@ -138,8 +139,10 @@ export const listScheduledKeywordHeads = async (now = new Date(), limit = 20) =>
                 )
             )
         )
-        .orderBy(sql`(case ${catalogQueries.tier} when 'hot' then 10 when 'probation' then 4 when 'warm' then 3 else 1 end)
-        * (1 + greatest(0, extract(epoch from (${now.toISOString()}::timestamp - ${catalogQueries.nextDueAt}))) / greatest(86400, ${catalogQueries.intervalDays} * 86400)) desc`)
+        .orderBy(
+            sql`(case ${catalogQueries.tier} when 'hot' then 10 when 'probation' then 4 when 'warm' then 3 else 1 end)
+        * (1 + greatest(0, extract(epoch from (${now.toISOString()}::timestamp - ${catalogQueries.nextDueAt}))) / greatest(86400, ${catalogQueries.intervalDays} * 86400)) desc`
+        )
         .limit(limit);
 
 export const resolveScheduledKeywordHead = async ({

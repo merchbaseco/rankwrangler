@@ -1,3 +1,4 @@
+import { catalogDispatchDue, catalogWorkDue } from './catalog-search-lease';
 import { and, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '@/db/index.js';
 import { operations } from '@/db/ops-schema.js';
@@ -111,7 +112,13 @@ export const claimOperationDispatch = async (operationId: string, now = new Date
             and(
                 eq(operations.id, operationId),
                 eq(operations.status, 'pending'),
-                or(isNull(operations.dispatchedAt), lte(operations.updatedAt, staleBefore))
+                or(
+                    and(eq(operations.type, 'catalogSearch'), catalogDispatchDue(now)),
+                    and(
+                        eq(operations.type, 'productHistoryRefresh'),
+                        or(isNull(operations.dispatchedAt), lte(operations.updatedAt, staleBefore))
+                    )
+                )
             )
         )
         .returning({ id: operations.id });
@@ -147,7 +154,13 @@ export const claimOperationWork = async (operationId: string, now = new Date()) 
             and(
                 eq(operations.id, operationId),
                 eq(operations.status, 'pending'),
-                or(isNull(operations.startedAt), lte(operations.startedAt, staleBefore))
+                or(
+                    and(eq(operations.type, 'catalogSearch'), catalogWorkDue(now)),
+                    and(
+                        eq(operations.type, 'productHistoryRefresh'),
+                        or(isNull(operations.startedAt), lte(operations.startedAt, staleBefore))
+                    )
+                )
             )
         )
         .returning();

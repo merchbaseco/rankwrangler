@@ -1,3 +1,4 @@
+import { keepaDailyBudget } from '@/services/keepa-daily-budget';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
     estimateKeepaTokens,
@@ -38,6 +39,7 @@ export const persistedKeepaCapacity: KeepaCapacity = {
     },
     reserve: async id => {
         let workClass = null as KeepaWorkClass | null;
+        let retryAt: Date | undefined;
         const deferred = await db.transaction(async tx => {
             await tx.execute(LOCK);
             const [row] = await tx
@@ -80,11 +82,14 @@ export const persistedKeepaCapacity: KeepaCapacity = {
                 tokensLeft: estimateKeepaTokens(state, now),
                 reservedCost: facts.reservedCost,
                 reserveTokens: state.liveReserveTokens,
-                headRequests: facts.headRequests,
+                keywordTokens: facts.keywordTokens,
+                keywordBudget: keepaDailyBudget(state.refillRate).keywords,
                 discoveryRequests: facts.discoveryRequests,
                 keywordDiscoveryRequests: facts.keywordDiscoveryRequests,
             });
             if (decision.reason) {
+                if (decision.reason === 'keyword-budget') retryAt = facts.nextKeywordRelease;
+                if (decision.reason === 'discovery-pilot-cap') retryAt = facts.nextDiscoveryRelease;
                 return decision.reason;
             }
             await tx
@@ -102,7 +107,10 @@ export const persistedKeepaCapacity: KeepaCapacity = {
                 .update(keepaCapacityAttempts)
                 .set({ settledAt: new Date() })
                 .where(eq(keepaCapacityAttempts.id, id));
-            throw new KeepaCapacityDeferredError(deferred, new Date(Date.now() + 60_000));
+            throw new KeepaCapacityDeferredError(
+                deferred,
+                new Date(Math.max(Date.now() + 60_000, retryAt?.getTime() ?? 0))
+            );
         }
     },
     settle: async (id, usage) => {

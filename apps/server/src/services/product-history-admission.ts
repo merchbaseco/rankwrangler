@@ -1,17 +1,25 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { keepaDailyBudget } from '@/services/keepa-daily-budget';
+import { and, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '@/db/index';
-import { lockHistoryAdmission, readProductStats } from '@/db/product-stats';
+import { historyWaiting, lockHistoryAdmission, readProductStats } from '@/db/product-stats';
 import { products } from '@/db/schema';
 import {
-    KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD,
     KEEPA_DAILY_AUTO_BSR_THRESHOLD,
     KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD,
     KEEPA_WEEKLY_AUTO_BSR_THRESHOLD,
 } from '@/services/keepa-refresh-policy';
 import { getHistoryAdmissionOverload } from '@/services/product-history-overload';
 
-export const PRODUCT_STATS_MAX_AGE_MS = 30 * 60_000;
-const autoCeiling = sql.raw(String(KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD));
+export const PRODUCT_STATS_MAX_AGE_MS = 90 * 60_000;
+// WARNING: locking the ordered scan directly makes Postgres walk the entire ranked catalog on an empty queue.
+export const historyCandidateQuery = sql`
+    with picked as materialized (
+        select id from products where ${historyWaiting}
+        order by root_category_bsr, created_at, id limit 100
+    )
+    select id, root_category_bsr as bsr from products join picked using (id)
+    where ${historyWaiting}
+    order by root_category_bsr, created_at, id for update of products`;
 
 type HistoryAdmissionCapacity = Readonly<{ refillRate: number; productCost: number }>;
 type Cadence = 'twiceDaily' | 'daily' | 'weekly' | 'biweekly';
@@ -33,7 +41,7 @@ export const getHistoryAdmissionForecast = ({
 }) => ({
     // WARNING: Cohort names mislead: twiceDaily (<50k) refreshes daily, daily (50k-300k) every 2 days.
     projectedDailyTokens: (twiceDaily + daily / 2 + weekly / 7 + biweekly / 14) * productCost,
-    protectedDailyTokens: refillRate * 60 * 24 * 0.9,
+    protectedDailyTokens: keepaDailyBudget(refillRate).history,
 });
 
 export const admitProductHistory = async (
@@ -63,16 +71,9 @@ export const admitProductHistory = async (
             biweekly: stats.historyBiweekly,
             ...capacity,
         });
-        // WARNING: Keep the predicates literal so the planner can prove the partial candidate index applies.
-        const candidates = await tx
-            .select({ id: products.id, bsr: products.rootCategoryBsr })
-            .from(products)
-            .where(sql`${products.historyAdmissionState} <> 'admitted'
-                and ${products.amazonListingStatus} = 'active' and ${products.isMerchListing}
-                and ${products.rootCategoryBsr} < ${autoCeiling}`)
-            .orderBy(asc(products.rootCategoryBsr), asc(products.createdAt), asc(products.id))
-            .limit(100)
-            .for('update');
+        const candidates = await tx.execute<{ id: string; bsr: number }>(historyCandidateQuery);
+        const admitIds: string[] = [];
+        const pauseIds: string[] = [];
         let projectedDailyTokens = forecast.projectedDailyTokens;
         const admittedBy: Record<Cadence, number> = {
             twiceDaily: 0,
@@ -80,40 +81,43 @@ export const admitProductHistory = async (
             weekly: 0,
             biweekly: 0,
         };
-        let paused = 0;
         for (const candidate of candidates) {
-            const cadence = cadenceOf(candidate.bsr ?? Number.POSITIVE_INFINITY);
+            const cadence = cadenceOf(candidate.bsr);
             const cost =
                 capacity.productCost *
                 { twiceDaily: 1, daily: 0.5, weekly: 1 / 7, biweekly: 1 / 14 }[cadence];
             const canAdmit =
                 !overload.newAdmissionsPaused &&
                 projectedDailyTokens + cost < forecast.protectedDailyTokens;
-            await tx
-                .update(products)
-                .set(
-                    canAdmit
-                        ? {
-                              historyAdmissionState: 'admitted',
-                              historyAdmissionReason: 'capacity',
-                              historyAdmittedAt: new Date(),
-                          }
-                        : {
-                              historyAdmissionState: 'paused',
-                              historyAdmissionReason: 'capacity',
-                          }
-                )
-                .where(eq(products.id, candidate.id));
             if (canAdmit) {
+                admitIds.push(candidate.id);
                 projectedDailyTokens += cost;
                 admittedBy[cadence]++;
             } else {
-                paused++;
+                pauseIds.push(candidate.id);
             }
         }
-        const admitted =
-            admittedBy.twiceDaily + admittedBy.daily + admittedBy.weekly + admittedBy.biweekly;
+        const admitted = admitIds.length;
+        if (pauseIds.length) {
+            await tx
+                .update(products)
+                .set({ historyAdmissionState: 'paused', historyAdmissionReason: 'capacity' })
+                .where(
+                    and(
+                        inArray(products.id, pauseIds),
+                        ne(products.historyAdmissionState, 'paused')
+                    )
+                );
+        }
         if (admitted > 0) {
+            await tx
+                .update(products)
+                .set({
+                    historyAdmissionState: 'admitted',
+                    historyAdmissionReason: 'capacity',
+                    historyAdmittedAt: now,
+                })
+                .where(inArray(products.id, admitIds));
             const admittedUnder300k = admittedBy.twiceDaily + admittedBy.daily;
             await tx.execute(sql`update product_stats set
                 history_twice_daily=history_twice_daily+${admittedBy.twiceDaily},
@@ -126,7 +130,7 @@ export const admitProductHistory = async (
         }
         return {
             admitted,
-            paused,
+            paused: pauseIds.length,
             overdueCount: overload.overdueCount,
             projectedDailyTokens,
             protectedDailyTokens: forecast.protectedDailyTokens,

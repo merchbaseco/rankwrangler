@@ -11,7 +11,7 @@ export const CATALOG_SEARCH_JOB_NAME = 'catalog-search';
 export const CATALOG_SEARCH_DEFAULT_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 let catalogSearchBoss: PgBoss | null = null;
-let runInProcess: ((operationId: string) => void) | null = null;
+let runInProcess: ((operationId: string) => boolean) | null = null;
 
 type CatalogSearchResolution = Awaited<ReturnType<typeof resolveCatalogSearchRequest>>;
 type CatalogSearchRun = NonNullable<Awaited<ReturnType<typeof getCatalogSearchRun>>>;
@@ -52,7 +52,7 @@ export const registerCatalogSearchWakeups = (boss: PgBoss) => {
     catalogSearchBoss = boss;
 };
 
-export const registerCatalogSearchRunner = (run: ((operationId: string) => void) | null) => {
+export const registerCatalogSearchRunner = (run: ((operationId: string) => boolean) | null) => {
     runInProcess = run;
 };
 
@@ -138,8 +138,7 @@ export const dispatchCatalogSearchOperation = async (operation: CatalogSearchOpe
     if (!claimed) {
         return false;
     }
-    if (operation.input.priority === 'interactive' && runInProcess) {
-        runInProcess(operation.id);
+    if (operation.input.priority === 'interactive' && runInProcess?.(operation.id)) {
         return true;
     }
 

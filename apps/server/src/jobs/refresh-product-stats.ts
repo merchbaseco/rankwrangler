@@ -5,22 +5,24 @@ import { readProductStats, refreshProductStats } from '@/db/product-stats';
 import { defineJob } from './job-router';
 
 export const refreshProductStatsJob = defineJob('refresh-product-stats', {
-    startupSummary: 'every five minutes; recounts the Product and provider-call snapshot',
+    startupSummary: 'history and provider counts every five minutes, full catalog hourly',
 })
     .input(z.object({}))
     .queue({ policy: 'exclusive' })
     .interval({ everyMs: 5 * 60_000, payload: {} })
     .work(async () => {
         const observedAt = new Date();
-        await db.transaction(tx => refreshProductStats(tx, observedAt));
+        const stats = await readProductStats();
+        const full = !stats || observedAt.getTime() - stats.observedAt.getTime() >= 60 * 60_000;
+        await db.transaction(tx => refreshProductStats(tx, observedAt, full));
         return { observedAt: observedAt.toISOString() };
     });
 
 export const sendMissingProductStatsRefresh = async (boss: PgBoss) => {
     const stats = await readProductStats();
     if (stats) {
-        return `Snapshot every five minutes (last counted ${stats.observedAt.toISOString()})`;
+        return `Hourly catalog snapshot (last counted ${stats.observedAt.toISOString()})`;
     }
     await boss.send(refreshProductStatsJob.jobName, {});
-    return 'Snapshot every five minutes (first count queued at startup)';
+    return 'Hourly catalog snapshot (first count queued at startup)';
 };

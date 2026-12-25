@@ -12,7 +12,8 @@ const facts: KeepaCapacityFacts = {
     reservedCost: 0,
     reserveTokens: 100,
     interactiveWaiting: false,
-    headRequests: 0,
+    keywordTokens: 0,
+    keywordBudget: 5184,
     discoveryRequests: 0,
     keywordDiscoveryRequests: 0,
 };
@@ -41,7 +42,7 @@ describe('Keepa capacity policy', () => {
         });
         expect(getKeepaReservation(history, { ...facts, tokensLeft: 600 })).toEqual({ cost: 1 });
     });
-    it('requires measured background cost and keeps the head and discovery caps', () => {
+    it('requires measured background cost and shares the keyword budget across heads and discovery', () => {
         expect(
             getKeepaReservation(
                 { operation: 'search', workClass: 'discovery' },
@@ -57,9 +58,21 @@ describe('Keepa capacity policy', () => {
         expect(
             getKeepaReservation(
                 { operation: 'search', workClass: 'head' },
-                { ...facts, headRequests: 50 }
+                { ...facts, keywordTokens: 5175 }
             )
-        ).toEqual({ reason: 'head-pilot-cap' });
+        ).toEqual({ reason: 'keyword-budget' });
+        expect(
+            getKeepaReservation(
+                { operation: 'search', workClass: 'head' },
+                { ...facts, keywordTokens: 500 }
+            )
+        ).toEqual({ cost: 10 });
+        expect(
+            getKeepaReservation(
+                { operation: 'search', workClass: 'discovery' },
+                { ...facts, keywordTokens: 5175 }
+            )
+        ).toEqual({ reason: 'keyword-budget' });
     });
     it('clamps estimated refill to the real hourly bucket and respects the first refill', () => {
         const observedAt = new Date('2026-10-23T12:00:00Z');

@@ -1,3 +1,4 @@
+import { keepaDailyBudget } from '@/services/keepa-daily-budget';
 import { getKeepaAdmissionCapacity } from '@/services/keepa-capacity';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { catalogQueries, catalogSearchResults, catalogSearchRuns } from './catalog-search-schema';
@@ -6,7 +7,11 @@ import { refreshKeywordQueryRows } from './keyword-directory-notifications';
 import { products } from './product-schema';
 import { keywordProducts } from './keyword-collection-schema';
 import { readScheduledKeywordLoad } from './keyword-scheduled-load';
-import { KEYWORD_DAY_MS, nextKeywordObservation, type KeywordTier } from '@/services/keyword-collection-policy';
+import {
+    KEYWORD_DAY_MS,
+    nextKeywordObservation,
+    type KeywordTier,
+} from '@/services/keyword-collection-policy';
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export const acceptKeywordObservation = async (
@@ -107,7 +112,10 @@ export const acceptKeywordObservation = async (
             const extra = capacity
                 ? capacity.headCost / schedule.intervalDays - capacity.headCost / query.intervalDays
                 : Infinity;
-            if (!capacity || (load?.daily ?? 0) + extra > capacity.refillRate * 1440 * 0.2 * 0.9) {
+            if (
+                !capacity ||
+                (load?.daily ?? 0) + extra > keepaDailyBudget(capacity.refillRate).keywords
+            ) {
                 schedule.intervalDays = query.intervalDays;
                 schedule.nextDueAt = new Date(
                     input.completedAt.getTime() +

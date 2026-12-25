@@ -3,10 +3,7 @@ import { db } from '@/db/index';
 import { catalogQueries, catalogSearchRuns, operations } from '@/db/schema';
 import type { CatalogSearchOperationInput } from '@/services/operations';
 import type { ResolveCatalogSearchInput } from './catalog-query-resolution';
-import {
-    renewCatalogQueryInterest,
-    resolveAndLockCatalogQuery,
-} from './catalog-query-resolution';
+import { renewCatalogQueryInterest, resolveAndLockCatalogQuery } from './catalog-query-resolution';
 import type { CatalogSearchResolution } from './catalog-search-types';
 import { mapOperationRecord } from './operations';
 import { consumeRankWranglerServiceAccountUsage } from './service-account-usage';
@@ -59,9 +56,14 @@ export const resolveCatalogSearchRequest = async (
                 };
                 await transaction
                     .update(operations)
-                    .set({ input: upgraded })
+                    .set({ input: upgraded, dispatchedAt: null })
                     .where(eq(operations.id, pending.id));
+                await transaction
+                    .update(catalogQueries)
+                    .set({ nextRefreshAttemptAt: null })
+                    .where(eq(catalogQueries.id, query.id));
                 pending.input = upgraded;
+                pending.dispatchedAt = null;
             }
             await renewCatalogQueryInterest(transaction, query.id, now);
             return {
@@ -187,7 +189,8 @@ const getPendingCatalogSearchOperation = async (transaction: Transaction, queryI
                 eq(operations.status, 'pending')
             )
         )
-        .limit(1);
+        .limit(1)
+        .for('update');
     return pending ? mapCatalogSearchOperation(pending) : null;
 };
 
