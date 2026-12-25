@@ -66,6 +66,11 @@ If you ever restore or move it:
 Edit the Drizzle schema, then ask Zach to run `bunx drizzle-kit generate`. Don't write migrations by hand.
 Keep `apps/server/init.sql` in step for new stacks.
 
+Production already has five indexes built concurrently on 2026-12-25. Before applying the generated
+migration, check validity and definitions for `products_title_idx`, `products_top_title_idx`,
+`products_sales_title_idx`, `products_history_population_idx` and `products_active_variations_unchecked_idx`.
+Use `IF NOT EXISTS` for matching indexes so deploys leave them in place and fresh databases still build them.
+
 ## Product cutouts
 
 Cutouts need Cloudflare Images transformations on `rankwrangler.merchbase.co`, with `m.media-amazon.com` and

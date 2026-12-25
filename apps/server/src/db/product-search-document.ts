@@ -13,3 +13,6 @@ export const productSearchDocument = (fields: ProductSearchFields) => sql`(
     setweight(to_tsvector('simple', coalesce(${fields.bullet1}, '')), 'C') ||
     setweight(to_tsvector('simple', coalesce(${fields.bullet2}, '')), 'C')
 )`;
+
+export const titleVector = (title: SQLWrapper) =>
+    sql`to_tsvector('simple', coalesce(${title}, ''))`;

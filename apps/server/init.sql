@@ -48,7 +48,8 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- preserve issuer-and-subject uniqueness rather than one-row-per-user uniqueness.
 -- Key tables: access_projection, rankwrangler_service_accounts, products
 -- (includes source-aware SP-API/Keepa freshness, Keepa metrics, has_niche (written with the facet
--- links), a brand-key expression index, due-at expression indexes the
+-- links), title and ranked title indexes, active variation and history population indexes,
+-- a brand-key expression index, due-at expression indexes the
 -- SP-API and Keepa refresh listings read, and
 -- products.is_merch_listing, a NOT NULL boolean defaulting to false that the latest decided
 -- observation overwrites, and products.amazon_listing_status, whether the Amazon listing is
@@ -74,9 +75,9 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- keyword_standing_observations (score history per standing observation), discovery_evidence,
 -- discovery_source_scans, brand_discovery_products,
 -- keepa_capacity_state, keepa_capacity_attempts, keepa_measured_costs (per-operation p95 cost over
--- the last settled calls), product_stats (the five-minute Product, 4-tier Keepa cadence/waiting
--- and provider-call count snapshot),
--- product_search_facet_snapshot (Explore's default-view facets, counted every fifteen minutes),
+-- the last settled calls), product_stats (hourly catalog totals, five-minute Keepa cadence, waiting
+-- and provider-call counts),
+-- product_search_facet_snapshot (Explore's default-view facets, counted hourly),
 -- history_admission_rollouts,
 -- catalog_search_runs (page and trigger provenance),
 -- catalog_search_results, official_brands (verified marketplace-specific brand exclusions)

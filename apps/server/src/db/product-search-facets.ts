@@ -2,6 +2,7 @@ import { type SQL, sql } from 'drizzle-orm';
 import type { ProductSearchFacetsInput } from '@/api/product-search-input';
 import { type BsrTier, bsrHistogramBuckets, bsrTierKeys } from '@/services/bsr-tiers';
 import { db } from './index';
+import { runSearchRead } from './product-search-read';
 import { facetDays, productFacetStatement, SOLD_BUCKET_FLOORS } from './product-search-facet-sql';
 import { productSearchFilters } from './product-search-filters';
 import { PUBLISHED_RECENT_DAYS } from './product-search-grid';
@@ -20,7 +21,7 @@ export type ProductSearchFacets = Awaited<ReturnType<typeof readProductSearchFac
 export const readProductSearchFacets = async (
     input: ProductSearchFacetsInput,
     now = new Date(),
-    { exhaustive = false }: { exhaustive?: boolean } = {}
+    { exhaustive = false, owner = 'system' }: { exhaustive?: boolean; owner?: string } = {}
 ) => {
     if (exhaustive) {
         return (await readFacets(input, now, 'all', sql``, productSearchFilters(input, now).base))
@@ -28,10 +29,10 @@ export const readProductSearchFacets = async (
     }
     const scope = await chooseProductScope(input, now, 'base');
     const base = scopeFilters(input, now, scope).base;
-    const read = await readFacets(input, now, scope, scopeLimit(scope), base);
+    const read = await readFacets(input, now, scope, scopeLimit(scope), base, owner);
     if (scope === 'all' && read.matchedRows > EXACT_SCOPE_ROWS) {
         const sample = scopeFilters(input, now, 'sample').base;
-        return (await readFacets(input, now, 'sample', sql``, sample)).facets;
+        return (await readFacets(input, now, 'sample', sql``, sample, owner)).facets;
     }
     return read.facets;
 };
@@ -41,11 +42,14 @@ const readFacets = async (
     now: Date,
     scope: ProductScope,
     limit: SQL,
-    base: SQL | undefined
+    base: SQL | undefined,
+    owner?: string
 ) => {
-    const [row] = await db.execute<Record<string, number | null>>(
-        productFacetStatement({ base, input, limit, now, scope })
-    );
+    const load = async (tx: Pick<typeof db, 'execute'>) =>
+        await tx.execute<Record<string, number | null>>(
+            productFacetStatement({ base, input, limit, now, scope })
+        );
+    const [row] = owner ? await runSearchRead(owner, load) : await load(db);
     const percent = Number(row?.sample_percent ?? 100);
     const scale = percent > 0 && percent < 100 ? 100 / percent : 1;
     const value = (name: string) => Math.round(Number(row?.[name] ?? 0) * scale);

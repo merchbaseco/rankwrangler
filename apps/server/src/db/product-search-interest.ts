@@ -8,17 +8,77 @@ import { and, desc, eq } from 'drizzle-orm';
 import { keywordExplorationPasses } from './keyword-collection-schema';
 import type { ProductSearchInput } from '@/api/product-search-input';
 import { catalogQueries } from './catalog-search-schema';
-import { db } from './index';
+import { db, runBackground } from './index';
+import { createSwrCache } from '@/utils/swr-cache';
 
-export const recordProductSearchInterest = async (input: ProductSearchInput) => {
+const recentInterest = createSwrCache<void>({ freshMs: 60_000, staleMs: 0, maxEntries: 500 });
+
+export const recordProductSearchInterest = async (
+    input: ProductSearchInput,
+    background = false
+) => {
     if (!input.term || input.marketplaceId !== 'ATVPDKIKX0DER') {
         return null;
     }
     const displayTerm = normalizeDiscoveryKeyword(input.term);
     const scopes = researchDiscoveryScopes(displayTerm);
     if (!scopes.length) return null;
+    const normalized = displayTerm.toLowerCase();
+    const write = () => writeInterest(displayTerm, scopes);
+    if (background) {
+        runBackground(() => recentInterest(normalized, write)).catch(error =>
+            console.error('[Product Search] Failed to record interest', error)
+        );
+    } else {
+        await write();
+    }
+    const [observation] = await db
+        .select({
+            headCheckedAt: catalogQueries.latestSuccessfulRunAt,
+            pass: keywordExplorationPasses,
+        })
+        .from(catalogQueries)
+        .leftJoin(
+            discoveryTargets,
+            and(
+                eq(discoveryTargets.queryId, catalogQueries.id),
+                eq(discoveryTargets.kind, 'keyword')
+            )
+        )
+        .leftJoin(
+            keywordExplorationPasses,
+            eq(keywordExplorationPasses.targetId, discoveryTargets.id)
+        )
+        .where(
+            and(
+                eq(catalogQueries.source, 'keepa'),
+                eq(catalogQueries.marketplaceId, input.marketplaceId),
+                eq(catalogQueries.normalizedTerm, normalized)
+            )
+        )
+        .orderBy(desc(keywordExplorationPasses.createdAt))
+        .limit(1);
+    const pass = observation?.pass;
+    return {
+        keyword: displayTerm,
+        headCheckedAt: observation?.headCheckedAt?.toISOString() ?? null,
+        exploration: pass
+            ? {
+                  source: 'spapi' as const,
+                  pages: pass.contiguousPages,
+                  observedAt: pass.oldestPageAt?.toISOString() ?? null,
+                  budgetLimited: pass.stopReason === 'budget',
+              }
+            : null,
+    };
+};
+
+const writeInterest = async (
+    displayTerm: string,
+    scopes: ReturnType<typeof researchDiscoveryScopes>
+) => {
     const now = new Date();
-    const query = await db.transaction(async tx => {
+    await db.transaction(async tx => {
         const [query] = await tx
             .insert(catalogQueries)
             .values({
@@ -38,7 +98,6 @@ export const recordProductSearchInterest = async (input: ProductSearchInput) => 
             })
             .returning({
                 id: catalogQueries.id,
-                headCheckedAt: catalogQueries.latestSuccessfulRunAt,
             });
         await recordDiscoveryCandidates(
             tx,
@@ -54,33 +113,5 @@ export const recordProductSearchInterest = async (input: ProductSearchInput) => 
                 },
             }))
         );
-        return query;
     });
-    const [observation] = query
-        ? await db
-              .select({ pass: keywordExplorationPasses })
-              .from(keywordExplorationPasses)
-              .innerJoin(
-                  discoveryTargets,
-                  eq(discoveryTargets.id, keywordExplorationPasses.targetId)
-              )
-              .where(
-                  and(eq(discoveryTargets.queryId, query.id), eq(discoveryTargets.kind, 'keyword'))
-              )
-              .orderBy(desc(keywordExplorationPasses.createdAt))
-              .limit(1)
-        : [];
-    const pass = observation?.pass;
-    return {
-        keyword: displayTerm,
-        headCheckedAt: query?.headCheckedAt?.toISOString() ?? null,
-        exploration: pass
-            ? {
-                  source: 'spapi' as const,
-                  pages: pass.contiguousPages,
-                  observedAt: pass.oldestPageAt?.toISOString() ?? null,
-                  budgetLimited: pass.stopReason === 'budget',
-              }
-            : null,
-    };
 };

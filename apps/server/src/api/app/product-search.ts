@@ -4,4 +4,4 @@ import { searchAppProducts } from '@/services/product-app-search';
 
 export const productSearch = appProcedure
     .input(appProductSearchInput)
-    .query(({ input }) => searchAppProducts(input));
+    .query(({ input, ctx }) => searchAppProducts(input, ctx.user?.sub));

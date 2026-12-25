@@ -24,7 +24,10 @@ describe('public stored Product search', () => {
             sort: 'estimatedMonthlySalesDesc',
             limit: 50,
         });
-        expect(searchProducts.mock.calls[0]).toHaveLength(1);
+        expect(searchProducts.mock.calls[0]?.[1]).toEqual({
+            owner: 'mbu_test',
+            recordInterest: 'background',
+        });
         expect(consumeServiceAccountUsageForRequest.mock.calls).toHaveLength(1);
     });
     it('rejects inverted ranges before querying or debiting', async () => {

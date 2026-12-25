@@ -4,4 +4,4 @@ import { readCachedProductSearchSeasonality } from '@/services/dashboard-aggrega
 
 export const productSearchSeasonality = appProcedure
     .input(productSearchFacetsInput)
-    .query(({ input }) => readCachedProductSearchSeasonality(input));
+    .query(({ input, ctx }) => readCachedProductSearchSeasonality(input, ctx.user?.sub));

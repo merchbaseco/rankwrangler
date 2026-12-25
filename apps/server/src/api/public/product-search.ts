@@ -15,7 +15,10 @@ const defaultDeps: ProductSearchProcedureDeps = {
 export const createProductSearchProcedure = (deps: ProductSearchProcedureDeps = defaultDeps) =>
     publicApiProcedure.input(productSearchInput).query(async ({ input, ctx }) => {
         await deps.consumeServiceAccountUsageForRequest(ctx, 1);
-        return await deps.searchProducts(input);
+        return await deps.searchProducts(input, {
+            owner: ctx.accessPrincipal?.merchbaseUserId,
+            recordInterest: 'background',
+        });
     });
 
 export const productSearch = createProductSearchProcedure();

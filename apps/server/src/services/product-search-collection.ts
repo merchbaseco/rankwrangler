@@ -7,13 +7,14 @@ import { mapRetrievalError } from '@/services/retrieval-coordinator';
 import { searchProducts } from './product-search';
 
 export interface CollectingProductSearchDeps {
-    searchProducts: (input: ProductSearchInput) => ReturnType<typeof searchProducts<never>>;
+    searchProducts: (input: ProductSearchInput, owner: string) => ReturnType<typeof searchProducts>;
     hasKeywordHeadRun: typeof hasKeywordHeadRun;
     collectKeywordHead: typeof awaitCatalogSearchRetrieval;
 }
 
 const defaultDeps: CollectingProductSearchDeps = {
-    searchProducts: input => searchProducts(input),
+    searchProducts: (input, owner) =>
+        searchProducts(input, { owner, recordInterest: 'background' }),
     hasKeywordHeadRun,
     collectKeywordHead: awaitCatalogSearchRetrieval,
 };
@@ -23,7 +24,7 @@ export const searchProductsCollectingTerm = async (
     caller: { serviceAccountId: string; ownerMerchbaseUserId: string; signal?: AbortSignal },
     deps: CollectingProductSearchDeps = defaultDeps
 ) => {
-    const stored = await deps.searchProducts(input);
+    const stored = await deps.searchProducts(input, caller.ownerMerchbaseUserId);
     if (
         !input.term ||
         input.cursor ||
@@ -48,7 +49,7 @@ export const searchProductsCollectingTerm = async (
         }
         throw mapRetrievalError(error);
     }
-    return await deps.searchProducts(input);
+    return await deps.searchProducts(input, caller.ownerMerchbaseUserId);
 };
 
 const US_MARKETPLACE_ID = 'ATVPDKIKX0DER';

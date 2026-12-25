@@ -18,8 +18,8 @@ export const useExploreProducts = (filters: ExploreFilters) => {
         isFetching: query.isFetching,
         isLoading: query.isLoading,
         products: query.data?.items ?? emptyProducts,
-        total: query.data?.total ?? null,
-        totalIsEstimate: query.data?.totalIsEstimate ?? false,
+        hasNextPage:
+            query.isPlaceholderData || !query.data ? undefined : Boolean(query.data.nextCursor),
     };
 };
 

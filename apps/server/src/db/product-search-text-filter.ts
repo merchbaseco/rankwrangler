@@ -1,9 +1,9 @@
-import { and, eq, or, type SQL, type SQLWrapper, sql } from 'drizzle-orm';
+import { and, eq, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ProductCatalogFilterInput } from '@/api/product-search-input';
 import { db } from './index';
 import { products } from './product-schema';
-import { productSearchDocument } from './product-search-document';
+import { productSearchDocument, titleVector } from './product-search-document';
 
 const asinPattern = /^[A-Z0-9]{10}$/i;
 
@@ -47,24 +47,16 @@ const lookupMatch = (input: ProductCatalogFilterInput, query: SQL) => {
     const lexical = alias(products, 'lexical');
     const term = input.term?.toUpperCase() ?? '';
     const asin = asinPattern.test(term);
-    const candidate = sql`${productSearchDocument(lexical)} @@ ${query}`;
     const titleMatch = sql`${titleVector(lexical.title)} @@ ${query}`;
     return sql`${products.id} in (
             select ${lexical.id} from ${products} as lexical
             where ${eq(lexical.marketplaceId, input.marketplaceId)}
-                and ${asin ? or(and(candidate, titleMatch), eq(lexical.asin, term)) : and(candidate, titleMatch)}
+                and ${asin ? or(titleMatch, eq(lexical.asin, term)) : titleMatch}
         )`;
 };
 
 const rowMatch = (input: ProductCatalogFilterInput, query: SQL) => {
     const term = input.term?.toUpperCase() ?? '';
-    const textMatch = and(
-        sql`${productSearchDocument(products)} @@ ${query}`,
-        sql`${titleVector(products.title)} @@ ${query}`
-    );
-    return asinPattern.test(term)
-        ? sql`(${or(textMatch, eq(products.asin, term))})`
-        : sql`(${textMatch})`;
+    const textMatch = sql`${titleVector(products.title)} @@ ${query}`;
+    return asinPattern.test(term) ? sql`(${or(textMatch, eq(products.asin, term))})` : textMatch;
 };
-
-const titleVector = (title: SQLWrapper) => sql`to_tsvector('simple', coalesce(${title}, ''))`;

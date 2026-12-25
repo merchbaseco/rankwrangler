@@ -4,7 +4,6 @@ import { appProductSearchInput, productSearchFacetsInput } from '@/api/product-s
 import { db } from '@/db/index';
 import { searchStoredProducts } from '@/db/product-search';
 import { readProductSearchFacets } from '@/db/product-search-facets';
-import { countStoredProducts, EXACT_TOTAL_LIMIT } from '@/db/product-search-total';
 import { writeProductHistorySeries } from '@/db/product/product-history-series';
 import { productFacets, productFacetValues, products } from '@/db/schema';
 import { buildKeepaHistorySeries, dateToKeepaMinute } from '@/services/keepa-history-series';
@@ -16,8 +15,6 @@ const daysAgo = (days: number) => new Date(now.getTime() - days * DAY);
 
 const page = (input: Parameters<typeof appProductSearchInput.parse>[0]) =>
     searchStoredProducts(appProductSearchInput.parse(input), { now });
-const total = (input: Parameters<typeof appProductSearchInput.parse>[0]) =>
-    countStoredProducts(appProductSearchInput.parse(input), now);
 const facets = (input: Parameters<typeof productSearchFacetsInput.parse>[0]) =>
     readProductSearchFacets(productSearchFacetsInput.parse(input), now);
 
@@ -34,7 +31,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
         );
     });
 
-    it('pages by offset with an exact total and ignores the cursor when a page is given', async () => {
+    it('pages by offset with an exact facet total and ignores the cursor when a page is given', async () => {
         for (let index = 1; index <= 7; index += 1) {
             await insertProduct(`B00000000${index}`, { rootCategoryBsr: index * 1000 });
         }
@@ -58,25 +55,8 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
             'B000000005',
             'B000000006',
         ]);
-        expect(await total({})).toEqual({ total: 7, totalIsEstimate: false });
-        expect(await total({ salesRank: { max: 2000 } })).toEqual({
-            total: 2,
-            totalIsEstimate: false,
-        });
-    });
-
-    it('switches to a planner estimate past the exact bound', async () => {
-        await db.execute(sql`insert into products (marketplace_id, asin, title, is_merch_listing, root_category_bsr)
-            select ${market}, 'B' || lpad(n::text, 9, '0'), 'Bulk shirt', true, n
-            from generate_series(1, ${EXACT_TOTAL_LIMIT + 50}) n`);
-        await db.execute(sql`analyze products`);
-        const result = await total({});
-        expect(result.totalIsEstimate).toBe(true);
-        expect(result.total).toBeGreaterThan(EXACT_TOTAL_LIMIT);
-        expect(await total({ salesRank: { max: 100 } })).toEqual({
-            total: 100,
-            totalIsEstimate: false,
-        });
+        expect((await facets({})).total).toBe(7);
+        expect((await facets({ salesRank: { max: 2000 } })).total).toBe(2);
     });
 
     it('filters a non-adjacent tier union, published windows and niche presence', async () => {

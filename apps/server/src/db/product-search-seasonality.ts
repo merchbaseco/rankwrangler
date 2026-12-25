@@ -8,7 +8,7 @@ import { dateToKeepaMinute, lastKeepaMinuteAt } from '@/services/keepa-history-s
 import { readSalesCurve } from '@/services/sales-curve';
 import { curveMedianSales } from '@/services/sales-curve-fit';
 import { bucketSeasonality, seasonalityStart } from '@/services/search-seasonality';
-import { db } from './index';
+import { runSearchRead } from './product-search-read';
 import { products } from './product-schema';
 import { chooseProductScope, scopeFilters, scopeLimit, scopeSource } from './product-search-scope';
 
@@ -19,21 +19,25 @@ const WEEKS_PER_MONTH = 365.25 / 12 / 7;
 
 export const readProductSearchSeasonality = async (
     input: ProductSearchFacetsInput,
-    now = new Date()
+    now = new Date(),
+    owner = 'system'
 ) => {
     const { curve } = await readSalesCurve();
     if (!curve) return null;
-    const series = await readSampledBsrSeries(input, now);
+    const series = await readSampledBsrSeries(input, now, owner);
     return bucketSeasonality(series, bsr => curveMedianSales(curve, bsr) / WEEKS_PER_MONTH, now);
 };
 
-const readSampledBsrSeries = async (input: ProductSearchFacetsInput, now: Date) => {
+const readSampledBsrSeries = async (input: ProductSearchFacetsInput, now: Date, owner: string) => {
     const scope = await chooseProductScope(input, now, 'where');
     const { where } = scopeFilters(input, now, scope);
     const start = dateToKeepaMinute(seasonalityStart(now));
     const end = lastKeepaMinuteAt(now);
     const day = sql.raw(String(DAY_MINUTES));
-    const rows = await db.execute<{ minutes: number[]; vals: number[] }>(sql`
+    const rows = await runSearchRead(
+        owner,
+        async tx =>
+            await tx.execute<{ minutes: number[]; vals: number[] }>(sql`
         select array_agg(h.m order by h.ord) minutes, array_agg(h.v order by h.ord) vals
         from (
             select id from (
@@ -51,6 +55,7 @@ const readSampledBsrSeries = async (input: ProductSearchFacetsInput, now: Date) 
         ) h
         where h.m <= ${end}
             and (h.next_m is null or (h.next_m > ${start} and h.next_m / ${day} > h.m / ${day}))
-        group by s.product_id`);
+        group by s.product_id`)
+    );
     return rows.map(row => ({ keepaMinutes: row.minutes, values: row.vals }));
 };

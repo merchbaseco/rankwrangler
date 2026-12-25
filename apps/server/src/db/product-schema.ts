@@ -22,7 +22,8 @@ import {
     spApiRefreshTracked,
 } from './product-refresh-due';
 import { productBrandKey } from './product-brand-key';
-import { productSearchDocument } from './product-search-document';
+import { topTitles, salesTitles } from './product-search-tiers';
+import { productSearchDocument, titleVector } from './product-search-document';
 
 export const products = pgTable(
     'products',
@@ -100,6 +101,21 @@ export const products = pgTable(
                     AND ${table.historyAdmissionReason} IS NOT NULL)
             )`
         ),
+        titleIdx: index('products_title_idx').using('gin', titleVector(table.title)),
+        topTitleIdx: index('products_top_title_idx')
+            .using('gin', titleVector(table.title))
+            .where(topTitles(table)),
+        salesTitleIdx: index('products_sales_title_idx')
+            .using('gin', titleVector(table.title))
+            .where(salesTitles(table)),
+        historyPopulationIdx: index('products_history_population_idx')
+            .on(table.rootCategoryBsr)
+            .where(keepaRefreshTracked(table)),
+        activeVariationsUncheckedIdx: index('products_active_variations_unchecked_idx')
+            .on(table.createdAt)
+            .where(
+                sql`${table.variationsCheckedAt} IS NULL AND ${table.amazonListingStatus} = 'active'`
+            ),
         searchDocumentIdx: index('products_search_document_idx').using(
             'gin',
             productSearchDocument(table)

@@ -41,7 +41,7 @@ export const ExplorePage = () => {
     const { facets, isStale: facetsStale } = useExploreFacets(filters);
     const seasonality = useExploreSeasonality(filters);
     const keyword = filters.q.trim();
-    const exactTotal = facets && !facetsStale && !facets.totalIsEstimate ? facets.total : null;
+    const currentFacets = facetsStale ? null : facets;
     const [cursorAsin, setCursorAsin] = useState<string | null>(null);
 
     const [now] = useState(() => Date.now());
@@ -134,7 +134,9 @@ export const ExplorePage = () => {
                     keyword={keyword}
                     onLeave={leaveKeyword}
                     season={seasonality.season}
-                    total={exactTotal}
+                    total={
+                        currentFacets && !currentFacets.totalIsEstimate ? currentFacets.total : null
+                    }
                 />
             ) : null}
             <ExploreKpis
@@ -177,7 +179,8 @@ export const ExplorePage = () => {
             </ProductRowMenu>
             <GridPager
                 extra={<GridDensityToggle />}
-                isEstimate={exactTotal === null && products.totalIsEstimate}
+                hasNextPage={products.hasNextPage}
+                isEstimate={currentFacets?.totalIsEstimate}
                 maxPage={Math.floor(maxSearchOffset / filters.pageSize) + 1}
                 onPageChange={page => update({ page })}
                 onPageSizeChange={pageSize => update({ pageSize })}
@@ -185,7 +188,7 @@ export const ExplorePage = () => {
                 pageSize={filters.pageSize}
                 pageSizes={pageSizes}
                 rowCount={rows.length}
-                total={exactTotal ?? products.total}
+                total={currentFacets?.total ?? null}
             />
         </GridScreen>
     );

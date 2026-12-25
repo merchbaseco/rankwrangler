@@ -2,7 +2,8 @@ import { and, type SQL, sql } from 'drizzle-orm';
 import { readSalesCurve } from '@/services/sales-curve';
 import type { SalesCurveShape } from '@/services/sales-curve-fit';
 import type { StoredProductSearchInput } from '@/api/product-search-input';
-import { db } from './index';
+import { runSearchRead } from './product-search-read';
+import { searchTiers } from './product-search-tiers';
 import { getMarketplaceCurrencyCode } from './product/marketplace-currency';
 import { products } from './product-schema';
 import { productSearchFilters } from './product-search-filters';
@@ -27,10 +28,12 @@ export const searchStoredProducts = async <Extra = never>(
     input: StoredProductSearchInput,
     {
         now = new Date(),
+        owner = 'system',
         extra,
         curve,
     }: {
         now?: Date;
+        owner?: string;
         extra?: ProductExtraColumn<Extra>;
         curve?: SalesCurveShape | null;
     } = {}
@@ -43,7 +46,7 @@ export const searchStoredProducts = async <Extra = never>(
         );
     }
     const [textForm, fit] = await Promise.all([
-        chooseTextForm(input),
+        input.sort === 'relevance' ? chooseTextForm(input) : ('row' as const),
         curve === undefined ? readSalesCurve(input.marketplaceId).then(read => read.curve) : curve,
     ]);
     const filters = productSearchFilters(input, now, textForm);
@@ -57,47 +60,55 @@ export const searchStoredProducts = async <Extra = never>(
             monthlySales: monthlySalesSortColumn(estimate),
         }
     );
-    const rows = await db
-        .select({
-            id: products.id,
-            sortValue: sort.value,
-            marketplaceId: products.marketplaceId,
-            asin: products.asin,
-            title: products.title,
-            brand: products.brand,
-            bullet1: products.bullet1,
-            bullet2: products.bullet2,
-            imageUrl: products.thumbnailUrl,
-            isMerchListing: products.isMerchListing,
-            amazonListingStatus: products.amazonListingStatus,
-            categoryId: products.rootCategoryId,
-            salesRank: products.rootCategoryBsr,
-            average30: products.keepaBsrAverage30,
-            average90: products.keepaBsrAverage90,
-            drops30: products.keepaSalesRankDrops30,
-            drops90: products.keepaSalesRankDrops90,
-            drops180: products.keepaSalesRankDrops180,
-            drops365: products.keepaSalesRankDrops365,
-            boughtInPastMonth: products.keepaMonthlySold,
-            estimatedMonthlySales: estimate,
-            keywordPosition: position,
-            priceMinor: products.keepaCurrentNewPrice,
-            firstAvailableAt: products.dateFirstAvailable,
-            discoveredAt: products.createdAt,
-            updatedAt: productSearchUpdatedAt,
-            // WARNING: Drizzle renders a bare "id" in a single-table select, which this subquery would bind to pfv.id
-            facets: sql<Array<{ facet: string; name: string }>>`coalesce((
+    const rows = await runSearchRead(owner, async tx => {
+        const read = (tier?: SQL) =>
+            tx
+                .select({
+                    id: products.id,
+                    sortValue: sort.value,
+                    marketplaceId: products.marketplaceId,
+                    asin: products.asin,
+                    title: products.title,
+                    brand: products.brand,
+                    bullet1: products.bullet1,
+                    bullet2: products.bullet2,
+                    imageUrl: products.thumbnailUrl,
+                    isMerchListing: products.isMerchListing,
+                    amazonListingStatus: products.amazonListingStatus,
+                    categoryId: products.rootCategoryId,
+                    salesRank: products.rootCategoryBsr,
+                    average30: products.keepaBsrAverage30,
+                    average90: products.keepaBsrAverage90,
+                    drops30: products.keepaSalesRankDrops30,
+                    drops90: products.keepaSalesRankDrops90,
+                    drops180: products.keepaSalesRankDrops180,
+                    drops365: products.keepaSalesRankDrops365,
+                    boughtInPastMonth: products.keepaMonthlySold,
+                    estimatedMonthlySales: estimate,
+                    keywordPosition: position,
+                    priceMinor: products.keepaCurrentNewPrice,
+                    firstAvailableAt: products.dateFirstAvailable,
+                    discoveredAt: products.createdAt,
+                    updatedAt: productSearchUpdatedAt,
+                    // WARNING: Drizzle renders a bare "id" in a single-table select, which this subquery would bind to pfv.id
+                    facets: sql<Array<{ facet: string; name: string }>>`coalesce((
             select jsonb_agg(jsonb_build_object('facet', pfv.facet, 'name', pfv.name) order by pfv.facet, pfv.name)
             from product_facets pf join product_facet_values pfv on pfv.id = pf.facet_value_id
             where pf.product_id = ${products}.${sql.identifier(products.id.name)}
         ), '[]'::jsonb)`,
-            extra: extra ? extra(qualifiedColumns) : sql<null>`null`,
-        })
-        .from(products)
-        .where(and(filters.where, sort.after))
-        .orderBy(...sort.order)
-        .limit(size + 1)
-        .offset(offset);
+                    extra: extra ? extra(qualifiedColumns) : sql<null>`null`,
+                })
+                .from(products)
+                .where(and(filters.where, sort.after, tier))
+                .orderBy(...sort.order)
+                .limit(size + 1)
+                .offset(offset);
+        for (const tier of searchTiers(input, fit)) {
+            const ranked = await read(tier.where(products));
+            if (ranked.length > size && tier.complete(ranked[size].sortValue)) return ranked;
+        }
+        return await read();
+    });
     const page = rows.slice(0, size);
     const last = page.at(-1);
     return {

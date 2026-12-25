@@ -98,7 +98,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             let cursor: string | null = null;
             do {
                 const page = await searchStoredProducts(
-                    productSearchInput.parse({ limit: 2, cursor }),
+                    productSearchInput.parse({ term: 'fishing', limit: 2, cursor }),
                     { curve }
                 );
                 items.push(
@@ -124,6 +124,42 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                 new Set(['B0PHONECAS', 'B0NOTHING1'])
             );
             expect(items.slice(6).map(item => item.estimatedMonthlySales)).toEqual([null, null]);
+        });
+
+        it('includes missing ranks, average ranks and ties across sales index boundaries', async () => {
+            const curve = {
+                knots: [30_000, 300_000],
+                logSalesAtKnots: [Math.log(1000), Math.log(100)],
+                headSlope: -1,
+                tailSlope: -1,
+            } as const;
+            await insertProduct('B0CAMP0001', { rootCategoryBsr: 48_000 });
+            await insertProduct('B0CAMP0002', { rootCategoryBsr: null, keepaBsrAverage30: 10_000 });
+            await insertProduct('B0CAMP0003', { rootCategoryBsr: null, keepaMonthlySold: 2000 });
+            await insertProduct('B0CAMP0004', {
+                rootCategoryBsr: 1_200_000,
+                keepaMonthlySold: 200,
+            });
+            await insertProduct('B0CAMP0005', { rootCategoryBsr: 999_999 });
+            await insertProduct('B0CAMP0006', { rootCategoryBsr: 1_000_000 });
+            await insertProduct('B0CAMP0007', { rootCategoryBsr: null });
+            await insertProduct('B0CAMP0008', { rootCategoryBsr: 999_998 });
+            for (const sort of ['estimatedMonthlySalesDesc', 'salesRankAsc'] as const) {
+                const all = await searchStoredProducts(productSearchInput.parse({ sort }), {
+                    curve,
+                });
+                const asins: string[] = [];
+                let cursor: string | null = null;
+                do {
+                    const result = await searchStoredProducts(
+                        productSearchInput.parse({ term: 'fishing', sort, cursor, limit: 1 }),
+                        { curve }
+                    );
+                    asins.push(...result.items.map(item => item.asin));
+                    cursor = result.nextCursor;
+                } while (cursor);
+                expect(asins).toEqual(all.items.map(item => item.asin));
+            }
         });
 
         it('falls back to the badge when no curve is fitted', async () => {

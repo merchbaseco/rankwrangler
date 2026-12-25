@@ -4,6 +4,7 @@ import type { Context } from '@/api/context';
 import { keywordDirectoryFacetsInput } from '@/api/keyword-directory-input';
 import { appRouter } from '@/api/router';
 import { db, runBackground, runInteractive } from '@/db/index';
+import { runSearchRead } from '@/db/product-search-read';
 import { readKeywordDirectoryFacets } from '@/db/keyword-directory-facets';
 import {
     eventLogs,
@@ -71,6 +72,42 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('interactive reques
         const status = await onBothPools(() => caller.api.app.system.status());
         expect(status.interactive.products.total).toBeGreaterThan(0);
         expect(withoutTimes(status.interactive)).toEqual(withoutTimes(status.background));
+    });
+
+    it('keeps a third connection available and restores the timeout after searches', async () => {
+        await runInteractive(async () => {
+            const statement = sql`select current_setting('statement_timeout') as timeout`;
+            const [before] = await db.execute(statement);
+            let release = () => {};
+            const held = new Promise<void>(resolve => {
+                release = resolve;
+            });
+            let ready = () => {};
+            const both = new Promise<void>(resolve => {
+                ready = resolve;
+            });
+            let active = 0;
+            const reads = Array.from({ length: 2 }, () =>
+                runSearchRead('test', async tx => {
+                    const [row] = await tx.execute(statement);
+                    if (++active === 2) ready();
+                    await held;
+                    return row.timeout;
+                })
+            );
+            try {
+                await both;
+                expect((await db.execute(statement))[0].timeout).toBe(before.timeout);
+            } finally {
+                release();
+            }
+            expect(await Promise.all(reads)).toEqual(['10s', '10s']);
+            await Promise.all(
+                Array.from({ length: 3 }, async () => {
+                    expect((await db.execute(statement))[0].timeout).toBe(before.timeout);
+                })
+            );
+        });
     });
 
     it('serves Product search and a Product', async () => {

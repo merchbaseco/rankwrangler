@@ -4,6 +4,7 @@ import { formatCount } from '@rankwrangler/history-chart/bsr-format';
 
 export const GridPager = <Size extends number>({
     extra,
+    hasNextPage,
     isEstimate = false,
     maxPage,
     onPageChange,
@@ -15,6 +16,7 @@ export const GridPager = <Size extends number>({
     total,
 }: {
     extra?: ReactNode;
+    hasNextPage?: boolean;
     isEstimate?: boolean;
     maxPage?: number;
     onPageChange: (page: number) => void;
@@ -32,6 +34,7 @@ export const GridPager = <Size extends number>({
                   Math.max(1, Math.ceil(total / pageSize)),
                   maxPage ?? Number.POSITIVE_INFINITY
               );
+    const canAdvance = hasNextPage ?? (pages !== null && page < pages);
     const first = rowCount > 0 ? (page - 1) * pageSize + 1 : 0;
     const last = rowCount > 0 ? first + rowCount - 1 : 0;
     const totalLabel = total === null ? '…' : `${isEstimate ? '~' : ''}${formatCount(total)}`;
@@ -68,7 +71,7 @@ export const GridPager = <Size extends number>({
                     <Pagination.Item>
                         <Pagination.Next
                             aria-label="Next page"
-                            isDisabled={pages === null || page >= pages}
+                            isDisabled={!canAdvance || (maxPage !== undefined && page >= maxPage)}
                             onPress={() => onPageChange(page + 1)}
                         >
                             <Pagination.NextIcon />

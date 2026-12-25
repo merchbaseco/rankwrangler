@@ -33,16 +33,26 @@ const keywordFacets = createSwrCache<Awaited<ReturnType<typeof readKeywordDirect
     runRefresh: runBackground,
 });
 
-export const readCachedProductSearchFacets = async (input: ProductSearchFacetsInput) => {
+export const readCachedProductSearchFacets = async (
+    input: ProductSearchFacetsInput,
+    owner?: string
+) => {
     if (isDefaultFacetsInput(input)) {
         const snapshot = await readProductSearchFacetSnapshot();
         if (snapshot) return snapshot.facets;
     }
-    return productFacets(JSON.stringify(input), () => readProductSearchFacets(input));
+    return productFacets(JSON.stringify(input), () =>
+        readProductSearchFacets(input, new Date(), { owner })
+    );
 };
 
-export const readCachedProductSearchSeasonality = (input: ProductSearchFacetsInput) =>
-    productSeasonality(JSON.stringify(input), () => readProductSearchSeasonality(input));
+export const readCachedProductSearchSeasonality = (
+    input: ProductSearchFacetsInput,
+    owner?: string
+) =>
+    productSeasonality(JSON.stringify(input), () =>
+        readProductSearchSeasonality(input, new Date(), owner)
+    );
 
 export const readCachedKeywordDirectoryFacets = (input: KeywordDirectoryFacetsInput) =>
     keywordFacets(JSON.stringify(input), () => readKeywordDirectoryFacets(input));
