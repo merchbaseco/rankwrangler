@@ -144,6 +144,9 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             await insertProduct('B0CAMP0006', { rootCategoryBsr: 1_000_000 });
             await insertProduct('B0CAMP0007', { rootCategoryBsr: null });
             await insertProduct('B0CAMP0008', { rootCategoryBsr: 999_998 });
+            await insertProduct('B0CAMP0009', { rootCategoryBsr: 99_999 });
+            await insertProduct('B0CAMP0010', { rootCategoryBsr: 100_000 });
+            await insertProduct('B0CAMP0011', { rootCategoryBsr: 100_000, keepaMonthlySold: 1000 });
             for (const sort of ['estimatedMonthlySalesDesc', 'salesRankAsc'] as const) {
                 const all = await searchStoredProducts(productSearchInput.parse({ sort }), {
                     curve,
