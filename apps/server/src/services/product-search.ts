@@ -1,10 +1,11 @@
+import { readDisplaySalesCurve } from './sales-curve';
 import { TRPCError } from '@trpc/server';
 import type { StoredProductSearchInput } from '@/api/product-search-input';
 import { type ProductExtraColumn, searchStoredProducts } from '@/db/product-search';
 import { recordProductSearchInterest } from '@/db/product-search-interest';
 import { InvalidProductSearchCursorError } from '@/db/product-search-sort';
 
-export const createProductSearch = <Extra = never>() => {
+export const createProductSearch = <Extra = never>({ displayEstimates = false } = {}) => {
     const inFlight = new Map<string, ReturnType<typeof searchStoredProducts<Extra>>>();
     return async (
         input: StoredProductSearchInput,
@@ -22,9 +23,14 @@ export const createProductSearch = <Extra = never>() => {
         try {
             let read = inFlight.get(key);
             if (!read) {
-                read = searchStoredProducts(input, { extra, owner }).finally(() =>
-                    inFlight.delete(key)
-                );
+                const load = async () => {
+                    const curve =
+                        displayEstimates && input.sort !== 'estimatedMonthlySalesDesc'
+                            ? await readDisplaySalesCurve(input.marketplaceId)
+                            : undefined;
+                    return searchStoredProducts(input, { extra, owner, curve });
+                };
+                read = load().finally(() => inFlight.delete(key));
                 inFlight.set(key, read);
             }
             const results = await read;

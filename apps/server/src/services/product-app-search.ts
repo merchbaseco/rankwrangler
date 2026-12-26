@@ -10,7 +10,7 @@ import type { ProductExtraColumn } from '@/db/product-search';
 import { measure } from '@/utils/request-timing';
 import { createProductSearch } from './product-search';
 
-const searchProducts = createProductSearch<AppColumns>();
+const searchProducts = createProductSearch<AppColumns>({ displayEstimates: true });
 
 export const searchAppProducts = async (
     input: StoredProductSearchInput & { recordInterest?: boolean },

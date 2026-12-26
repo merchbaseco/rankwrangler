@@ -1,3 +1,5 @@
+import { createSalesCurveReader } from '@/services/sales-curve';
+import { readSavedSalesCurve } from '@/db/sales-curve-snapshot';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/index';
@@ -16,7 +18,25 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Sales curve observ
         ) {
             throw new Error('Sales curve tests require the private loopback test database.');
         }
+        await db.execute(sql`truncate products, job_executions cascade`);
+    });
+
+    it('shows the grid during a cold fit and reuses the resulting curve after a restart', async () => {
+        await db.execute(sql`
+            insert into products (marketplace_id,asin,is_merch_listing,root_category_id,keepa_current_bsr,keepa_fetched_at,keepa_monthly_sold)
+            select ${market}, 'B0' || lpad(i::text,8,'0'), true, ${MERCH_ROOT_CATEGORY_ID},
+                (array[10000,50000,100000,500000,900000])[1+i%5], now(),
+                (array[1000,500,200,100,50])[1+i%5] from generate_series(1,100) i`);
+        const first = createSalesCurveReader();
+        expect(await first.display(market)).toBeNull();
+        const fit = await first.read();
+        expect(fit.curve).not.toBeNull();
+        expect(await readSavedSalesCurve(new Date(Date.now() + DAY))).toBeUndefined();
         await db.execute(sql`truncate products cascade`);
+        const restarted = createSalesCurveReader();
+        expect(await restarted.display(market)).toEqual(fit.curve);
+        expect(await restarted.read()).toEqual(fit);
+        expect((await restarted.read('different')).curve).toBeNull();
     });
 
     it('counts badges against the Keepa current rank for recently read Merch shirts only', async () => {

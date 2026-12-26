@@ -1,3 +1,5 @@
+import { readSavedSalesCurve, US_CURVE_JOB } from '@/db/sales-curve-snapshot';
+import { runTrackedJob } from './job-executions';
 import { runBackground } from '@/db/index';
 import { readSalesCurveObservations } from '@/db/sales-curve-observations';
 import { createSwrCache } from '@/utils/swr-cache';
@@ -6,15 +8,57 @@ import { buildSalesCurveReport } from './sales-curve-report';
 
 const US_MARKETPLACE_ID = 'ATVPDKIKX0DER';
 
-const cachedFit = createSwrCache<Awaited<ReturnType<typeof fitCurrentSalesCurve>>>({
-    freshMs: 6 * 3_600_000,
-    staleMs: 24 * 3_600_000,
-    maxEntries: 4,
-    runRefresh: runBackground,
-});
+const freshMs = 6 * 3_600_000;
+const staleMs = 24 * 3_600_000;
+type Fit = Awaited<ReturnType<typeof fitCurrentSalesCurve>>;
 
-export const readSalesCurveFit = (marketplaceId = US_MARKETPLACE_ID) =>
-    cachedFit(marketplaceId, () => fitCurrentSalesCurve(marketplaceId));
+export const createSalesCurveReader = () => {
+    const cachedFit = createSwrCache<Fit>({
+        freshMs,
+        staleMs,
+        maxEntries: 4,
+        runRefresh: runBackground,
+    });
+    let latest: Fit | undefined;
+    let restoring: Promise<void> | undefined;
+    const restore = async () => {
+        const saved = await readSavedSalesCurve(new Date(Date.now() - freshMs - staleMs));
+        if (saved) {
+            latest = saved;
+            await cachedFit(US_MARKETPLACE_ID, async () => saved, Date.parse(saved.fittedAt));
+        }
+    };
+    const restored = () =>
+        (restoring ??= restore().catch(error => console.error('[Sales] Restore failed', error)));
+    const read = async (marketplaceId = US_MARKETPLACE_ID) => {
+        if (marketplaceId !== US_MARKETPLACE_ID) {
+            return cachedFit(marketplaceId, () =>
+                runBackground(() => fitCurrentSalesCurve(marketplaceId))
+            );
+        }
+        await restored();
+        return cachedFit(marketplaceId, () =>
+            runBackground(async () => {
+                latest = await runTrackedJob({
+                    jobName: US_CURVE_JOB,
+                    run: () => fitCurrentSalesCurve(marketplaceId),
+                });
+                return latest;
+            })
+        );
+    };
+    const display = async (marketplaceId: string) => {
+        if (marketplaceId !== US_MARKETPLACE_ID) return (await read(marketplaceId)).curve;
+        await restored();
+        read().catch(error => console.error('[Sales] Fit failed', error));
+        return latest && Date.now() - Date.parse(latest.fittedAt) < freshMs + staleMs
+            ? latest.curve
+            : null;
+    };
+    return { read, display };
+};
+
+export const { read: readSalesCurveFit, display: readDisplaySalesCurve } = createSalesCurveReader();
 
 export const readSalesCurve = async (marketplaceId = US_MARKETPLACE_ID) => {
     const { report: _report, ...curve } = await readSalesCurveFit(marketplaceId);
