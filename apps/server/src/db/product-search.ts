@@ -3,7 +3,8 @@ import { readSalesCurve } from '@/services/sales-curve';
 import type { SalesCurveShape } from '@/services/sales-curve-fit';
 import type { StoredProductSearchInput } from '@/api/product-search-input';
 import { runSearchRead } from './product-search-read';
-import { searchTiers } from './product-search-tiers';
+import { rankPageIds } from './product-search-query';
+import { hasTieredSearchTerm, searchTiers } from './product-search-tiers';
 import { getMarketplaceCurrencyCode } from './product/marketplace-currency';
 import { products } from './product-schema';
 import { productSearchFilters } from './product-search-filters';
@@ -49,7 +50,8 @@ export const searchStoredProducts = async <Extra = never>(
         input.sort === 'relevance' ? chooseTextForm(input) : ('row' as const),
         curve === undefined ? readSalesCurve(input.marketplaceId).then(read => read.curve) : curve,
     ]);
-    const filters = productSearchFilters(input, now, textForm);
+    const rankPage = input.sort === 'salesRankAsc' && hasTieredSearchTerm(input.term);
+    const filters = productSearchFilters(input, now, textForm, rankPage ? 'array' : 'antiJoin');
     const position = keywordPositionColumn(input);
     const estimate = estimatedMonthlySalesColumn(fit);
     const sorted = textForm === 'row' && input.sort === 'relevance' ? 'salesRankAsc' : input.sort;
@@ -61,7 +63,8 @@ export const searchStoredProducts = async <Extra = never>(
         }
     );
     const rows = await runSearchRead(owner, async tx => {
-        const read = (tier?: SQL) =>
+        const where = and(filters.where, sort.after);
+        const read = (condition: SQL | undefined, skip = offset) =>
             tx
                 .select({
                     id: products.id,
@@ -99,15 +102,19 @@ export const searchStoredProducts = async <Extra = never>(
                     extra: extra ? extra(qualifiedColumns) : sql<null>`null`,
                 })
                 .from(products)
-                .where(and(filters.where, sort.after, tier))
+                .where(condition)
                 .orderBy(...sort.order)
                 .limit(size + 1)
-                .offset(offset);
+                .offset(skip);
+        if (rankPage) {
+            const page = rankPageIds(where, size, offset);
+            return await read(sql`${products.id} = any(array(${page}))`, 0);
+        }
         for (const tier of searchTiers(input, fit)) {
-            const ranked = await read(tier.where(products));
+            const ranked = await read(and(where, tier.where(products)));
             if (ranked.length > size && tier.complete(ranked[size].sortValue)) return ranked;
         }
-        return await read();
+        return await read(where);
     });
     const page = rows.slice(0, size);
     const last = page.at(-1);

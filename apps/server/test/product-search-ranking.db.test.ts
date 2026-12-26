@@ -178,6 +178,57 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                 ['B000000001', null],
             ]);
         });
+
+        it('matches unfiltered salesRankAsc ordering across offset pages, band boundaries and tier filters', async () => {
+            await insertProduct('B0BAND0001', { rootCategoryBsr: 10_000 });
+            await insertProduct('B0BAND0002', { rootCategoryBsr: 49_999 });
+            await insertProduct('B0BAND0003', { rootCategoryBsr: 50_000 });
+            await insertProduct('B0BAND0004', { rootCategoryBsr: 50_000 });
+            await insertProduct('B0BAND0005', { rootCategoryBsr: 999_999 });
+            await insertProduct('B0BAND0006', { rootCategoryBsr: 1_000_000 });
+            await insertProduct('B0BAND0007', { rootCategoryBsr: null });
+            await insertProduct('B0BAND0008', { rootCategoryBsr: 5_000, title: 'Unrelated tee' });
+            await insertProduct('B0BAND0009', { rootCategoryBsr: 99_999 });
+            await insertProduct('B0BAND0010', { rootCategoryBsr: 100_000 });
+            await insertProduct('B0BAND0011', {
+                rootCategoryBsr: null,
+                keepaBsrAverage30: 10,
+                keepaMonthlySold: 999,
+            });
+
+            const reference = await searchStoredProducts(
+                productSearchInput.parse({ sort: 'salesRankAsc', limit: 20 })
+            );
+            const expected = reference.items
+                .filter(item => item.asin !== 'B0BAND0008')
+                .map(item => item.asin);
+
+            const paged: string[] = [];
+            for (let pageNumber = 1; pageNumber <= 5; pageNumber += 1) {
+                const slice = await searchStoredProducts({
+                    ...productSearchInput.parse({ term: 'fishing', sort: 'salesRankAsc' }),
+                    page: pageNumber,
+                    pageSize: 2,
+                });
+                paged.push(...slice.items.map(item => item.asin));
+                expect(Boolean(slice.nextCursor)).toBe(pageNumber < 5);
+            }
+            expect(paged).toEqual(expected);
+
+            const hot = await searchStoredProducts({
+                ...productSearchInput.parse({ term: 'fishing', sort: 'salesRankAsc' }),
+                tiers: ['hot'],
+                page: 1,
+                pageSize: 10,
+            });
+            expect(hot.items.map(item => item.asin)).toEqual(
+                expected.filter(asin =>
+                    ['B0BAND0002', 'B0BAND0003', 'B0BAND0004', 'B0BAND0009', 'B0BAND0010'].includes(
+                        asin
+                    )
+                )
+            );
+        });
     }
 );
 

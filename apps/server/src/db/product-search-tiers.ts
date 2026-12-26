@@ -14,18 +14,11 @@ export const topTitles = (p: RankingFields) =>
 export const salesTitles = (p: RankingFields) =>
     sql`(${rank(p)} < 1000000 or ${p.keepaMonthlySold} is not null)`;
 
+export const hasTieredSearchTerm = (term?: string) =>
+    Boolean(term && !/^B0[a-z0-9]{8}$/i.test(term));
+
 export const searchTiers = (input: StoredProductSearchInput, curve: SalesCurveShape | null) => {
-    if (!input.term || /^B0[a-z0-9]{8}$/i.test(input.term)) return [];
-    if (input.sort === 'salesRankAsc') {
-        // WARNING: combine the partial title index with the raw BSR index. A badge or average rank cannot win this sort.
-        const first = (p: RankingFields) =>
-            sql`(${salesTitles(p)} and ${p.rootCategoryBsr} < 100000)`;
-        const ranked = (where: typeof salesTitles, limit: number) => ({
-            where,
-            complete: (value: string | null) => value !== null && Number(value) < limit,
-        });
-        return [ranked(first, 100_000), ranked(salesTitles, 1_000_000)];
-    }
+    if (!hasTieredSearchTerm(input.term)) return [];
     if (input.sort !== 'estimatedMonthlySalesDesc') return [];
     if (
         curve &&
