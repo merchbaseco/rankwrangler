@@ -4,7 +4,7 @@ import type { SalesCurveShape } from '@/services/sales-curve-fit';
 import type { StoredProductSearchInput } from '@/api/product-search-input';
 import { runSearchRead } from './product-search-read';
 import { rankPageIds } from './product-search-query';
-import { hasTieredSearchTerm, searchTiers } from './product-search-tiers';
+import { hasTieredSearchTerm, searchTiers, topTitles } from './product-search-tiers';
 import { getMarketplaceCurrencyCode } from './product/marketplace-currency';
 import { products } from './product-schema';
 import { productSearchFilters } from './product-search-filters';
@@ -112,6 +112,9 @@ export const searchStoredProducts = async <Extra = never>(
                 .limit(size + 1)
                 .offset(skip);
         if (rankPage) {
+            const maxRank = input.salesRank?.max;
+            if (maxRank !== undefined && maxRank < 50_000)
+                return await read(and(where, topTitles(products)));
             const page = rankPageIds(where, size, offset);
             return await read(sql`${products.id} = any(array(${page}))`, 0);
         }

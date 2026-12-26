@@ -31,6 +31,22 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
         );
     });
 
+    it('ends a rank-capped keyword search at the inclusive maximum on page two', async () => {
+        await insertProduct('B0BAND0001', { rootCategoryBsr: 10_000 });
+        await insertProduct('B0BAND0002', { rootCategoryBsr: 49_999 });
+        await insertProduct('B0BAND0003', { rootCategoryBsr: 50_000 });
+        await insertProduct('B0BAND0004', { rootCategoryBsr: null, keepaMonthlySold: 500 });
+        const capped = await page({
+            term: 'grid',
+            sort: 'salesRankAsc',
+            salesRank: { max: 49_999 },
+            page: 2,
+            pageSize: 1,
+        });
+        expect(capped.items.map(item => item.asin)).toEqual(['B0BAND0002']);
+        expect(capped.nextCursor).toBeNull();
+    });
+
     it('pages by offset with an exact facet total and ignores the cursor when a page is given', async () => {
         for (let index = 1; index <= 7; index += 1) {
             await insertProduct(`B00000000${index}`, { rootCategoryBsr: index * 1000 });
