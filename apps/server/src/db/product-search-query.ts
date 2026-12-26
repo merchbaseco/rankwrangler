@@ -6,14 +6,12 @@ export const rankPageIds = (where: SQL | undefined, size: number, offset: number
     const need = size + 1 + offset;
     const order = sql`sort_key asc nulls last, id asc`;
     const columns = sql`${products.id} id, ${products.rootCategoryBsr} sort_key`;
-    // WARNING: OFFSET 0 keeps rank bounds outside partial title index lookups. Pushing them inside can scan the full title index.
+    // WARNING: OFFSET 0 keeps the two widest rank ranges from pulling in the full title index.
     return sql`
         with top_ranked as materialized (
-            select id, sort_key from (
-                select ${columns} from ${products}
-                where ${and(where, topTitles(products))} offset 0
-            ) candidates
-            where sort_key < 50000
+            select ${columns} from ${products}
+            where ${and(where, topTitles(products))}
+                and ${products.rootCategoryBsr} < 50000
             order by ${order} limit ${need}
         ),
         next_ranked as materialized (

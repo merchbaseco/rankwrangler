@@ -51,7 +51,12 @@ export const searchStoredProducts = async <Extra = never>(
         curve === undefined ? readSalesCurve(input.marketplaceId).then(read => read.curve) : curve,
     ]);
     const rankPage = input.sort === 'salesRankAsc' && hasTieredSearchTerm(input.term);
-    const filters = productSearchFilters(input, now, textForm, rankPage ? 'array' : 'antiJoin');
+    const filters = productSearchFilters(
+        input,
+        now,
+        rankPage ? 'rankPage' : textForm,
+        rankPage ? 'array' : 'antiJoin'
+    );
     const position = keywordPositionColumn(input);
     const estimate = estimatedMonthlySalesColumn(fit);
     const sorted = textForm === 'row' && input.sort === 'relevance' ? 'salesRankAsc' : input.sort;

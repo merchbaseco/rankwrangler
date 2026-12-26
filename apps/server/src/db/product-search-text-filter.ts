@@ -10,7 +10,7 @@ const asinPattern = /^[A-Z0-9]{10}$/i;
 
 export const TEXT_LOOKUP_LIMIT = 10_000;
 
-export type ProductTextForm = 'lookup' | 'row';
+export type ProductTextForm = 'lookup' | 'row' | 'rankPage';
 
 export const productSearchTextFilter = (
     input: ProductCatalogFilterInput,
@@ -23,7 +23,9 @@ export const productSearchTextFilter = (
         : sql<number>`0::float8`;
     const conditions: Array<SQL | undefined> = [];
     if (query) {
-        conditions.push(form === 'row' ? rowMatch(input, query) : lookupMatch(input, query));
+        // WARNING: After ANALYZE, whole-catalog term frequencies can overwhelm partial rank index estimates. Plan the keyword as a scalar subquery.
+        const match = form === 'rankPage' ? sql`(select ${query})` : query;
+        conditions.push(form === 'lookup' ? lookupMatch(input, match) : rowMatch(input, match));
     }
     for (const word of input.excludeWords) {
         conditions.push(sql`not (${title} @@ plainto_tsquery('simple', ${word}))`);
