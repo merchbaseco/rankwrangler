@@ -10,7 +10,7 @@ const asinPattern = /^[A-Z0-9]{10}$/i;
 
 export const TEXT_LOOKUP_LIMIT = 10_000;
 
-export type ProductTextForm = 'lookup' | 'row' | 'rankPage';
+export type ProductTextForm = 'lookup' | 'row' | 'rankPage' | 'sample';
 
 export const productSearchTextFilter = (
     input: ProductCatalogFilterInput,
@@ -25,10 +25,13 @@ export const productSearchTextFilter = (
     if (query) {
         // WARNING: After ANALYZE, whole-catalog term frequencies can overwhelm partial rank index estimates. Plan the keyword as a scalar subquery.
         const match = form === 'rankPage' ? sql`(select ${query})` : query;
-        conditions.push(form === 'lookup' ? lookupMatch(input, match) : rowMatch(input, match));
+        conditions.push(
+            form === 'lookup' ? lookupMatch(input, match) : rowMatch(input, match, form)
+        );
     }
     for (const word of input.excludeWords) {
-        conditions.push(sql`not (${title} @@ plainto_tsquery('simple', ${word}))`);
+        const excluded = sql`${title} @@ plainto_tsquery('simple', ${word})`;
+        conditions.push(sql`not (${titleMatch(word, excluded, form)})`);
     }
     return { where: and(...conditions), relevance };
 };
@@ -61,8 +64,18 @@ const lookupMatch = (input: ProductCatalogFilterInput, query: SQL) => {
         )`;
 };
 
-const rowMatch = (input: ProductCatalogFilterInput, query: SQL) => {
+const titleMatch = (term: string, match: SQL, form: ProductTextForm) => {
+    if (form !== 'sample' || !/^[a-z0-9]+(?: +[a-z0-9]+)*$/i.test(term)) return match;
+    const longest = term.split(/ +/).reduce((a, b) => (a.length >= b.length ? a : b));
+    return sql`(strpos(lower(coalesce(${products.title}, '')), lower(${longest})) > 0 and ${match})`;
+};
+
+const rowMatch = (input: ProductCatalogFilterInput, query: SQL, form: ProductTextForm) => {
     const term = input.term?.toUpperCase() ?? '';
-    const textMatch = sql`${titleVector(products.title)} @@ ${query}`;
+    const textMatch = titleMatch(
+        input.term ?? '',
+        sql`${titleVector(products.title)} @@ ${query}`,
+        form
+    );
     return asinPattern.test(term) ? sql`(${or(textMatch, eq(products.asin, term))})` : textMatch;
 };

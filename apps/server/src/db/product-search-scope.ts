@@ -51,7 +51,7 @@ export const chooseProductScope = createScopeReader();
 
 export const scopeFilters = (input: ProductCatalogFilterInput, now: Date, scope: ProductScope) =>
     scope === 'sample'
-        ? productSearchFilters(input, now, 'row', 'array')
+        ? productSearchFilters(input, now, 'sample', 'array')
         : productSearchFilters(input, now, 'lookup');
 
 export const scopeSource = (scope: ProductScope) =>

@@ -1,4 +1,4 @@
-import { type SQL, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import type { ProductSearchFacetsInput } from '@/api/product-search-input';
 import { type BsrTier, bsrHistogramBuckets, bsrTierKeys } from '@/services/bsr-tiers';
 import { db } from './index';
@@ -12,7 +12,6 @@ import {
     EXACT_SCOPE_ROWS,
     type ProductScope,
     scopeFilters,
-    scopeLimit,
 } from './product-search-scope';
 import { seasonalityWindow } from './product-search-seasonality';
 
@@ -26,7 +25,7 @@ export const readProductSearchFacets = async (
     { exhaustive = false, owner = 'system' }: { exhaustive?: boolean; owner?: string } = {}
 ) => {
     if (exhaustive) {
-        return (await readFacets(input, now, 'all', sql``, productSearchFilters(input, now).base))
+        return (await readFacets(input, now, 'all', productSearchFilters(input, now).base))
             .facets;
     }
     const scope = await chooseProductScope(input, now, 'base');
@@ -48,10 +47,18 @@ const readBoundedFacets = async (
     seasonality?: SeasonalityWindow
 ) => {
     const base = scopeFilters(input, now, scope).base;
-    const read = await readFacets(input, now, scope, scopeLimit(scope), base, owner, seasonality);
+    const read = await readFacets(
+        input,
+        now,
+        scope,
+        base,
+        owner,
+        seasonality,
+        scope === 'all' ? EXACT_SCOPE_ROWS : undefined
+    );
     if (scope === 'all' && read.matchedRows > EXACT_SCOPE_ROWS) {
         const sample = scopeFilters(input, now, 'sample').base;
-        return readFacets(input, now, 'sample', sql``, sample, owner);
+        return readFacets(input, now, 'sample', sample, owner);
     }
     return read;
 };
@@ -66,14 +73,14 @@ const readFacets = async (
     input: ProductSearchFacetsInput,
     now: Date,
     scope: ProductScope,
-    limit: SQL,
     base: SQL | undefined,
     owner?: string,
-    seasonality?: SeasonalityWindow
+    seasonality?: SeasonalityWindow,
+    exactLimit?: number
 ) => {
     const load = async (tx: Pick<typeof db, 'execute'>) =>
         await tx.execute<FacetRow>(
-            productFacetStatement({ base, input, limit, now, scope, seasonality })
+            productFacetStatement({ base, exactLimit, input, now, scope, seasonality })
         );
     const [row] = owner ? await runSearchRead(owner, load, 'aggregate') : await load(db);
     return facetResult(row, now);

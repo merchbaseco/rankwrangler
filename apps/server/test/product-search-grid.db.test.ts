@@ -3,7 +3,10 @@ import { sql } from 'drizzle-orm';
 import { appProductSearchInput, productSearchFacetsInput } from '@/api/product-search-input';
 import { db } from '@/db/index';
 import { searchStoredProducts } from '@/db/product-search';
+import { productFacetStatement } from '@/db/product-search-facet-sql';
 import { readProductSearchFacets } from '@/db/product-search-facets';
+import { scopeFilters } from '@/db/product-search-scope';
+import { seasonalityWindow } from '@/db/product-search-seasonality';
 import { writeProductHistorySeries } from '@/db/product/product-history-series';
 import { productFacets, productFacetValues, products } from '@/db/schema';
 import { buildKeepaHistorySeries, dateToKeepaMinute } from '@/services/keepa-history-series';
@@ -29,6 +32,34 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
         await db.execute(
             sql`truncate products, official_brands, catalog_queries, operations, product_facet_values cascade`
         );
+    });
+
+    it('skips discarded history and counts only above the exact match limit', async () => {
+        const product = await insertProduct('B0OVER0001');
+        await insertProduct('B0OVER0002');
+        await insertRank(product.id, daysAgo(9), 40_000);
+        await insertRank(product.id, daysAgo(2), 10_000);
+        const input = productSearchFacetsInput.parse({ term: 'shirt' });
+        const read = async (exactLimit: number) => {
+            const [result] = await db.execute(
+                productFacetStatement({
+                    base: scopeFilters(input, now, 'all').base,
+                    exactLimit,
+                    input,
+                    now,
+                    scope: 'all',
+                    seasonality: seasonalityWindow(now),
+                })
+            );
+            return result;
+        };
+        expect(await read(1)).toMatchObject({
+            matched_rows: 2,
+            total: 0,
+            compared: 0,
+            seasonality_series: [],
+        });
+        expect(await read(2)).toMatchObject({ matched_rows: 2, total: 2, improved: 1, compared: 1 });
     });
 
     it('ends a rank-capped keyword search at the inclusive maximum on page two', async () => {

@@ -10,8 +10,8 @@ import {
     utcDayStart,
 } from './product-search-grid';
 import {
+    batchedImprovementCtes,
     combinedSampleHistoryCtes,
-    improvementHistoryLateral,
     type SeasonalityWindow,
 } from './product-search-history-sql';
 import { type ProductScope, samplePercent, scopeSource } from './product-search-scope';
@@ -25,15 +25,15 @@ export const SOLD_BUCKET_FLOORS = [
 
 export const productFacetStatement = ({
     base,
+    exactLimit,
     input,
-    limit,
     now,
     scope,
     seasonality,
 }: {
     base: SQL | undefined;
+    exactLimit?: number;
     input: ProductSearchFacetsInput;
-    limit: SQL;
     now: Date;
     scope: ProductScope;
     seasonality?: SeasonalityWindow;
@@ -54,22 +54,30 @@ export const productFacetStatement = ({
         sql`count(*) filter (where ${condition})::int ${sql.identifier(name)}`;
     const current = lastKeepaMinuteAt(now);
     const weekAgo = lastKeepaMinuteAt(new Date(now.getTime() - 7 * DAY_MS));
+    const limit = exactLimit === undefined ? sql`` : sql`limit ${exactLimit + 1}`;
+    const withinLimit = exactLimit === undefined
+        ? sql`true`
+        : sql`(select count(*) from matched) <= ${exactLimit}`;
+    const history = {
+        all: sql`${all} and ${withinLimit}`,
+        current,
+        weekAgo,
+        improvingSampleSize: IMPROVING_SAMPLE_SIZE,
+    };
     const historyCtes = seasonality
-        ? combinedSampleHistoryCtes({
-              all,
-              current,
-              weekAgo,
-              improvingSampleSize: IMPROVING_SAMPLE_SIZE,
-              seasonality,
-          })
-        : sql`improvement as (${improvementShare(all, current, weekAgo)})`;
+        ? combinedSampleHistoryCtes({ ...history, seasonality })
+        : batchedImprovementCtes(history);
     const seasonalitySelect = seasonality
         ? sql`, coalesce(
-            (select jsonb_agg(jsonb_build_array(minutes, vals))
-                from season_head where minutes is not null),
+            (select jsonb_agg(jsonb_build_array(minutes, vals) order by product_id)
+                from season_series),
             '[]'::jsonb
         ) seasonality_series`
         : sql``;
+    const matchedRowsExpr =
+        exactLimit === undefined
+            ? sql`count(*)::int matched_rows`
+            : sql`(select count(*)::int from matched) matched_rows`;
     return sql`
         with matched as materialized (
             select ${products.id} id, ${products.rootCategoryBsr} bsr,
@@ -133,23 +141,14 @@ export const productFacetStatement = ({
                 filter (where ${all} and bsr >= 1))::int median_bsr,
             round(percentile_cont(0.5) within group (order by sold)
                 filter (where ${all} and sold is not null))::int median_sold,
-            count(*)::int matched_rows,
+            ${matchedRowsExpr},
             ${scope === 'sample' ? sql`(${samplePercent})` : sql`100::float8`} sample_percent,
             (select improved from improvement) improved,
             (select compared from improvement) compared${seasonalitySelect}
-        from matched`;
+        from matched where ${withinLimit}`;
 };
 
 export const facetDays = (now: Date) =>
     Array.from({ length: PUBLISHED_RECENT_DAYS }, (_, index) =>
         utcDayStart(now, PUBLISHED_RECENT_DAYS - 1 - index)
     );
-
-const improvementShare = (all: SQL, current: number, weekAgo: number) => sql`
-    select count(*) filter (where history.current_value < history.previous_value)::int improved,
-        count(*)::int compared
-    from (
-        select id from matched where ${all} order by id limit ${IMPROVING_SAMPLE_SIZE}
-    ) sample
-    cross join lateral (${improvementHistoryLateral(sql`sample.id`, current, weekAgo)}) history
-    where history.current_value >= 0 and history.previous_value >= 0`;

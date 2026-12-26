@@ -2,7 +2,6 @@ import { type SQL, sql } from 'drizzle-orm';
 import { keepaHistoryMetricColumns } from '@/services/keepa-history-metrics';
 import { SEASONALITY_WEEKS } from '@/services/search-seasonality';
 
-const SERIES_TAIL = 256;
 export interface SeasonalityWindow {
     start: number;
     end: number;
@@ -10,24 +9,49 @@ export interface SeasonalityWindow {
     sampleSize: number;
 }
 
-export const improvementHistoryLateral = (productId: SQL, current: number, weekAgo: number) => {
+// WARNING: Signed int32 ranks include -1. Bias the low word so max(point) orders by minute, then by signed rank for ties.
+const point = sql`((h.m::bigint << 32) + (h.v::bigint + 2147483648))`;
+const unpackMinute = (packed: SQL) => sql`((${packed}) >> 32)::int`;
+const unpackValue = (packed: SQL) => sql`(((${packed}) & 4294967295) - 2147483648)::int`;
+
+export const batchedImprovementCtes = ({
+    all,
+    current,
+    weekAgo,
+    improvingSampleSize,
+}: {
+    all: SQL;
+    current: number;
+    weekAgo: number;
+    improvingSampleSize: number;
+}) => {
     return sql`
-        select
-            (max(array[h.m, h.v]))[2] current_value,
-            (max(array[h.m, h.v]) filter (where h.m <= ${weekAgo}))[2] previous_value
-        from product_history_series s
-        cross join lateral (
-            select greatest(cardinality(s.keepa_minutes) - ${SERIES_TAIL - 1}, 1) as tail_start
-        ) bounds
-        cross join lateral (
-            select s.keepa_minutes[bounds.tail_start] <= ${weekAgo} as trimmed
-        ) probe
-        cross join lateral unnest(
-            case when probe.trimmed then s.keepa_minutes[bounds.tail_start:] else s.keepa_minutes end,
-            case when probe.trimmed then s.keepa_values[bounds.tail_start:] else s.keepa_values end
-        ) h(m, v)
-        where s.product_id = ${productId} and s.source = 'keepa'
-            and s.metric = ${keepaHistoryMetricColumns.bsrMain} and h.m <= ${current}`;
+        sample as materialized (
+            select id from matched where ${all} order by id limit ${improvingSampleSize}
+        ),
+        improvement as (
+            select
+                count(*) filter (where cur_v < prev_v)::int improved,
+                count(*)::int compared
+            from (
+                select
+                    ${unpackValue(sql`max(t.latest)`)} cur_v,
+                    ${unpackValue(sql`max(t.previous)`)} prev_v
+                from product_history_series s
+                cross join lateral (
+                    select
+                        max(${point}) as latest,
+                        max(${point}) filter (where h.m <= ${weekAgo}) as previous
+                    from unnest(s.keepa_minutes, s.keepa_values) h(m, v)
+                    where h.m <= ${current}
+                ) t
+                where s.product_id = any(array(select id from sample))
+                    and s.source = 'keepa'
+                    and s.metric = ${keepaHistoryMetricColumns.bsrMain}
+                group by s.product_id
+            ) per_product
+            where cur_v >= 0 and prev_v >= 0
+        )`;
 };
 
 export const combinedSampleHistoryCtes = ({
@@ -53,54 +77,105 @@ export const combinedSampleHistoryCtes = ({
                 select id from matched where ${all} order by id limit ${improvingSampleSize}
             ) ordered
         ),
-        season_head as materialized (
-            select hist.current_value, hist.previous_value, hist.minutes, hist.vals
-            from sample
+        hist_rows as materialized (
+            select s.product_id, sample.rn, s.category_id, s.keepa_minutes, s.keepa_values
+            from product_history_series s
+            join sample on sample.id = s.product_id
+            where s.product_id = any(array(select id from sample))
+                and s.source = 'keepa'
+                and s.metric = ${keepaHistoryMetricColumns.bsrMain}
+        ),
+        season_weeks as materialized (
+            select r.product_id, r.category_id, w.week, w.latest, w.previous
+            from hist_rows r
             cross join lateral (
-                with per_week as materialized (
-                    select
-                        s.category_id,
-                        ${week} as week,
-                        max(array[h.m, h.v]) as latest,
-                        max(array[h.m, h.v]) filter (where h.m <= ${weekAgo}) as previous
-                    from product_history_series s
-                    cross join lateral unnest(s.keepa_minutes, s.keepa_values) h(m, v)
-                    where s.product_id = sample.id and s.source = 'keepa'
-                        and s.metric = ${keepaHistoryMetricColumns.bsrMain} and h.m <= ${current}
-                    group by s.category_id, week
-                )
                 select
-                    imp.latest[2] current_value,
-                    imp.previous[2] previous_value,
-                    weekly.minutes,
-                    weekly.vals
-                from (select max(latest) latest, max(previous) previous from per_week) imp
-                cross join (
-                    select
-                        array_agg(w.latest[1] order by w.latest[1]) minutes,
-                        array_agg(w.latest[2] order by w.latest[1]) vals
-                    from (
-                        select distinct on (week) latest
-                        from per_week
-                        where week < ${sql.raw(String(SEASONALITY_WEEKS))}
-                        order by week, latest[1] desc, category_id desc
-                    ) w
-                ) weekly
-            ) hist
-            where sample.rn <= ${seasonality.sampleSize}
+                    ${week} as week,
+                    max(${point}) as latest,
+                    max(${point}) filter (where h.m <= ${weekAgo}) as previous
+                from unnest(r.keepa_minutes, r.keepa_values) h(m, v)
+                where h.m <= ${current}
+                group by 1
+            ) w
+            where r.rn <= ${seasonality.sampleSize}
+        ),
+        season_series as (
+            select
+                product_id,
+                array_agg(${unpackMinute(sql`latest`)} order by ${unpackMinute(sql`latest`)}) minutes,
+                array_agg(${unpackValue(sql`latest`)} order by ${unpackMinute(sql`latest`)}) vals
+            from (
+                select distinct on (product_id, week) product_id, latest
+                from season_weeks
+                where week < ${sql.raw(String(SEASONALITY_WEEKS))}
+                order by product_id, week, (latest >> 32) desc, category_id desc
+            ) w
+            group by product_id
         ),
         improvement as (
             select
-                count(*) filter (where current_value < previous_value)::int improved,
+                count(*) filter (where cur_v < prev_v)::int improved,
                 count(*)::int compared
             from (
-                select current_value, previous_value from season_head
+                select
+                    ${unpackValue(sql`max(latest)`)} cur_v,
+                    ${unpackValue(sql`max(previous)`)} prev_v
+                from season_weeks
+                group by product_id
                 union all
-                select history.current_value, history.previous_value
-                from sample
-                cross join lateral (${improvementHistoryLateral(sql`sample.id`, current, weekAgo)}) history
-                where sample.rn > ${seasonality.sampleSize}
+                select
+                    ${unpackValue(sql`max(t.latest)`)} cur_v,
+                    ${unpackValue(sql`max(t.previous)`)} prev_v
+                from hist_rows r
+                cross join lateral (
+                    select
+                        max(${point}) as latest,
+                        max(${point}) filter (where h.m <= ${weekAgo}) as previous
+                    from unnest(r.keepa_minutes, r.keepa_values) h(m, v)
+                    where h.m <= ${current}
+                ) t
+                where r.rn > ${seasonality.sampleSize}
+                group by r.product_id
             ) combined_improvement
-            where current_value >= 0 and previous_value >= 0
+            where cur_v >= 0 and prev_v >= 0
         )`;
+};
+
+export const batchedSeasonalityQuery = ({
+    matchedQuery,
+    seasonality,
+}: {
+    matchedQuery: SQL;
+    seasonality: SeasonalityWindow;
+}) => {
+    return sql`
+        with sample as materialized (
+            select id from (${matchedQuery}) matched
+            order by id limit ${seasonality.sampleSize}
+        ),
+        per_week as (
+            select s.product_id, s.category_id, w.week, w.latest
+            from product_history_series s
+            cross join lateral (
+                select
+                    greatest(0, (h.m - ${seasonality.start}) / ${seasonality.weekMinutes}) as week,
+                    max(${point}) as latest
+                from unnest(s.keepa_minutes, s.keepa_values) h(m, v)
+                where h.m < ${seasonality.end}
+                group by 1
+            ) w
+            where s.product_id = any(array(select id from sample))
+                and s.source = 'keepa'
+                and s.metric = ${keepaHistoryMetricColumns.bsrMain}
+        )
+        select
+            array_agg(${unpackMinute(sql`latest`)} order by ${unpackMinute(sql`latest`)}) minutes,
+            array_agg(${unpackValue(sql`latest`)} order by ${unpackMinute(sql`latest`)}) vals
+        from (
+            select distinct on (product_id, week) product_id, latest
+            from per_week
+            order by product_id, week, (latest >> 32) desc, category_id desc
+        ) w
+        group by product_id
+        order by product_id`;
 };

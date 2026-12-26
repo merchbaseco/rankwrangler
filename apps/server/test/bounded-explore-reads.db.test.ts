@@ -45,6 +45,9 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
         await insertProduct('B0TEXT0003', { title: 'Unrelated', brand: 'Fishing Co' });
         const member = await insertProduct('B0TEXT0004', { title: 'Nothing textual' });
         await insertProduct('B0TEXT0005', { title: 'Plain shirt' });
+        await insertProduct('B0TEXT0006', { title: null });
+        await insertProduct('B0TEXT0007', { title: 'Scamping Sweatshirt 3D 007' });
+        await insertProduct('B0TEXT0008', { title: "Café naïve T-Shirt don't foo_bar rock & roll" });
         const [query] = await db
             .insert(catalogQueries)
             .values({
@@ -60,16 +63,18 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
             firstObservedAt: NOW,
             lastObservedAt: NOW,
         });
-        const ids = async (input: object, form: 'lookup' | 'row') =>
+        const ids = async (input: object, form: 'lookup' | 'row' | 'sample') =>
             db.execute<{ id: string }>(sql`select id from products
                 where ${productSearchFilters(productSearchFacetsInput.parse(input), NOW, form).where}
                 order by id`);
         for (const input of [
-            { term: 'fishing' },
+            ...['fishing', 'shirt', 'camping', 'Fishing shirt', '3d 007', 'B0TEXT0006', 'café', 't-shirt', "don't", 'foo_bar', 'rock & roll'].map(term => ({ term })),
             { term: 'B0TEXT0005' },
             { term: 'fishing', excludeWords: ['grandpa'] },
         ]) {
-            expect(await ids(input, 'row')).toEqual(await ids(input, 'lookup'));
+            const expected = await ids(input, 'lookup');
+            expect(await ids(input, 'row')).toEqual(expected);
+            expect(await ids(input, 'sample')).toEqual(expected);
         }
         expect(await ids({ term: 'fishing' }, 'lookup')).toEqual([{ id: title }]);
     });
@@ -257,7 +262,6 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
                     productFacetStatement({
                         base: scopeFilters(input, NOW, scope).base,
                         input,
-                        limit: sql``,
                         now: NOW,
                         scope,
                     })
