@@ -89,7 +89,34 @@ const globalCounts = async (tx: StatsWriter, at: SQL) => {
     return row;
 };
 
-const operationalCounts = async (tx: StatsWriter, at: SQL) => {
+export const hasPopulationCountSince = async (
+    tx: Pick<typeof db, 'execute'>,
+    since: Date,
+    now: Date
+) => {
+    const [result] = await tx.execute<{ found: boolean }>(sql`
+        select exists (select 1 from job_executions
+            where job_name='refresh-product-stats' and status='success'
+                and started_at between ${since.toISOString()}::timestamp and ${now.toISOString()}::timestamp
+                and output->>'population'='true') found`);
+    return result.found;
+};
+
+const operationalCounts = async (tx: StatsWriter, at: SQL, population: boolean) => {
+    const tracked = population
+        ? sql`
+            select count(*) filter (where root_category_bsr<${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD})::int "historyTwiceDaily",
+                count(*) filter (where root_category_bsr>=${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD}
+                    and root_category_bsr<${KEEPA_DAILY_AUTO_BSR_THRESHOLD})::int "historyDaily",
+                count(*) filter (where root_category_bsr>=${KEEPA_DAILY_AUTO_BSR_THRESHOLD}
+                    and root_category_bsr<${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "historyWeekly",
+                count(*) filter (where root_category_bsr>=${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "historyBiweekly"
+            from products where ${keepaRefreshTracked(products)}
+        `
+        : sql`
+            select history_twice_daily "historyTwiceDaily", history_daily "historyDaily",
+                history_weekly "historyWeekly", history_biweekly "historyBiweekly"
+            from product_stats where id=1`;
     const [row] = await tx.execute<{
         historyTwiceDaily: number;
         historyDaily: number;
@@ -102,13 +129,7 @@ const operationalCounts = async (tx: StatsWriter, at: SQL) => {
         oldest: string | null;
     }>(sql`
         with tracked as (
-            select count(*) filter (where root_category_bsr<${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD})::int "historyTwiceDaily",
-                count(*) filter (where root_category_bsr>=${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD}
-                    and root_category_bsr<${KEEPA_DAILY_AUTO_BSR_THRESHOLD})::int "historyDaily",
-                count(*) filter (where root_category_bsr>=${KEEPA_DAILY_AUTO_BSR_THRESHOLD}
-                    and root_category_bsr<${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "historyWeekly",
-                count(*) filter (where root_category_bsr>=${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "historyBiweekly"
-            from products where ${keepaRefreshTracked(products)}
+            ${tracked}
         ), waiting as (
             select count(*) filter (where root_category_bsr<${KEEPA_DAILY_AUTO_BSR_THRESHOLD})::int "keepaWaitingDaily",
                 count(*) filter (where root_category_bsr>=${KEEPA_DAILY_AUTO_BSR_THRESHOLD}
@@ -132,15 +153,15 @@ const operationalCounts = async (tx: StatsWriter, at: SQL) => {
 export const refreshProductStats = async (
     tx: StatsWriter,
     now: Date,
-    full = true
+    mode: 'full' | 'population' | 'queues' = 'full'
 ): Promise<void> => {
     const at = sql`${now.toISOString()}::timestamp`;
-    const global = full ? await globalCounts(tx, at) : null;
+    const global = mode === 'full' ? await globalCounts(tx, at) : null;
     const [calls] = await tx.execute<{ providerCalls: ProductStats['providerCalls'] }>(
         sql`select (${providerCalls(at)}) "providerCalls"`
     );
     await lockHistoryAdmission(tx);
-    const operational = await operationalCounts(tx, at);
+    const operational = await operationalCounts(tx, at, mode !== 'queues');
     if (!global) {
         await tx
             .update(productStats)

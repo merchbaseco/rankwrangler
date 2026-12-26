@@ -1,11 +1,12 @@
 import type { PgBoss } from 'pg-boss';
 import { z } from 'zod';
 import { db } from '@/db/index';
-import { readProductStats, refreshProductStats } from '@/db/product-stats';
+import { hasPopulationCountSince, readProductStats, refreshProductStats } from '@/db/product-stats';
 import { defineJob } from './job-router';
 
 export const refreshProductStatsJob = defineJob('refresh-product-stats', {
-    startupSummary: 'history and provider counts every five minutes, full catalog hourly',
+    startupSummary:
+        'queues and provider counts every five minutes, history tiers every 15 minutes, catalog hourly',
 })
     .input(z.object({}))
     .queue({ policy: 'exclusive' })
@@ -14,8 +15,16 @@ export const refreshProductStatsJob = defineJob('refresh-product-stats', {
         const observedAt = new Date();
         const stats = await readProductStats();
         const full = !stats || observedAt.getTime() - stats.observedAt.getTime() >= 60 * 60_000;
-        await db.transaction(tx => refreshProductStats(tx, observedAt, full));
-        return { observedAt: observedAt.toISOString() };
+        const population =
+            full ||
+            !(await hasPopulationCountSince(
+                db,
+                new Date(observedAt.getTime() - 12 * 60_000),
+                observedAt
+            ));
+        const mode = full ? 'full' : population ? 'population' : 'queues';
+        await db.transaction(tx => refreshProductStats(tx, observedAt, mode));
+        return { observedAt: observedAt.toISOString(), population };
     });
 
 export const sendMissingProductStatsRefresh = async (boss: PgBoss) => {

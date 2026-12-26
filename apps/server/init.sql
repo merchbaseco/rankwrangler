@@ -75,7 +75,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- keyword_standing_observations (score history per standing observation), discovery_evidence,
 -- discovery_source_scans, brand_discovery_products,
 -- keepa_capacity_state, keepa_capacity_attempts, keepa_measured_costs (per-operation p95 cost over
--- the last settled calls), product_stats (hourly catalog totals, five-minute Keepa cadence, waiting
+-- the last settled calls), product_stats (hourly catalog totals, 15-minute Keepa tiers, five-minute queue
 -- and provider-call counts),
 -- product_search_facet_snapshot (Explore's default-view facets, counted hourly),
 -- history_admission_rollouts,

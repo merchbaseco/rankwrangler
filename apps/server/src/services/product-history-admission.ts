@@ -1,7 +1,12 @@
 import { keepaDailyBudget } from '@/services/keepa-daily-budget';
 import { and, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '@/db/index';
-import { historyWaiting, lockHistoryAdmission, readProductStats } from '@/db/product-stats';
+import {
+    hasPopulationCountSince,
+    historyWaiting,
+    lockHistoryAdmission,
+    readProductStats,
+} from '@/db/product-stats';
 import { products } from '@/db/schema';
 import {
     KEEPA_DAILY_AUTO_BSR_THRESHOLD,
@@ -10,7 +15,7 @@ import {
 } from '@/services/keepa-refresh-policy';
 import { getHistoryAdmissionOverload } from '@/services/product-history-overload';
 
-export const PRODUCT_STATS_MAX_AGE_MS = 90 * 60_000;
+export const PRODUCT_STATS_MAX_AGE_MS = 30 * 60_000;
 // WARNING: locking the ordered scan directly makes Postgres walk the entire ranked catalog on an empty queue.
 export const historyCandidateQuery = sql`
     with picked as materialized (
@@ -60,7 +65,11 @@ export const admitProductHistory = async (
     return db.transaction(async tx => {
         await lockHistoryAdmission(tx);
         const stats = await readProductStats(tx);
-        if (!stats || now.getTime() - stats.observedAt.getTime() > PRODUCT_STATS_MAX_AGE_MS) {
+        const since = new Date(now.getTime() - PRODUCT_STATS_MAX_AGE_MS);
+        if (
+            !stats ||
+            (stats.observedAt < since && !(await hasPopulationCountSince(tx, since, now)))
+        ) {
             return { admitted: 0, paused: 0, reason: 'counts_unknown' } as const;
         }
         const overload = getHistoryAdmissionOverload(stats, now);

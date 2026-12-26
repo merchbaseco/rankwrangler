@@ -23,7 +23,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             ) {
                 throw new Error('Admission tests require the private loopback database.');
             }
-            await db.execute(sql`truncate products, product_stats cascade`);
+            await db.execute(sql`truncate products, product_stats, job_executions cascade`);
         });
 
         it('admits nothing before the first count or once the count is stale', async () => {
@@ -39,6 +39,20 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             });
             const [row] = await db.select().from(products);
             expect(row.historyAdmissionState).toBe('notAdmitted');
+        });
+
+        it('accepts a fresh history recount when the hourly total is older and refuses a queue-only update', async () => {
+            await insert('B0ADMIT001');
+            await count(new Date(now.getTime() - 45 * 60_000));
+            const record = (population: boolean) =>
+                db.execute(sql`
+                insert into job_executions (job_name, status, started_at, finished_at, output)
+                values ('refresh-product-stats', 'success', ${now.toISOString()}::timestamp,
+                    ${now.toISOString()}::timestamp, jsonb_build_object('population', ${population}::boolean))`);
+            await record(false);
+            expect((await admitProductHistory(ample, now)).reason).toBe('counts_unknown');
+            await record(true);
+            expect((await admitProductHistory(ample, now)).admitted).toBe(1);
         });
 
         it('adds its admissions to the stored population, which the next count confirms', async () => {
@@ -80,7 +94,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             await count(now);
             await insert('B0ADMIT002', { rootCategoryBsr: 400_000 });
             const later = new Date(now.getTime() + 300_000);
-            await db.transaction(tx => refreshProductStats(tx, later, false));
+            await db.transaction(tx => refreshProductStats(tx, later, 'queues'));
             expect(await readProductStats()).toMatchObject({
                 products: 1,
                 observedAt: now,
@@ -88,7 +102,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                 keepaWaitingWeekly: 1,
             });
             expect(await admitProductHistory(ample, later)).toMatchObject({ admitted: 2 });
-            await db.transaction(tx => refreshProductStats(tx, later, false));
+            await db.transaction(tx => refreshProductStats(tx, later, 'population'));
             expect(await readProductStats()).toMatchObject({
                 historyDaily: 1,
                 historyWeekly: 1,

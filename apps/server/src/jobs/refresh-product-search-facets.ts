@@ -11,7 +11,7 @@ export const refreshProductSearchFacetsJob = defineJob('refresh-product-search-f
 })
     .input(z.object({}))
     .queue({ policy: 'exclusive' })
-    .interval({ everyMs: 60 * 60_000, payload: {} })
+    .cron({ cron: '7 * * * *', payload: {} })
     .work(async () => await refreshProductSearchFacetSnapshot());
 
 export const sendMissingProductSearchFacetsRefresh = async (boss: PgBoss) => {
