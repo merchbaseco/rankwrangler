@@ -5,10 +5,10 @@ import { createRankWranglerMcpDataSource } from '@/mcp/data-source';
 import type { Context } from '@/api/context';
 import { rankwranglerServiceAccounts } from '@/db/service-account-schema';
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { and, sql } from 'drizzle-orm';
+import { and, inArray, isNotNull, sql } from 'drizzle-orm';
 import { productSearchInput } from '@/api/product-search-input';
 import { db } from '@/db/index';
-import { products, operations } from '@/db/schema';
+import { catalogQueries, products, operations } from '@/db/schema';
 import { searchProducts } from '@/services/product-search';
 import { productSearchFilters } from '@/db/product-search-filters';
 import {
@@ -141,7 +141,8 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             await server.connect(serverTransport);
             await client.connect(clientTransport);
             try {
-                for (const term of ['fishing', 'nurse', 'hawaii', 'nonexistentplatypusniche']) {
+                const terms = ['fishing', 'nurse', 'hawaii', 'nonexistentplatypusniche'];
+                for (const term of terms) {
                     const response = await client.callTool({
                         name: 'rankwrangler_product',
                         arguments: {
@@ -170,6 +171,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
                             boughtInPastMonth: 25,
                         });
                 }
+                await waitForSearchInterest(terms);
                 expect(await db.select().from(operations)).toHaveLength(1);
                 const [usage] = await db
                     .select()
@@ -183,3 +185,20 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
         });
     }
 );
+
+// WARNING: A fixture reset can deadlock with background interest writes still running after the MCP response.
+const waitForSearchInterest = async (terms: string[]) => {
+    const requested = and(
+        inArray(catalogQueries.normalizedTerm, terms),
+        isNotNull(catalogQueries.lastRequestedAt)
+    );
+    const recorded = async () =>
+        db.selectDistinct({ term: catalogQueries.normalizedTerm })
+            .from(catalogQueries)
+            .where(requested);
+    for (let attempt = 0; attempt < 100; attempt++) {
+        if ((await recorded()).length === terms.length) return;
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    expect((await recorded()).map(row => row.term).sort()).toEqual([...terms].sort());
+};
