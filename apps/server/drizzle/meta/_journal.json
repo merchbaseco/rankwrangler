@@ -547,6 +547,13 @@
       "when": 1796755499007,
       "tag": "0077_keepa_history_refresh_queue_source",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798321067714,
+      "tag": "0078_explore_search_indexes",
+      "breakpoints": true
     }
   ]
 }

@@ -66,11 +66,9 @@ If you ever restore or move it:
 Edit the Drizzle schema, then ask Zach to run `bunx drizzle-kit generate`. Don't write migrations by hand.
 Keep `apps/server/init.sql` in step for new stacks.
 
-Production already has five indexes built concurrently on 2026-12-25 and a sixth on 2026-12-26.
-Before applying the generated migration, check validity and definitions for `products_title_idx`,
-`products_top_title_idx`, `products_sales_title_idx`, `products_history_population_idx`,
-`products_active_variations_unchecked_idx` and `product_history_series_keepa_bsr_idx`.
-Use `IF NOT EXISTS` for matching indexes so deploys leave them in place and fresh databases still build them.
+Migration `0078_explore_search_indexes` uses `IF NOT EXISTS` because all six indexes were built concurrently
+in production on 2026-12-25 and 2026-12-26. PostgreSQL checks only the name when it skips an existing index.
+On a restored database with indexes built outside Drizzle, verify their definitions and validity before deploying.
 
 ## Product cutouts
 
