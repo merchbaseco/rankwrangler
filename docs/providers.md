@@ -40,6 +40,10 @@ with the date. Read published numbers such as rate limits live:
 
 ## Keepa
 
+- **Main rank can have a category.** [Keepa's product object](https://keepa.com/api-docs/product-object.html)
+  gives its node ID in `salesRankReference`. RankWrangler stores that ID with `bsr_main` when available.
+  Filtering to `category_id = -1` hid real histories from Explore even though the dev seed worked
+  (2026-12-25).
 - **Search returns Amazon's order without sponsored results.** Keepa documents this. Our older docs said it
   didn't.
 - **A parent ASIN returns rank history only.** Ask through a variant for price and monthly sales

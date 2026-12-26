@@ -11,9 +11,12 @@ import {
 import { readProductSearchFacets } from '@/db/product-search-facets';
 import { productSearchFilters } from '@/db/product-search-filters';
 import { scopeFilters } from '@/db/product-search-scope';
+import { readSampledBsrSeries } from '@/db/product-search-seasonality';
 import { InvalidProductSearchCursorError } from '@/db/product-search-sort';
-import { catalogQueries, keywordProducts, products } from '@/db/schema';
+import { catalogQueries, keywordProducts, productHistorySeries, products } from '@/db/schema';
 import { readCachedProductSearchFacets } from '@/services/dashboard-aggregates';
+import { dateToKeepaMinute } from '@/services/keepa-history-series';
+import { bucketSeasonality, seasonalityStart } from '@/services/search-seasonality';
 
 const market = 'ATVPDKIKX0DER';
 const NOW = new Date('2026-10-25T12:00:00Z');
@@ -58,6 +61,62 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
             expect(await ids(input, 'row')).toEqual(await ids(input, 'lookup'));
         }
         expect(await ids({ term: 'fishing' }, 'lookup')).toEqual([{ id: title }]);
+    });
+
+    it('counts each design once at week end across main category changes and missing ranks', async () => {
+        const productId = await insertProduct('B0RANK0001');
+        const other = await insertProduct('B0RANK0002');
+        const week = 7 * 1440;
+        const start = dateToKeepaMinute(seasonalityStart(NOW));
+        const history = (categoryId: number, offsets: number[], values: number[]) => ({
+            productId,
+            categoryId,
+            source: 'keepa',
+            metric: 'bsr_main',
+            keepaMinutes: offsets.map(offset => start + offset),
+            keepaValues: values,
+        });
+        await db
+            .insert(productHistorySeries)
+            .values([
+                history(77, [-week, week - 1, 3 * week], [5, 10, -1]),
+                history(88, [week, 4 * week, 52 * week], [20, 30, 999]),
+                history(-1, [week], [999]),
+                { ...history(-1, [-2 * week], [1]), productId: other },
+                { ...history(99, [week + 1], [999]), metric: 'bsr_category' },
+            ]);
+        const series = await readSampledBsrSeries(defaultFacetsInput, NOW, 'test');
+        const chart = bucketSeasonality(series, rank => rank, NOW);
+        expect(chart?.sampled).toBe(2);
+        expect(chart?.weeks.slice(0, 5).map(w => [w.sales, w.designs])).toEqual([
+            [11, 2],
+            [21, 2],
+            [21, 2],
+            [1, 1],
+            [31, 2],
+        ]);
+        expect(chart?.weeks.at(-1)?.sales).toBe(31);
+    });
+
+    it('matches full history for all 52 weeks even when the last 256 points cover only days', async () => {
+        const productId = await insertProduct('B0DENSE001');
+        const start = dateToKeepaMinute(seasonalityStart(NOW));
+        const keepaMinutes = Array.from({ length: 9000 }, (_, i) => start + (i - 100) * 60);
+        const values = keepaMinutes.map((_, i) => i + 1);
+        await db.insert(productHistorySeries).values({
+            productId,
+            source: 'keepa',
+            metric: 'bsr_main',
+            categoryId: 77,
+            keepaMinutes,
+            keepaValues: values,
+        });
+        const series = await readSampledBsrSeries(defaultFacetsInput, NOW, 'test');
+        expect(series).toHaveLength(1);
+        expect(series[0].keepaMinutes.length).toBeLessThanOrEqual(52);
+        expect(bucketSeasonality(series, rank => rank, NOW)).toEqual(
+            bucketSeasonality([{ keepaMinutes, values }], rank => rank, NOW)
+        );
     });
 
     it('serves the default facets from the snapshot and bounds deep pages', async () => {
