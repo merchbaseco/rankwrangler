@@ -9,22 +9,34 @@ import {
     SEASONALITY_WEEKS,
     seasonalityStart,
 } from '@/services/search-seasonality';
-import { runSearchRead } from './product-search-read';
 import { products } from './product-schema';
+import type { SeasonalityWindow } from './product-search-history-sql';
+import { runSearchRead } from './product-search-read';
 import { chooseProductScope, scopeFilters, scopeLimit, scopeSource } from './product-search-scope';
 
 export const SEASONALITY_SAMPLE_SIZE = 1_000;
 const WEEK_MINUTES = 7 * 1440;
 const WEEKS_PER_MONTH = 365.25 / 12 / 7;
 
+export const seasonalityWindow = (now: Date): SeasonalityWindow => {
+    const start = dateToKeepaMinute(seasonalityStart(now));
+    return {
+        start,
+        end: start + SEASONALITY_WEEKS * WEEK_MINUTES,
+        weekMinutes: WEEK_MINUTES,
+        sampleSize: SEASONALITY_SAMPLE_SIZE,
+    };
+};
+
 export const readProductSearchSeasonality = async (
     input: ProductSearchFacetsInput,
     now = new Date(),
-    owner = 'system'
+    owner = 'system',
+    readSeries = readSampledBsrSeries
 ) => {
     const { curve } = await readSalesCurve();
     if (!curve) return null;
-    const series = await readSampledBsrSeries(input, now, owner);
+    const series = await readSeries(input, now, owner);
     return bucketSeasonality(series, bsr => curveMedianSales(curve, bsr) / WEEKS_PER_MONTH, now);
 };
 
@@ -35,8 +47,7 @@ export const readSampledBsrSeries = async (
 ) => {
     const scope = await chooseProductScope(input, now, 'where');
     const { where } = scopeFilters(input, now, scope);
-    const start = dateToKeepaMinute(seasonalityStart(now));
-    const end = start + SEASONALITY_WEEKS * WEEK_MINUTES;
+    const { start, end } = seasonalityWindow(now);
     const rows = await runSearchRead(
         owner,
         async tx =>

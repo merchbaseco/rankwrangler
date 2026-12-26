@@ -1,7 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 import type { ProductSearchFacetsInput } from '@/api/product-search-input';
 import { bsrHistogramBuckets, bsrTierKeys } from '@/services/bsr-tiers';
-import { keepaHistoryMetricColumns } from '@/services/keepa-history-metrics';
 import { lastKeepaMinuteAt } from '@/services/keepa-history-series';
 import { products } from './product-schema';
 import {
@@ -10,11 +9,15 @@ import {
     productGridPredicates,
     utcDayStart,
 } from './product-search-grid';
+import {
+    combinedSampleHistoryCtes,
+    improvementHistoryLateral,
+    type SeasonalityWindow,
+} from './product-search-history-sql';
 import { type ProductScope, samplePercent, scopeSource } from './product-search-scope';
 
 export const IMPROVING_SAMPLE_SIZE = 2_000;
 const DAY_MS = 86_400_000;
-const SERIES_TAIL = 256;
 export const SOLD_BUCKET_FLOORS = [
     0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1_000, 2_000, 3_000, 4_000, 5_000, 10_000,
     20_000, 50_000,
@@ -26,12 +29,14 @@ export const productFacetStatement = ({
     limit,
     now,
     scope,
+    seasonality,
 }: {
     base: SQL | undefined;
     input: ProductSearchFacetsInput;
     limit: SQL;
     now: Date;
     scope: ProductScope;
+    seasonality?: SeasonalityWindow;
 }) => {
     const grid = productGridPredicates(
         input,
@@ -47,6 +52,24 @@ export const productFacetStatement = ({
     const yearStart = utcDayStart(now, 364).toISOString();
     const count = (name: string, condition: SQL) =>
         sql`count(*) filter (where ${condition})::int ${sql.identifier(name)}`;
+    const current = lastKeepaMinuteAt(now);
+    const weekAgo = lastKeepaMinuteAt(new Date(now.getTime() - 7 * DAY_MS));
+    const historyCtes = seasonality
+        ? combinedSampleHistoryCtes({
+              all,
+              current,
+              weekAgo,
+              improvingSampleSize: IMPROVING_SAMPLE_SIZE,
+              seasonality,
+          })
+        : sql`improvement as (${improvementShare(all, current, weekAgo)})`;
+    const seasonalitySelect = seasonality
+        ? sql`, coalesce(
+            (select jsonb_agg(jsonb_build_array(minutes, vals))
+                from season_head where minutes is not null),
+            '[]'::jsonb
+        ) seasonality_series`
+        : sql``;
     return sql`
         with matched as materialized (
             select ${products.id} id, ${products.rootCategoryBsr} bsr,
@@ -54,7 +77,7 @@ export const productFacetStatement = ({
                 ${products.hasNiche} has_niche
             from ${scopeSource(scope)} where ${base ?? sql`true`} ${limit}
         ),
-        improvement as (${improvementShare(all, now)})
+        ${historyCtes}
         select
             ${count('total', all)},
             ${sql.join(
@@ -113,7 +136,7 @@ export const productFacetStatement = ({
             count(*)::int matched_rows,
             ${scope === 'sample' ? sql`(${samplePercent})` : sql`100::float8`} sample_percent,
             (select improved from improvement) improved,
-            (select compared from improvement) compared
+            (select compared from improvement) compared${seasonalitySelect}
         from matched`;
 };
 
@@ -122,31 +145,11 @@ export const facetDays = (now: Date) =>
         utcDayStart(now, PUBLISHED_RECENT_DAYS - 1 - index)
     );
 
-const improvementShare = (all: SQL, now: Date) => {
-    const current = lastKeepaMinuteAt(now);
-    const weekAgo = lastKeepaMinuteAt(new Date(now.getTime() - 7 * DAY_MS));
-    const metric = keepaHistoryMetricColumns.bsrMain;
-    return sql`
-        select count(*) filter (where history.current_value < history.previous_value)::int improved,
-            count(*)::int compared
-        from (
-            select id from matched where ${all} order by id limit ${IMPROVING_SAMPLE_SIZE}
-        ) sample
-        cross join lateral (
-            select (max(array[h.m, h.v]) filter (where h.m <= ${current}))[2] current_value,
-                (max(array[h.m, h.v]) filter (where h.m <= ${weekAgo}))[2] previous_value
-            from product_history_series s
-            cross join lateral (
-                select greatest(cardinality(s.keepa_minutes) - ${SERIES_TAIL - 1}, 1) as tail_start
-            ) tail
-            cross join lateral unnest(
-                case when s.keepa_minutes[tail.tail_start] <= ${weekAgo}
-                    then s.keepa_minutes[tail.tail_start:] else s.keepa_minutes end,
-                case when s.keepa_minutes[tail.tail_start] <= ${weekAgo}
-                    then s.keepa_values[tail.tail_start:] else s.keepa_values end
-            ) h(m, v)
-            where s.product_id = sample.id and s.source = 'keepa' and s.metric = ${metric}
-                and h.m <= ${current}
-        ) history
-        where history.current_value >= 0 and history.previous_value >= 0`;
-};
+const improvementShare = (all: SQL, current: number, weekAgo: number) => sql`
+    select count(*) filter (where history.current_value < history.previous_value)::int improved,
+        count(*)::int compared
+    from (
+        select id from matched where ${all} order by id limit ${IMPROVING_SAMPLE_SIZE}
+    ) sample
+    cross join lateral (${improvementHistoryLateral(sql`sample.id`, current, weekAgo)}) history
+    where history.current_value >= 0 and history.previous_value >= 0`;

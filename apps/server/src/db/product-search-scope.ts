@@ -32,12 +32,15 @@ const planScope = async (
     return (await largeTable('products', isLargeTable)) ? 'sample' : 'all';
 };
 
+export const hasGridFilters = (
+    input: Pick<ProductSearchFacetsInput, 'tiers' | 'published' | 'niche'>
+) => input.tiers.length > 0 || input.published !== 'any' || input.niche !== 'any';
+
 export const createScopeReader = (plan = planScope) => {
     const shared = createSwrCache<ProductScope>({ freshMs: 1000, staleMs: 0, maxEntries: 200 });
     return (input: ProductSearchFacetsInput, now: Date, filter: 'base' | 'where') => {
         const { tiers, published, niche, ...base } = input;
-        const narrowed =
-            filter === 'where' && (tiers.length > 0 || published !== 'any' || niche !== 'any');
+        const narrowed = filter === 'where' && hasGridFilters(input);
         const day = published === 'any' ? null : now.toISOString().slice(0, 10);
         const key = narrowed ? [base, tiers, published, day, niche] : [base];
         return shared(JSON.stringify(key), () => plan(input, now, narrowed ? 'where' : 'base'));
@@ -47,7 +50,9 @@ export const createScopeReader = (plan = planScope) => {
 export const chooseProductScope = createScopeReader();
 
 export const scopeFilters = (input: ProductCatalogFilterInput, now: Date, scope: ProductScope) =>
-    productSearchFilters(input, now, scope === 'sample' ? 'row' : 'lookup');
+    scope === 'sample'
+        ? productSearchFilters(input, now, 'row', 'array')
+        : productSearchFilters(input, now, 'lookup');
 
 export const scopeSource = (scope: ProductScope) =>
     scope === 'all'

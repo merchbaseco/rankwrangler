@@ -8,12 +8,21 @@ import {
     defaultFacetsInput,
     refreshProductSearchFacetSnapshot,
 } from '@/db/product-search-facet-snapshot';
-import { readProductSearchFacets } from '@/db/product-search-facets';
+import {
+    readProductSearchFacets,
+    readProductSearchFacetsWithSeasonality,
+} from '@/db/product-search-facets';
 import { productSearchFilters } from '@/db/product-search-filters';
 import { scopeFilters } from '@/db/product-search-scope';
 import { readSampledBsrSeries } from '@/db/product-search-seasonality';
 import { InvalidProductSearchCursorError } from '@/db/product-search-sort';
-import { catalogQueries, keywordProducts, productHistorySeries, products } from '@/db/schema';
+import {
+    catalogQueries,
+    keywordProducts,
+    officialBrands,
+    productHistorySeries,
+    products,
+} from '@/db/schema';
 import { readCachedProductSearchFacets } from '@/services/dashboard-aggregates';
 import { dateToKeepaMinute } from '@/services/keepa-history-series';
 import { bucketSeasonality, seasonalityStart } from '@/services/search-seasonality';
@@ -24,7 +33,9 @@ const DAY = 86_400_000;
 
 describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore reads', () => {
     beforeEach(async () => {
-        await db.execute(sql`truncate products, catalog_queries, product_facet_values cascade`);
+        await db.execute(
+            sql`truncate products, official_brands, catalog_queries, product_facet_values cascade`
+        );
         await db.execute(sql`delete from product_search_facet_snapshot`);
     });
 
@@ -61,6 +72,54 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
             expect(await ids(input, 'row')).toEqual(await ids(input, 'lookup'));
         }
         expect(await ids({ term: 'fishing' }, 'lookup')).toEqual([{ id: title }]);
+    });
+
+    it('matches official_brands array exclusion with anti-join across null, whitespace, Unicode and marketplaces', async () => {
+        await insertProduct('B0BRND0001', { brand: 'Official Brand' });
+        await insertProduct('B0BRND0002', { brand: '  Official   Brand  ' });
+        await insertProduct('B0BRND0003', { brand: 'Official\tBrand' });
+        await insertProduct('B0BRND0004', { brand: 'Official\nBrand' });
+        await insertProduct('B0BRND0005', { brand: 'Café Brand' });
+        await insertProduct('B0BRND0006', { brand: null });
+        await insertProduct('B0BRND0007', { brand: 'Independent Studio' });
+        await insertProduct('B0BRND0008', { brand: 'UK Official' });
+
+        const parsed = productSearchFacetsInput.parse({ term: 'shirt' });
+        const run = (officialBrandFilter: 'antiJoin' | 'array') =>
+            db.execute<{ asin: string }>(sql`select asin from products
+                where ${productSearchFilters(parsed, NOW, 'row', officialBrandFilter).where}
+                order by asin`);
+
+        expect(await run('array')).toEqual(await run('antiJoin'));
+
+        await db.insert(officialBrands).values([
+            {
+                marketplaceId: market,
+                normalizedBrand: 'official brand',
+                displayBrand: 'Official Brand',
+                evidenceUrl: 'https://example.com/official',
+                verifiedAt: NOW,
+            },
+            {
+                marketplaceId: market,
+                normalizedBrand: 'café brand',
+                displayBrand: 'Café Brand',
+                evidenceUrl: 'https://example.com/cafe',
+                verifiedAt: NOW,
+            },
+            {
+                marketplaceId: 'A1F83G8C2ARO7P',
+                normalizedBrand: 'uk official',
+                displayBrand: 'UK Official',
+                evidenceUrl: 'https://example.com/uk',
+                verifiedAt: NOW,
+            },
+        ]);
+
+        const expected = await run('antiJoin');
+        const actual = await run('array');
+        expect(actual).toEqual(expected);
+        expect(actual.map(row => row.asin)).toEqual(['B0BRND0006', 'B0BRND0007', 'B0BRND0008']);
     });
 
     it('counts each design once at week end across main category changes and missing ranks', async () => {
@@ -117,6 +176,61 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
         expect(bucketSeasonality(series, rank => rank, NOW)).toEqual(
             bucketSeasonality([{ keepaMinutes, values }], rank => rank, NOW)
         );
+    });
+
+    it('computes identical counts and seasonality in the combined single-pass aggregate query', async () => {
+        const rising = await insertProduct('B0COMB0001', { rootCategoryBsr: 5_000 });
+        const falling = await insertProduct('B0COMB0002', { rootCategoryBsr: 80_000 });
+        const fresh = await insertProduct('B0COMB0003', { rootCategoryBsr: 120_000 });
+        const week = 7 * 1440;
+        const start = dateToKeepaMinute(seasonalityStart(NOW));
+        const end = start + 52 * week;
+        await db.insert(productHistorySeries).values([
+            {
+                productId: rising,
+                source: 'keepa',
+                metric: 'bsr_main',
+                categoryId: 77,
+                keepaMinutes: [start - week, start + week, end - 10 * 1440, end + 60],
+                keepaValues: [50_000, 30_000, 20_000, 5_000],
+            },
+            {
+                productId: rising,
+                source: 'keepa',
+                metric: 'bsr_main',
+                categoryId: 88,
+                keepaMinutes: [start + week],
+                keepaValues: [15_000],
+            },
+            {
+                productId: falling,
+                source: 'keepa',
+                metric: 'bsr_main',
+                categoryId: -1,
+                keepaMinutes: [end - 9 * 1440, end - 2 * 1440],
+                keepaValues: [20_000, 80_000],
+            },
+            {
+                productId: fresh,
+                source: 'keepa',
+                metric: 'bsr_main',
+                categoryId: -1,
+                keepaMinutes: [end - 3 * 1440],
+                keepaValues: [120_000],
+            },
+        ]);
+        const input = productSearchFacetsInput.parse({ term: 'shirt' });
+        const [separateFacets, separateSeasonality, combined] = await Promise.all([
+            readProductSearchFacets(input, NOW),
+            readSampledBsrSeries(input, NOW, 'test'),
+            readProductSearchFacetsWithSeasonality(input, NOW, 'test', 'all'),
+        ]);
+        expect(combined.facets.improving7dShare).toBe(0.5);
+        expect(combined.facets).toEqual(separateFacets);
+        expect(combined.seasonalitySeries).toHaveLength(3);
+        const chart = (series: typeof separateSeasonality) =>
+            bucketSeasonality(series, rank => rank, NOW);
+        expect(chart(combined.seasonalitySeries ?? [])).toEqual(chart(separateSeasonality));
     });
 
     it('serves the default facets from the snapshot and bounds deep pages', async () => {

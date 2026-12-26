@@ -2,13 +2,23 @@ import type { KeywordDirectoryFacetsInput } from '@/api/keyword-directory-input'
 import type { ProductSearchFacetsInput } from '@/api/product-search-input';
 import { runBackground } from '@/db/index';
 import { readKeywordDirectoryFacets } from '@/db/keyword-directory-facets';
-import { readProductSearchFacets } from '@/db/product-search-facets';
+import {
+    readProductSearchFacets,
+    readProductSearchFacetsWithSeasonality,
+} from '@/db/product-search-facets';
 import {
     isDefaultFacetsInput,
     readProductSearchFacetSnapshot,
 } from '@/db/product-search-facet-snapshot';
-import { readProductSearchSeasonality } from '@/db/product-search-seasonality';
+import { chooseProductScope } from '@/db/product-search-scope';
+import {
+    readProductSearchSeasonality,
+    readSampledBsrSeries,
+} from '@/db/product-search-seasonality';
 import { createSwrCache } from '@/utils/swr-cache';
+import { createAggregatePair } from './dashboard-aggregate-cache';
+
+const pair = createAggregatePair(chooseProductScope, readProductSearchFacetsWithSeasonality);
 
 const productFacets = createSwrCache<Awaited<ReturnType<typeof readProductSearchFacets>>>({
     freshMs: 60_000,
@@ -41,9 +51,11 @@ export const readCachedProductSearchFacets = async (
         const snapshot = await readProductSearchFacetSnapshot();
         if (snapshot) return snapshot.facets;
     }
-    return productFacets(JSON.stringify(input), () =>
-        readProductSearchFacets(input, new Date(), { owner })
-    );
+    return productFacets(JSON.stringify(input), async () => {
+        const at = new Date();
+        const combined = await pair('facets', input, at, owner ?? 'system');
+        return combined?.facets ?? readProductSearchFacets(input, at, { owner });
+    });
 };
 
 export const readCachedProductSearchSeasonality = (
@@ -51,7 +63,10 @@ export const readCachedProductSearchSeasonality = (
     owner?: string
 ) =>
     productSeasonality(JSON.stringify(input), () =>
-        readProductSearchSeasonality(input, new Date(), owner)
+        readProductSearchSeasonality(input, new Date(), owner, async (filters, at, user) => {
+            const combined = await pair('seasonality', filters, at, user);
+            return combined?.seasonalitySeries ?? readSampledBsrSeries(filters, at, user);
+        })
     );
 
 export const readCachedKeywordDirectoryFacets = (input: KeywordDirectoryFacetsInput) =>

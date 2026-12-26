@@ -10,7 +10,8 @@ import { type ProductTextForm, productSearchTextFilter } from './product-search-
 export const productSearchFilters = (
     input: ProductCatalogFilterInput,
     now = new Date(),
-    textForm: ProductTextForm = 'lookup'
+    textForm: ProductTextForm = 'lookup',
+    officialBrandFilter: 'antiJoin' | 'array' = 'antiJoin'
 ) => {
     const text = productSearchTextFilter(input, textForm);
     const conditions: Array<SQL | undefined> = [
@@ -40,10 +41,7 @@ export const productSearchFilters = (
         );
     }
     if (!input.includeOfficialBrands) {
-        conditions.push(sql`not exists (
-        select 1 from ${officialBrands} where ${officialBrands.marketplaceId} = ${products.marketplaceId}
-            and ${officialBrands.normalizedBrand} = ${productBrandKey(products.brand)}
-    )`);
+        conditions.push(officialBrandExclusion(input.marketplaceId, officialBrandFilter));
     }
     if (input.categoryIds.length) {
         conditions.push(inArray(products.rootCategoryId, input.categoryIds));
@@ -83,6 +81,21 @@ export const productSearchFilters = (
         where: and(base, grid.tier, grid.published, grid.niche),
         relevance: text.relevance,
     };
+};
+
+const officialBrandExclusion = (marketplaceId: string, form: 'antiJoin' | 'array') => {
+    if (form === 'array') {
+        return sql`(${products.brand} is null or not (${productBrandKey(products.brand)} = any (
+        array(
+            select ${officialBrands.normalizedBrand} from ${officialBrands}
+            where ${officialBrands.marketplaceId} = ${marketplaceId}
+        )
+    )))`;
+    }
+    return sql`not exists (
+        select 1 from ${officialBrands} where ${officialBrands.marketplaceId} = ${products.marketplaceId}
+            and ${officialBrands.normalizedBrand} = ${productBrandKey(products.brand)}
+    )`;
 };
 
 const numericConditions = (column: SQLWrapper, range: ProductSearchInput['salesRank']) => [
