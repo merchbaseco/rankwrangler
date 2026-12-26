@@ -78,6 +78,24 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
         expect(capped.nextCursor).toBeNull();
     });
 
+    it('keeps every rank across keyword pages and applies only active tier restrictions', async () => {
+        const ranks = [25_000, 25_001, 99_999, 100_000, 399_999, 400_000, 1_000_000, null];
+        for (const [index, rootCategoryBsr] of ranks.entries()) {
+            await insertProduct(`B0RANK000${index}`, { rootCategoryBsr });
+        }
+        const input = { term: 'grid', sort: 'salesRankAsc' };
+        const search = async (filters: object) =>
+            (await page({ ...input, ...filters })).items.map(item => item.salesRank);
+
+        expect(await search({ tiers: ['elite'] })).toEqual([25_000]);
+        expect(await search({ tiers: ['elite', 'slow'] })).toEqual([25_000, null]);
+        expect(await search({ tiers: Array(5).fill('elite') })).toEqual(ranks);
+        const first = await page({ ...input, limit: 5 });
+        expect(first.items.map(item => item.salesRank)).toEqual(ranks.slice(0, 5));
+        expect(await search({ cursor: first.nextCursor, limit: 5 })).toEqual(ranks.slice(5));
+        expect(await search({ page: 2, pageSize: 5 })).toEqual(ranks.slice(5));
+    });
+
     it('pages by offset with an exact facet total and ignores the cursor when a page is given', async () => {
         for (let index = 1; index <= 7; index += 1) {
             await insertProduct(`B00000000${index}`, { rootCategoryBsr: index * 1000 });
@@ -217,6 +235,18 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
         await insertRank(falling.id, daysAgo(9), 20_000);
         await insertRank(falling.id, daysAgo(2), 40_000);
         await insertRank(fresh.id, daysAgo(3), 1_000);
+        expect((await facets({})).improving7dShare).toBe(0.5);
+        const recent = dateToKeepaMinute(daysAgo(1));
+        const dense = buildKeepaHistorySeries(
+            'bsr_main',
+            -1,
+            Array.from({ length: 100 }, (_, i) => [recent + i, 10_000] as const)
+        );
+        if (!dense) throw new Error('Missing rank series');
+        await writeProductHistorySeries(db, rising.id, [dense], {
+            source: 'keepa',
+            prefer: 'incoming',
+        });
         expect((await facets({})).improving7dShare).toBe(0.5);
     });
 });

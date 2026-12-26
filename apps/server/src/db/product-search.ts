@@ -1,5 +1,6 @@
 import { and, type SQL, sql } from 'drizzle-orm';
 import { readSalesCurve } from '@/services/sales-curve';
+import { bsrTierMax } from '@/services/bsr-tiers';
 import type { SalesCurveShape } from '@/services/sales-curve-fit';
 import type { StoredProductSearchInput } from '@/api/product-search-input';
 import { runSearchRead } from './product-search-read';
@@ -112,8 +113,8 @@ export const searchStoredProducts = async <Extra = never>(
                 .limit(size + 1)
                 .offset(skip);
         if (rankPage) {
-            const maxRank = input.salesRank?.max;
-            if (maxRank !== undefined && maxRank < 50_000)
+            const tierMax = input.tiers?.length === 1 ? bsrTierMax[input.tiers[0]] : null;
+            if ((input.salesRank?.max ?? Infinity) < 50_000 || (tierMax ?? Infinity) < 50_000)
                 return await read(and(where, topTitles(products)));
             const page = rankPageIds(where, size, offset);
             return await read(sql`${products.id} = any(array(${page}))`, 0);

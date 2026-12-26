@@ -14,6 +14,21 @@ const point = sql`((h.m::bigint << 32) + (h.v::bigint + 2147483648))`;
 const unpackMinute = (packed: SQL) => sql`((${packed}) >> 32)::int`;
 const unpackValue = (packed: SQL) => sql`(((${packed}) & 4294967295) - 2147483648)::int`;
 
+const IMPROVING_TAIL = 64;
+
+const improvementPoints = (series: 's' | 'r', weekAgo: number) => {
+    const minutes = sql`${sql.identifier(series)}.keepa_minutes`;
+    const values = sql`${sql.identifier(series)}.keepa_values`;
+    return sql`
+        lateral (
+            select greatest(cardinality(${minutes}) - ${IMPROVING_TAIL - 1}, 1) as i
+        ) tail
+        cross join lateral unnest(
+            case when ${minutes}[tail.i] <= ${weekAgo} then ${minutes}[tail.i:] else ${minutes} end,
+            case when ${minutes}[tail.i] <= ${weekAgo} then ${values}[tail.i:] else ${values} end
+        ) h(m, v)`;
+};
+
 export const batchedImprovementCtes = ({
     all,
     current,
@@ -42,7 +57,7 @@ export const batchedImprovementCtes = ({
                     select
                         max(${point}) as latest,
                         max(${point}) filter (where h.m <= ${weekAgo}) as previous
-                    from unnest(s.keepa_minutes, s.keepa_values) h(m, v)
+                    from ${improvementPoints('s', weekAgo)}
                     where h.m <= ${current}
                 ) t
                 where s.product_id = any(array(select id from sample))
@@ -102,10 +117,10 @@ export const combinedSampleHistoryCtes = ({
         season_series as (
             select
                 product_id,
-                array_agg(${unpackMinute(sql`latest`)} order by ${unpackMinute(sql`latest`)}) minutes,
-                array_agg(${unpackValue(sql`latest`)} order by ${unpackMinute(sql`latest`)}) vals
+                array_agg(${unpackMinute(sql`latest`)} order by week) minutes,
+                array_agg(${unpackValue(sql`latest`)} order by week) vals
             from (
-                select distinct on (product_id, week) product_id, latest
+                select distinct on (product_id, week) product_id, week, latest
                 from season_weeks
                 where week < ${sql.raw(String(SEASONALITY_WEEKS))}
                 order by product_id, week, (latest >> 32) desc, category_id desc
@@ -131,7 +146,7 @@ export const combinedSampleHistoryCtes = ({
                     select
                         max(${point}) as latest,
                         max(${point}) filter (where h.m <= ${weekAgo}) as previous
-                    from unnest(r.keepa_minutes, r.keepa_values) h(m, v)
+                    from ${improvementPoints('r', weekAgo)}
                     where h.m <= ${current}
                 ) t
                 where r.rn > ${seasonality.sampleSize}
@@ -169,10 +184,10 @@ export const batchedSeasonalityQuery = ({
                 and s.metric = ${keepaHistoryMetricColumns.bsrMain}
         )
         select
-            array_agg(${unpackMinute(sql`latest`)} order by ${unpackMinute(sql`latest`)}) minutes,
-            array_agg(${unpackValue(sql`latest`)} order by ${unpackMinute(sql`latest`)}) vals
+            array_agg(${unpackMinute(sql`latest`)} order by week) minutes,
+            array_agg(${unpackValue(sql`latest`)} order by week) vals
         from (
-            select distinct on (product_id, week) product_id, latest
+            select distinct on (product_id, week) product_id, week, latest
             from per_week
             order by product_id, week, (latest >> 32) desc, category_id desc
         ) w
