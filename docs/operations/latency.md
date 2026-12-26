@@ -17,6 +17,9 @@ deploy, because a fresh process has cold caches.
 - Each sequential query costs a round trip to PlanetScale, about 20 ms. Use one statement per read, or run
   independent reads with `Promise.all`.
 - If `authP50` or `serverP50` grows while query plans stay the same, requests are waiting for a connection.
+- Explore counts and seasonality share one slot. A cold count took up to 4 seconds on 2026-12-25,
+  so the old 3-second queue limit forced the chart to retry. Allow 5 seconds for those reads.
+  Pages still get priority and wait at most 1 second in the queue.
 - Profile with `EXPLAIN (ANALYZE, BUFFERS)` as described in [database queries](database-queries.md).
 
 ## Agents, replayed locally

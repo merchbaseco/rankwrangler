@@ -67,6 +67,20 @@ describe('search bursts', () => {
         await Promise.all(pending);
     });
 
+    it('lets a chart wait for counts while blocked pages still expire promptly', async () => {
+        const run = createSearchQueue(1, 1000);
+        const { gate, finish } = blockRead();
+        const counts = run('a', () => gate, 'aggregate');
+        const page = run('a', () => gate);
+        const chart = run('a', async () => 'ready', 'aggregate');
+        await expect(run('b', async () => 'late')).rejects.toMatchObject({
+            code: 'SERVICE_UNAVAILABLE',
+        });
+        finish();
+        await Promise.all([counts, page]);
+        expect(await chart).toBe('ready');
+    });
+
     it('expires blocked aggregates and releases their slot on failure', async () => {
         const run = createSearchQueue(1000, 1);
         const { gate, finish } = blockRead();

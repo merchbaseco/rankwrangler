@@ -16,7 +16,7 @@ const busy = () =>
         message: 'Product search is busy. Retry shortly.',
     });
 
-export const createSearchQueue = (waitMs = 1000, aggregateWaitMs = 3000) => {
+export const createSearchQueue = (waitMs = 1000, aggregateWaitMs = 5000) => {
     const queue: Waiter[] = [];
     const active = new Map<string, number>();
     let running = 0;
