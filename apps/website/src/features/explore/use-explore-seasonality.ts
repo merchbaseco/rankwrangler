@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { api } from '@/lib/trpc';
 import type { ExploreFilters } from './explore-filters';
@@ -12,7 +11,6 @@ export const useExploreSeasonality = (filters: ExploreFilters) => {
     );
     const query = api.api.app.product.searchSeasonality.useQuery(input, {
         enabled: q.trim() !== '',
-        placeholderData: keepPreviousData,
         refetchOnWindowFocus: false,
         staleTime: 3_600_000,
     });
