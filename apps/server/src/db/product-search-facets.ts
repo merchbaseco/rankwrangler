@@ -63,7 +63,12 @@ const readBoundedFacets = async (
     return read;
 };
 
-type FacetRow = Record<string, number | null | [number[], number[]][] | undefined> & {
+type BucketMap = Record<string, number>;
+
+type FacetRow = Record<string, number | null | BucketMap | [number[], number[]][] | undefined> & {
+    bsr_buckets?: BucketMap;
+    day_buckets?: BucketMap;
+    sold_buckets?: BucketMap;
     median_bsr: number | null;
     median_sold: number | null;
     seasonality_series?: [number[], number[]][];
@@ -89,12 +94,14 @@ const readFacets = async (
 const facetResult = (row: FacetRow | undefined, now: Date) => {
     const percent = Number(row?.sample_percent ?? 100);
     const scale = percent > 0 && percent < 100 ? 100 / percent : 1;
-    const value = (name: string) => Math.round(Number(row?.[name] ?? 0) * scale);
+    const scaled = (raw: unknown) => Math.round(Number(raw ?? 0) * scale);
+    const value = (name: string) => scaled(row?.[name]);
+    const bucket = (map: BucketMap | undefined, index: number) => scaled(map?.[index]);
     const total = value('total');
     const days = facetDays(now);
     const publishedPerDay60d = days.map((day, index) => ({
         day: day.toISOString().slice(0, 10),
-        count: value(`day_${index}`),
+        count: bucket(row?.day_buckets, index),
     }));
     const recent = publishedPerDay60d.reduce((sum, day) => sum + day.count, 0);
     const compared = Number(row?.compared ?? 0);
@@ -111,10 +118,10 @@ const facetResult = (row: FacetRow | undefined, now: Date) => {
             any: value('published_any'),
         },
         niche: { has: value('niche_has'), none: value('niche_none') },
-        bsrHistogram: bsrHistogramBuckets.map((bucket, index) => ({
-            bucketMax: bucket.bucketMax,
-            count: value(`bucket_${index}`),
-            tier: bucket.tier,
+        bsrHistogram: bsrHistogramBuckets.map((entry, index) => ({
+            bucketMax: entry.bucketMax,
+            count: bucket(row?.bsr_buckets, index),
+            tier: entry.tier,
         })),
         medianBsr: row?.median_bsr ?? null,
         improving7dShare: total && compared ? Number(row?.improved ?? 0) / compared : null,
@@ -122,7 +129,7 @@ const facetResult = (row: FacetRow | undefined, now: Date) => {
         soldHistogram: SOLD_BUCKET_FLOORS.map((min, index) => ({
             min,
             max: SOLD_BUCKET_FLOORS[index + 1] ?? null,
-            count: value(`sold_${index}`),
+            count: bucket(row?.sold_buckets, index),
         })),
         publishedPerDay60d,
         publishedPerDayAvg: total ? recent / PUBLISHED_RECENT_DAYS : null,

@@ -65,6 +65,18 @@ export const scopeLimit = (scope: ProductScope) =>
 export const samplePercent = sql`select least(100, 100.0 * ${sql.raw(String(SAMPLE_SCOPE_PAGES))}
     / greatest(relpages, 1))::float8 from pg_class where oid = 'products'::regclass`;
 
+// WARNING: TABLESAMPLE alone can recycle a small buffer ring. The TID scan keeps the sampled pages hot without caching rows.
+export const warmProductSamplePages = async () => {
+    if (!(await largeTable('products', isLargeTable))) return;
+    await db.transaction(async tx => {
+        await tx.execute(sql`set local statement_timeout = '5s'`);
+        await tx.execute(sql`
+            select count(*) from ${products}
+            where ctid = any(array(select ctid from ${scopeSource('sample')} limit 100000))
+        `);
+    });
+};
+
 const largeTable = createSwrCache<boolean>({ freshMs: 60_000, staleMs: 0, maxEntries: 1 });
 const isLargeTable = async () => {
     const [table] = await db.execute<{ rows: number }>(

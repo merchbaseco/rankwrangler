@@ -23,6 +23,12 @@ export const SOLD_BUCKET_FLOORS = [
     20_000, 50_000,
 ] as const;
 
+const BSR_BUCKET_THRESHOLDS = bsrHistogramBuckets
+    .slice(1)
+    .map(bucket => bucket.min + 1)
+    .join(',');
+const SOLD_BUCKET_THRESHOLDS = SOLD_BUCKET_FLOORS.slice(1).join(',');
+
 export const productFacetStatement = ({
     base,
     exactLimit,
@@ -49,6 +55,8 @@ export const productFacetStatement = ({
     );
     const all = sql`(${grid.tier} and ${grid.published} and ${grid.niche})`;
     const days = facetDays(now);
+    const dayStart = days[0].toISOString();
+    const dayEnd = new Date(days[days.length - 1].getTime() + DAY_MS).toISOString();
     const yearStart = utcDayStart(now, 364).toISOString();
     const count = (name: string, condition: SQL) =>
         sql`count(*) filter (where ${condition})::int ${sql.identifier(name)}`;
@@ -58,8 +66,9 @@ export const productFacetStatement = ({
     const withinLimit = exactLimit === undefined
         ? sql`true`
         : sql`(select count(*) from matched) <= ${exactLimit}`;
+    const active = sql`${all} and ${withinLimit}`;
     const history = {
-        all: sql`${all} and ${withinLimit}`,
+        all: active,
         current,
         weekAgo,
         improvingSampleSize: IMPROVING_SAMPLE_SIZE,
@@ -85,6 +94,27 @@ export const productFacetStatement = ({
                 ${products.hasNiche} has_niche
             from ${scopeSource(scope)} where ${base ?? sql`true`} ${limit}
         ),
+        bsr_counts as (
+            select width_bucket(bsr, array[${sql.raw(BSR_BUCKET_THRESHOLDS)}]::int[]) idx,
+                count(*)::int cnt
+            from matched
+            where ${active} and bsr > 0
+            group by 1
+        ),
+        day_counts as (
+            select (first_available::date - ${dayStart}::date) idx, count(*)::int cnt
+            from matched
+            where ${active} and first_available >= ${dayStart}::timestamp
+                and first_available < ${dayEnd}::timestamp
+            group by 1
+        ),
+        sold_counts as (
+            select width_bucket(sold, array[${sql.raw(SOLD_BUCKET_THRESHOLDS)}]::int[]) idx,
+                count(*)::int cnt
+            from matched
+            where ${active} and sold >= 0
+            group by 1
+        ),
         ${historyCtes}
         select
             ${count('total', all)},
@@ -97,46 +127,14 @@ export const productFacetStatement = ({
                 ),
                 sql`, `
             )},
-            ${count('published_last60d', sql`${grid.tier} and ${grid.niche} and first_available >= ${days[0].toISOString()}::timestamp`)},
+            ${count('published_last60d', sql`${grid.tier} and ${grid.niche} and first_available >= ${dayStart}::timestamp`)},
             ${count('published_last_year', sql`${grid.tier} and ${grid.niche} and first_available >= ${yearStart}::timestamp`)},
             ${count('published_any', sql`${grid.tier} and ${grid.niche}`)},
             ${count('niche_has', sql`${grid.tier} and ${grid.published} and has_niche`)},
             ${count('niche_none', sql`${grid.tier} and ${grid.published} and not has_niche`)},
-            ${sql.join(
-                bsrHistogramBuckets.map((bucket, index) =>
-                    count(
-                        `bucket_${index}`,
-                        sql`${all} and bsr > ${sql.raw(String(bucket.min))}${
-                            bucket.open
-                                ? sql``
-                                : sql` and bsr <= ${sql.raw(String(bucket.bucketMax))}`
-                        }`
-                    )
-                ),
-                sql`, `
-            )},
-            ${sql.join(
-                days.map((day, index) =>
-                    count(
-                        `day_${index}`,
-                        sql`${all} and first_available >= ${day.toISOString()}::timestamp
-                            and first_available < ${day.toISOString()}::timestamp + interval '1 day'`
-                    )
-                ),
-                sql`, `
-            )},
-            ${sql.join(
-                SOLD_BUCKET_FLOORS.map((floor, index) => {
-                    const next = SOLD_BUCKET_FLOORS[index + 1];
-                    return count(
-                        `sold_${index}`,
-                        sql`${all} and sold >= ${sql.raw(String(floor))}${
-                            next === undefined ? sql`` : sql` and sold < ${sql.raw(String(next))}`
-                        }`
-                    );
-                }),
-                sql`, `
-            )},
+            coalesce((select jsonb_object_agg(idx, cnt) from bsr_counts), '{}'::jsonb) bsr_buckets,
+            coalesce((select jsonb_object_agg(idx, cnt) from day_counts), '{}'::jsonb) day_buckets,
+            coalesce((select jsonb_object_agg(idx, cnt) from sold_counts), '{}'::jsonb) sold_buckets,
             round(percentile_cont(0.5) within group (order by bsr)
                 filter (where ${all} and bsr >= 1))::int median_bsr,
             round(percentile_cont(0.5) within group (order by sold)

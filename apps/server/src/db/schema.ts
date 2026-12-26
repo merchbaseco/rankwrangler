@@ -170,6 +170,9 @@ export const productHistorySeries = pgTable(
         pk: primaryKey({
             columns: [table.productId, table.source, table.metric, table.categoryId],
         }),
+        keepaBsrIdx: index('product_history_series_keepa_bsr_idx')
+            .on(table.productId)
+            .where(sql`${table.source} = 'keepa' and ${table.metric} = 'bsr_main'`),
     })
 );
 

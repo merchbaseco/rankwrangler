@@ -16,6 +16,9 @@ const unpackValue = (packed: SQL) => sql`(((${packed}) & 4294967295) - 214748364
 
 const IMPROVING_TAIL = 64;
 
+// WARNING: A generic plan needs the literal metric to use the partial history index.
+const mainRank = sql`s.source = 'keepa' and s.metric = ${keepaHistoryMetricColumns.bsrMain}`.inlineParams();
+
 const improvementPoints = (series: 's' | 'r', weekAgo: number) => {
     const minutes = sql`${sql.identifier(series)}.keepa_minutes`;
     const values = sql`${sql.identifier(series)}.keepa_values`;
@@ -61,8 +64,7 @@ export const batchedImprovementCtes = ({
                     where h.m <= ${current}
                 ) t
                 where s.product_id = any(array(select id from sample))
-                    and s.source = 'keepa'
-                    and s.metric = ${keepaHistoryMetricColumns.bsrMain}
+                    and ${mainRank}
                 group by s.product_id
             ) per_product
             where cur_v >= 0 and prev_v >= 0
@@ -97,8 +99,7 @@ export const combinedSampleHistoryCtes = ({
             from product_history_series s
             join sample on sample.id = s.product_id
             where s.product_id = any(array(select id from sample))
-                and s.source = 'keepa'
-                and s.metric = ${keepaHistoryMetricColumns.bsrMain}
+                and ${mainRank}
         ),
         season_weeks as materialized (
             select r.product_id, r.category_id, w.week, w.latest, w.previous
@@ -180,8 +181,7 @@ export const batchedSeasonalityQuery = ({
                 group by 1
             ) w
             where s.product_id = any(array(select id from sample))
-                and s.source = 'keepa'
-                and s.metric = ${keepaHistoryMetricColumns.bsrMain}
+                and ${mainRank}
         )
         select
             array_agg(${unpackMinute(sql`latest`)} order by week) minutes,

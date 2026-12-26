@@ -48,6 +48,8 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
         await insertProduct('B0TEXT0006', { title: null });
         await insertProduct('B0TEXT0007', { title: 'Scamping Sweatshirt 3D 007' });
         await insertProduct('B0TEXT0008', { title: "Café naïve T-Shirt don't foo_bar rock & roll" });
+        await insertProduct('B0TEXT0009', { title: '<img alt=" blue shirt design ">' });
+        await insertProduct('B0TEXT0010', { title: '1e5shirt shirt.example.com' });
         const [query] = await db
             .insert(catalogQueries)
             .values({
@@ -71,6 +73,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
             ...['fishing', 'shirt', 'camping', 'Fishing shirt', '3d 007', 'B0TEXT0006', 'café', 't-shirt', "don't", 'foo_bar', 'rock & roll'].map(term => ({ term })),
             { term: 'B0TEXT0005' },
             { term: 'fishing', excludeWords: ['grandpa'] },
+            { excludeWords: ['shirt'] },
         ]) {
             const expected = await ids(input, 'lookup');
             expect(await ids(input, 'row')).toEqual(expected);

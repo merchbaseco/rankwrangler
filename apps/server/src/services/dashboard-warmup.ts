@@ -9,8 +9,9 @@ import {
     keywordDirectoryFacetsInput,
 } from '@/api/keyword-directory-input';
 import { appProductSearchInput, productSearchFacetsInput } from '@/api/product-search-input';
-import { runInteractive } from '@/db/index';
+import { runBackground, runInteractive } from '@/db/index';
 import { readKeywordDirectoryWithDetail } from '@/db/keyword-directory';
+import { warmProductSamplePages } from '@/db/product-search-scope';
 import {
     readCachedKeywordDirectoryFacets,
     readCachedProductSearchFacets,
@@ -27,7 +28,9 @@ export const scheduleStartupWarmup = (warmSigningKeys: () => Promise<void>) => {
         );
     }
     setTimeout(() => {
-        warmDashboard().catch(error => console.error('[Server] Dashboard warm-up failed:', error));
+        warmDashboard()
+            .then(() => runBackground(warmProductSamplePages))
+            .catch(error => console.error('[Server] Dashboard warm-up failed:', error));
     }, DASHBOARD_WARM_DELAY_MS).unref();
 };
 

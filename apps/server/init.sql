@@ -58,7 +58,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- product_facet_values, product_facets,
 -- product_ingest_queue, keepa_history_refresh_queue (scheduled and read-triggered on-demand
 -- priority rows), product_history_imports,
--- product_history_series (compact Keepa series, each with its stored lowest point),
+-- product_history_series (compact Keepa series with stored lows and a partial main rank index by product),
 -- keepa_categories,
 --
 -- operations, event_logs (kept thirty days), event_log_counts and event_log_count_state (per-bucket
