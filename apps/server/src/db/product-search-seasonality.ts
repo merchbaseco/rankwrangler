@@ -55,7 +55,8 @@ const readSampledBsrSeries = async (input: ProductSearchFacetsInput, now: Date, 
         ) h
         where h.m <= ${end}
             and (h.next_m is null or (h.next_m > ${start} and h.next_m / ${day} > h.m / ${day}))
-        group by s.product_id`)
+        group by s.product_id`),
+        'aggregate'
     );
     return rows.map(row => ({ keepaMinutes: row.minutes, values: row.vals }));
 };

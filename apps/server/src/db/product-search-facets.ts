@@ -49,7 +49,7 @@ const readFacets = async (
         await tx.execute<Record<string, number | null>>(
             productFacetStatement({ base, input, limit, now, scope })
         );
-    const [row] = owner ? await runSearchRead(owner, load) : await load(db);
+    const [row] = owner ? await runSearchRead(owner, load, 'aggregate') : await load(db);
     const percent = Number(row?.sample_percent ?? 100);
     const scale = percent > 0 && percent < 100 ? 100 / percent : 1;
     const value = (name: string) => Math.round(Number(row?.[name] ?? 0) * scale);
