@@ -1,5 +1,9 @@
-import { type SQL, sql } from 'drizzle-orm';
-import type { ProductCatalogFilterInput } from '@/api/product-search-input';
+import { sql } from 'drizzle-orm';
+import type {
+    ProductCatalogFilterInput,
+    ProductSearchFacetsInput,
+} from '@/api/product-search-input';
+import { createSwrCache } from '@/utils/swr-cache';
 import { db } from './index';
 import { products } from './product-schema';
 import { productSearchFilters } from './product-search-filters';
@@ -11,16 +15,36 @@ const SAMPLE_SEED = 17;
 
 export type ProductScope = 'all' | 'sample';
 
-export const chooseProductScope = async (
-    input: ProductCatalogFilterInput,
+const planScope = async (
+    input: ProductSearchFacetsInput,
     now: Date,
     filter: 'base' | 'where'
 ): Promise<ProductScope> => {
     const text = await chooseTextForm(input);
     if (text === 'row') return 'sample';
-    const plan = await planProductRead(productSearchFilters(input, now, text)[filter]);
-    return !plan.scansTable && plan.rows <= EXACT_SCOPE_ROWS ? 'all' : 'sample';
+    const where = productSearchFilters(input, now, text)[filter];
+    const [row] = await db.execute<{ 'QUERY PLAN': [{ Plan: PlanNode }] }>(
+        sql`explain (format json) select 1 from ${products} where ${where ?? sql`true`}`
+    );
+    const root = row?.['QUERY PLAN']?.[0]?.Plan;
+    if ((root?.['Plan Rows'] ?? 0) > EXACT_SCOPE_ROWS) return 'sample';
+    if (root && !scansProducts(root)) return 'all';
+    return (await largeTable('products', isLargeTable)) ? 'sample' : 'all';
 };
+
+export const createScopeReader = (plan = planScope) => {
+    const shared = createSwrCache<ProductScope>({ freshMs: 1000, staleMs: 0, maxEntries: 200 });
+    return (input: ProductSearchFacetsInput, now: Date, filter: 'base' | 'where') => {
+        const { tiers, published, niche, ...base } = input;
+        const narrowed =
+            filter === 'where' && (tiers.length > 0 || published !== 'any' || niche !== 'any');
+        const day = published === 'any' ? null : now.toISOString().slice(0, 10);
+        const key = narrowed ? [base, tiers, published, day, niche] : [base];
+        return shared(JSON.stringify(key), () => plan(input, now, narrowed ? 'where' : 'base'));
+    };
+};
+
+export const chooseProductScope = createScopeReader();
 
 export const scopeFilters = (input: ProductCatalogFilterInput, now: Date, scope: ProductScope) =>
     productSearchFilters(input, now, scope === 'sample' ? 'row' : 'lookup');
@@ -36,20 +60,12 @@ export const scopeLimit = (scope: ProductScope) =>
 export const samplePercent = sql`select least(100, 100.0 * ${sql.raw(String(SAMPLE_SCOPE_PAGES))}
     / greatest(relpages, 1))::float8 from pg_class where oid = 'products'::regclass`;
 
-export const planProductRead = async (where: SQL | undefined) => {
-    const [[row], [table]] = await Promise.all([
-        db.execute<{ 'QUERY PLAN': [{ Plan: PlanNode }] }>(
-            sql`explain (format json) select 1 from ${products} where ${where ?? sql`true`}`
-        ),
-        db.execute<{ rows: number }>(
-            sql`select reltuples::float8 "rows" from pg_class where oid = 'products'::regclass`
-        ),
-    ]);
-    const root = row?.['QUERY PLAN']?.[0]?.Plan;
-    return {
-        rows: Math.round(root?.['Plan Rows'] ?? 0),
-        scansTable: Number(table?.rows ?? 0) > SMALL_TABLE_ROWS && (!root || scansProducts(root)),
-    };
+const largeTable = createSwrCache<boolean>({ freshMs: 60_000, staleMs: 0, maxEntries: 1 });
+const isLargeTable = async () => {
+    const [table] = await db.execute<{ rows: number }>(
+        sql`select reltuples::float8 "rows" from pg_class where oid = 'products'::regclass`
+    );
+    return Number(table?.rows ?? 0) > SMALL_TABLE_ROWS;
 };
 
 const SMALL_TABLE_ROWS = 100_000;

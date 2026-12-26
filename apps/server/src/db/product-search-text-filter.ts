@@ -1,6 +1,7 @@
 import { and, eq, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ProductCatalogFilterInput } from '@/api/product-search-input';
+import { createSwrCache } from '@/utils/swr-cache';
 import { db } from './index';
 import { products } from './product-schema';
 import { productSearchDocument, titleVector } from './product-search-document';
@@ -30,17 +31,20 @@ export const productSearchTextFilter = (
     return { where: and(...conditions), relevance };
 };
 
-export const estimateTextMatches = async (input: ProductCatalogFilterInput) => {
-    if (!input.term) return null;
+const textEstimates = createSwrCache<number>({ freshMs: 1000, staleMs: 0, maxEntries: 200 });
+
+const estimateTextMatches = async (term: string) => {
     const [plan] = await db.execute<{ 'QUERY PLAN': [{ Plan: { 'Plan Rows': number } }] }>(sql`
         explain (format json) select 1 from ${products}
-        where ${productSearchDocument(products)} @@ plainto_tsquery('simple', ${input.term})`);
+        where ${productSearchDocument(products)} @@ plainto_tsquery('simple', ${term})`);
     return Math.round(plan?.['QUERY PLAN']?.[0]?.Plan?.['Plan Rows'] ?? 0);
 };
 
 export const chooseTextForm = async (input: ProductCatalogFilterInput) => {
-    const matches = await estimateTextMatches(input);
-    return matches !== null && matches > TEXT_LOOKUP_LIMIT ? 'row' : 'lookup';
+    const { term } = input;
+    if (!term) return 'lookup';
+    const matches = await textEstimates(term, () => estimateTextMatches(term));
+    return matches > TEXT_LOOKUP_LIMIT ? 'row' : 'lookup';
 };
 
 const lookupMatch = (input: ProductCatalogFilterInput, query: SQL) => {
