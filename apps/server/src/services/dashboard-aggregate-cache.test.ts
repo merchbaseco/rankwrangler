@@ -20,7 +20,7 @@ describe('Explore aggregate pairing', () => {
         expect(reads).toBe(2);
     });
 
-    it('keeps owners, filters, rank cutoffs and narrowed chart searches separate', async () => {
+    it('keeps owners, filters and rank cutoffs separate', async () => {
         let reads = 0;
         const read = createAggregatePair(plan, async () => ++reads);
         const narrowed = productSearchFacetsInput.parse({ term: 'shirt', niche: 'has' });
@@ -30,9 +30,45 @@ describe('Explore aggregate pairing', () => {
             read('seasonality', { ...filters, excludeBrands: ['Other'] }, at, 'one'),
             read('seasonality', filters, new Date(at.getTime() + 1000), 'one'),
             read('facets', narrowed, at, 'one'),
-            read('seasonality', narrowed, at, 'one'),
         ]);
         expect(reads).toBe(0);
+    });
+
+    it('shares filtered reads only when both populations use the repeatable sample', async () => {
+        for (const grid of [{ niche: 'has' }, { published: 'last60d' }, { tiers: ['steady'] }]) {
+            const input = productSearchFacetsInput.parse({ ...filters, ...grid });
+            for (const base of ['sample', 'all'] as const) {
+                for (const where of ['sample', 'all'] as const) {
+                    let reads = 0;
+                    const read = createAggregatePair(
+                        async (_, __, filter) => (filter === 'base' ? base : where),
+                        async () => ++reads
+                    );
+                    const facets = () => read('facets', input, at, 'one');
+                    const chart = () => read('seasonality', input, at, 'one');
+                    const shared = base === 'sample' && where === 'sample';
+                    expect(await Promise.all([facets(), chart()])).toEqual(
+                        shared ? [1, 1] : [undefined, undefined]
+                    );
+                    expect(await Promise.all([chart(), facets()])).toEqual(
+                        shared ? [2, 2] : [undefined, undefined]
+                    );
+                    expect(reads).toBe(shared ? 2 : 0);
+                }
+            }
+        }
+    });
+
+    it('lets each side plan independently if the narrowed plan fails', async () => {
+        const input = productSearchFacetsInput.parse({ ...filters, niche: 'has' });
+        const read = createAggregatePair(async (_, __, filter) => {
+            if (filter === 'where') throw new Error('chart plan failed');
+            return 'sample';
+        }, async () => 1);
+        expect(await Promise.all([
+            read('seasonality', input, at, 'one'),
+            read('facets', input, at, 'one'),
+        ])).toEqual([undefined, undefined]);
     });
 
     it('frees a failed pair, falls back independently and respects overload rejection', async () => {

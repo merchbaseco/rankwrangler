@@ -11,7 +11,7 @@ type Pending<T> = {
 };
 
 export const createAggregatePair = <T>(
-    plan: (input: ProductSearchFacetsInput, at: Date, filter: 'base') => Promise<ProductScope>,
+    plan: (input: ProductSearchFacetsInput, at: Date, filter: 'base' | 'where') => Promise<ProductScope>,
     readCombined: (
         input: ProductSearchFacetsInput,
         at: Date,
@@ -22,21 +22,32 @@ export const createAggregatePair = <T>(
     const pending = new Map<string, Pending<T>>();
 
     return async (request: Request, input: ProductSearchFacetsInput, at: Date, owner: string) => {
-        if (!input.term || hasGridFilters(input)) return undefined;
+        if (!input.term) return undefined;
         const key = JSON.stringify([owner, input, lastKeepaMinuteAt(at)]);
         const existing = pending.get(key);
         if (existing) {
             if (existing.request !== request) existing.paired = true;
             return existing.result;
         }
+        const narrowed = hasGridFilters(input);
+        const filter = narrowed && request === 'seasonality' ? 'where' : 'base';
         const entry: Pending<T> = {
             request,
             paired: false,
-            result: plan(input, at, 'base')
+            result: plan(input, at, filter)
+                .catch(error => {
+                    if (!narrowed || error instanceof TRPCError) throw error;
+                    return undefined;
+                })
                 .finally(() => pending.delete(key))
                 .then(async scope => {
-                    if (!entry.paired) return undefined;
+                    if (!scope || !entry.paired) return undefined;
                     try {
+                        if (narrowed) {
+                            const other = filter === 'base' ? 'where' : 'base';
+                            if (scope !== 'sample' || (await plan(input, at, other)) !== 'sample')
+                                return undefined;
+                        }
                         return await readCombined(input, at, owner, scope);
                     } catch (error) {
                         if (error instanceof TRPCError && error.code === 'SERVICE_UNAVAILABLE')
