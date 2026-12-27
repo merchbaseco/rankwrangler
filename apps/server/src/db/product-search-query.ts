@@ -5,6 +5,9 @@ import { products } from './product-schema';
 import { salesTitles, topTitles } from './product-search-tiers';
 
 const PROBE_ROWS = 6_000;
+const DENSE_TITLE_ROWS = 250_000;
+const RANKS_PER_RESULT = 2_000;
+const MAX_WINDOW = 600_000;
 type RankCursor = { id: string; value: string | null } | null;
 
 const rankStart = (input: StoredProductSearchInput, cursor: RankCursor) => {
@@ -26,8 +29,10 @@ export const rankProbe = async (
     if (!input.term || need > PROBE_ROWS || input.brands.length || input.facets.length) return;
     const { start, includeLow } = rankStart(input, cursor);
     if (cursor?.value !== null && start < 100_000) return;
-    const dated = (input.published && input.published !== 'any') || input.firstAvailableAt;
-    if ((await estimate(input.term)) < (dated ? 100_000 : 25_000)) return;
+    const matches = await estimate(input.term);
+    if (matches < 25_000) return;
+    if (cursor?.value !== null && matches < DENSE_TITLE_ROWS)
+        return rankWindow(input, { start, includeLow, matches, need });
 
     const bsr = products.rootCategoryBsr;
     const id = products.id;
@@ -43,6 +48,24 @@ export const rankProbe = async (
     if (includeLow && cursor?.value !== null)
         return sql`${scan(sql`${bsr} <= 0`)} union all ${scan(lower)} ${bound}`;
     return scan(lower);
+};
+
+// WARNING: An inner LIMIT prevents Postgres from intersecting the title and rank indexes.
+const rankWindow = (
+    input: StoredProductSearchInput,
+    { start, includeLow, matches, need }: ReturnType<typeof rankStart> & { matches: number; need: number }
+) => {
+    const sparse = start < 1_000_000 || input.published === 'last60d' || matches < 100_000;
+    const width = Math.min(MAX_WINDOW, Math.max(sparse ? 300_000 : 100_000, (need - 1) * RANKS_PER_RESULT));
+    const market = sql`${products.marketplaceId} = ${input.marketplaceId}`;
+    const bsr = products.rootCategoryBsr;
+    const low = includeLow
+        ? sql`select * from ${products} where ${market} and ${bsr} <= 0 union all`
+        : sql``;
+    const end = Math.min(2_147_483_647, start + width - 1);
+    const range = sql`${bsr} between ${start} and ${end}`;
+    const partial = end < 1_000_000 ? sql`and ${bsr} < 1000000 and ${salesTitles(products)}` : sql``;
+    return sql`${low} select * from ${products} where ${market} and ${range} ${partial}`;
 };
 
 export const probedPageIds = (probe: SQL, where: SQL | undefined, size: number, offset: number) => {

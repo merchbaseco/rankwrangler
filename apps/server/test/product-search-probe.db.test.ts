@@ -14,9 +14,9 @@ const input = appProductSearchInput.parse({
     includeOfficialBrands: true,
 });
 const where = productSearchFilters(input, new Date(), 'rankPage').where;
-const page = async (offset: number, afterNull?: string) => {
+const page = async (offset: number, afterNull?: string, matches = 1_700_000) => {
     const cursor = afterNull ? { id: afterNull, value: null } : null;
-    const probe = await rankProbe(input, cursor, offset + 3, async () => 1_700_000);
+    const probe = await rankProbe(input, cursor, offset + 3, async () => matches);
     if (!probe) throw new Error('Expected a broad ranked search');
     const after = afterNull ? sql`root_category_bsr is null and id > ${afterNull}` : undefined;
     const ids = probedPageIds(probe, and(where, after), 2, offset);
@@ -50,6 +50,23 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('ranked title probe
         expect(await page(2)).toEqual(['B000000003', 'B000000004', 'B000000005']);
         expect(await page(4)).toEqual(['B000000005', 'B000000006', 'B000000007']);
         expect(await page(0, values[6].id)).toEqual(['B000000007', 'B000000008', 'B000000009']);
+        for (const offset of [0, 2, 4]) {
+            expect(await page(offset, undefined, 180_000)).toEqual(await page(offset));
+        }
+    });
+
+    it('crosses a sparse rank window without losing the boundary or the next page', async () => {
+        const ranks = [1_000_001, 1_050_000, 1_100_000, 1_100_001, 2_000_000, null];
+        await db.insert(products).values(ranks.map((rootCategoryBsr, i) => ({
+            marketplaceId: market,
+            asin: `B00000000${i}`,
+            title: 'Shirt',
+            isMerchListing: true,
+            rootCategoryBsr,
+        })));
+        expect(await page(0, undefined, 180_000)).toEqual(['B000000000', 'B000000001', 'B000000002']);
+        expect(await page(2, undefined, 180_000)).toEqual(['B000000002', 'B000000003', 'B000000004']);
+        expect(await page(4, undefined, 180_000)).toEqual(['B000000004', 'B000000005']);
     });
 
     it('falls back when a matching rank lies past a long run of unrelated titles', async () => {

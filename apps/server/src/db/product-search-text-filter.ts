@@ -74,7 +74,12 @@ const lookupMatch = (input: ProductCatalogFilterInput, query: SQL) => {
 const titleMatch = (term: string, match: SQL, form: ProductTextForm) => {
     if (form !== 'sample' || !/^[a-z0-9]+(?: +[a-z0-9]+)*$/i.test(term)) return match;
     const longest = term.split(/ +/).reduce((a, b) => (a.length >= b.length ? a : b));
-    const title = sql`lower(coalesce(${products.title}, ''))`;
+    const title = sql`(case
+        when getdatabaseencoding() = 'UTF8'
+            and lower('ABCDEFGHIJKLMNOPQRSTUVWXYZ') = 'abcdefghijklmnopqrstuvwxyz'
+            and octet_length(${products.title}) = char_length(${products.title})
+        then lower(${products.title} collate "C")
+        else lower(coalesce(${products.title}, '')) end)`;
     const contains = sql`strpos(${title}, lower(${longest})) > 0`;
     if (!/^[a-z]+$/i.test(term)) return sql`(${contains} and ${match})`;
 

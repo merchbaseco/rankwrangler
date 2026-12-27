@@ -50,27 +50,26 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
         await insertProduct('B0TEXT0008', { title: "Café naïve T-Shirt don't foo_bar rock & roll" });
         await insertProduct('B0TEXT0009', { title: '<img alt=" blue shirt design ">' });
         await insertProduct('B0TEXT0010', { title: '1e5shirt shirt.example.com' });
+        await insertProduct('B0TEXT0011', { title: 'Vintage-Style, Retro (T-Shirt)!' });
+        await insertProduct('B0TEXT0012', { title: 'T-Shirts & Sweatshirts 1e+5shirt 1e-5shirt' });
+        await insertProduct('B0TEXT0013', { title: '~shirt' });
+        await insertProduct('B0TEXT0014', { title: `King ${'a '.repeat(1050)}shirt` });
         const [query] = await db
             .insert(catalogQueries)
-            .values({
-                source: 'keepa',
-                marketplaceId: market,
-                normalizedTerm: 'fishing',
-                displayTerm: 'fishing',
-            })
+            .values({ source: 'keepa', marketplaceId: market, normalizedTerm: 'fishing', displayTerm: 'fishing' })
             .returning({ id: catalogQueries.id });
         await db.insert(keywordProducts).values({
-            queryId: query.id,
-            productId: member,
-            firstObservedAt: NOW,
-            lastObservedAt: NOW,
+            queryId: query.id, productId: member, firstObservedAt: NOW, lastObservedAt: NOW,
         });
         const ids = async (input: object, form: 'lookup' | 'row' | 'sample') =>
             db.execute<{ id: string }>(sql`select id from products
                 where ${productSearchFilters(productSearchFacetsInput.parse(input), NOW, form).where}
                 order by id`);
         for (const input of [
-            ...['fishing', 'shirt', 'camping', 'Fishing shirt', '3d 007', 'B0TEXT0006', 'café', 't-shirt', "don't", 'foo_bar', 'rock & roll'].map(term => ({ term })),
+            ...[
+                'fishing', 'shirt', 'vintage', 'ViNTAGE shirt', 'king', 'camping', 'Fishing shirt',
+                '3d 007', 'B0TEXT0006', 'café', 't-shirt', "don't", 'foo_bar', 'rock & roll',
+            ].map(term => ({ term })),
             { term: 'B0TEXT0005' },
             { term: 'fishing', excludeWords: ['grandpa'] },
             { excludeWords: ['shirt'] },
