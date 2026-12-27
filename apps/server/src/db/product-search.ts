@@ -4,7 +4,7 @@ import { bsrTierMax } from '@/services/bsr-tiers';
 import type { SalesCurveShape } from '@/services/sales-curve-fit';
 import type { StoredProductSearchInput } from '@/api/product-search-input';
 import { runSearchRead } from './product-search-read';
-import { rankPageIds } from './product-search-query';
+import { probedPageIds, rankPageIds, rankProbe } from './product-search-query';
 import { hasTieredSearchTerm, searchTiers, topTitles } from './product-search-tiers';
 import { getMarketplaceCurrencyCode } from './product/marketplace-currency';
 import { products } from './product-schema';
@@ -20,7 +20,7 @@ import {
     monthlySalesSortColumn,
     relevanceColumn,
 } from './product-search-ranking';
-import { chooseTextForm } from './product-search-text-filter';
+import { chooseTextForm, estimateTitleMatches } from './product-search-text-filter';
 
 export type ProductExtraColumn<T> = (product: { id: SQL; marketplaceId: SQL; asin: SQL }) => SQL<T>;
 
@@ -116,7 +116,12 @@ export const searchStoredProducts = async <Extra = never>(
             const tierMax = input.tiers?.length === 1 ? bsrTierMax[input.tiers[0]] : null;
             if ((input.salesRank?.max ?? Infinity) < 50_000 || (tierMax ?? Infinity) < 50_000)
                 return await read(and(where, topTitles(products)));
-            const page = rankPageIds(where, size, offset);
+            const probe = await rankProbe(input, sort.cursor, size + 1 + offset, term =>
+                estimateTitleMatches(tx, term)
+            );
+            const page = probe
+                ? probedPageIds(probe, where, size, offset)
+                : rankPageIds(where, size, offset);
             return await read(sql`${products.id} = any(array(${page}))`, 0);
         }
         for (const tier of searchTiers(input, fit)) {

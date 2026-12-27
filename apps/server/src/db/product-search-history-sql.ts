@@ -17,7 +17,7 @@ const unpackValue = (packed: SQL) => sql`(((${packed}) & 4294967295) - 214748364
 const IMPROVING_TAIL = 64;
 
 // WARNING: A generic plan needs the literal metric to use the partial history index.
-const mainRank = sql`s.source = 'keepa' and s.metric = ${keepaHistoryMetricColumns.bsrMain}`.inlineParams();
+export const mainRank = sql`s.source = 'keepa' and s.metric = ${keepaHistoryMetricColumns.bsrMain}`.inlineParams();
 
 const improvementPoints = (series: 's' | 'r', weekAgo: number) => {
     const minutes = sql`${sql.identifier(series)}.keepa_minutes`;

@@ -38,17 +38,24 @@ export const productSearchTextFilter = (
 
 const textEstimates = createSwrCache<number>({ freshMs: 1000, staleMs: 0, maxEntries: 200 });
 
-const estimateTextMatches = async (term: string) => {
-    const [plan] = await db.execute<{ 'QUERY PLAN': [{ Plan: { 'Plan Rows': number } }] }>(sql`
+const titleEstimates = createSwrCache<number>({ freshMs: 1000, staleMs: 0, maxEntries: 200 });
+
+const estimateQueryMatches = async (tx: Pick<typeof db, 'execute'>, vector: SQL, term: string) => {
+    const [plan] = await tx.execute<{ 'QUERY PLAN': [{ Plan: { 'Plan Rows': number } }] }>(sql`
         explain (format json) select 1 from ${products}
-        where ${productSearchDocument(products)} @@ plainto_tsquery('simple', ${term})`);
+        where ${vector} @@ plainto_tsquery('simple', ${term})`);
     return Math.round(plan?.['QUERY PLAN']?.[0]?.Plan?.['Plan Rows'] ?? 0);
 };
+
+export const estimateTitleMatches = (tx: Pick<typeof db, 'execute'>, term: string) =>
+    titleEstimates(term, () => estimateQueryMatches(tx, titleVector(products.title), term));
 
 export const chooseTextForm = async (input: ProductCatalogFilterInput) => {
     const { term } = input;
     if (!term) return 'lookup';
-    const matches = await textEstimates(term, () => estimateTextMatches(term));
+    const matches = await textEstimates(term, () =>
+        estimateQueryMatches(db, productSearchDocument(products), term)
+    );
     return matches > TEXT_LOOKUP_LIMIT ? 'row' : 'lookup';
 };
 

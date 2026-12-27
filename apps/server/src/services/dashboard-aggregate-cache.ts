@@ -1,9 +1,11 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import type { ProductSearchFacetsInput } from '@/api/product-search-input';
 import { TRPCError } from '@trpc/server';
 import { hasGridFilters, type ProductScope } from '@/db/product-search-scope';
 import { lastKeepaMinuteAt } from './keepa-history-series';
 
 type Request = 'facets' | 'seasonality';
+const PAIR_WAIT_MS = 15;
 type Pending<T> = {
     request: Request;
     paired: boolean;
@@ -39,7 +41,11 @@ export const createAggregatePair = <T>(
                     if (!narrowed || error instanceof TRPCError) throw error;
                     return undefined;
                 })
-                .finally(() => pending.delete(key))
+                .finally(async () => {
+                    // WARNING: A cached plan can finish before the other HTTP request gets an event loop turn.
+                    if (!entry.paired) await delay(PAIR_WAIT_MS);
+                    pending.delete(key);
+                })
                 .then(async scope => {
                     if (!scope || !entry.paired) return undefined;
                     try {

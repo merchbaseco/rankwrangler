@@ -141,6 +141,8 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('stored Merch resea
         await insertProduct('B000000001', { brand: '  Official   Brand  ' });
         await insertProduct('B000000002', { brand: 'Official Brand Fans' });
         await insertProduct('B000000003', { brand: null });
+        await insertProduct('B000000004', { brand: ' Official Brand ' });
+        await insertProduct('B000000005', { brand: 'Official\tBrand' });
         await db.insert(officialBrands).values({
             marketplaceId: market,
             normalizedBrand: 'official brand',
@@ -151,7 +153,9 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('stored Merch resea
         expect(new Set((await search({})).items.map(item => item.asin))).toEqual(
             new Set(['B000000002', 'B000000003'])
         );
-        expect((await search({ includeOfficialBrands: true })).items).toHaveLength(3);
+        const ranked = await search({ term: 'shirt', sort: 'salesRankAsc' });
+        expect(ranked.items.map(item => item.asin).sort()).toEqual(['B000000002', 'B000000003']);
+        expect((await search({ includeOfficialBrands: true })).items).toHaveLength(5);
         expect(
             (await search({ brands: ['Official Brand Fans'] })).items.map(item => item.asin)
         ).toEqual(['B000000002']);

@@ -1,6 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 import { db } from '@/db/index';
-import { keepaHistoryMetricColumns } from '@/services/keepa-history-metrics';
+import { mainRank } from '@/db/product-search-history-sql';
 import { keepaHistoryPointAt, lastKeepaMinuteAt } from '@/services/keepa-history-series';
 import { enrichmentKey } from './product-stored-enrichment';
 
@@ -23,8 +23,7 @@ export const bsrSparklinePointsColumn = (productId: SQL, now: Date) => {
             select h.m, h.v, lead(h.m) over (order by h.ord) next_m
             from unnest(w.minutes, w.vals) with ordinality h(m,v,ord)
         ) h
-        where s.product_id=${productId} and s.source='keepa'
-            and s.metric=${keepaHistoryMetricColumns.bsrMain}
+        where s.product_id=${productId} and ${mainRank}
             and h.m<=${end} and (h.m>${start} or h.next_m is null or h.next_m>${start})
             and ${sampledPoint(start)}
     ), '[]'::jsonb)`;

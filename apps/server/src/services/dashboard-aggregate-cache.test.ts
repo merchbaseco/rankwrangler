@@ -34,6 +34,16 @@ describe('Explore aggregate pairing', () => {
         expect(reads).toBe(0);
     });
 
+    it('shares a cached plan across separate request callbacks without retaining results', async () => {
+        let reads = 0;
+        const read = createAggregatePair(plan, async () => ++reads);
+        const first = read('facets', filters, at, 'one');
+        await new Promise<void>(resolve => setImmediate(resolve));
+        const second = read('seasonality', filters, at, 'one');
+        expect(await Promise.all([first, second])).toEqual([1, 1]);
+        expect(await read('facets', filters, at, 'one')).toBeUndefined();
+    });
+
     it('shares filtered reads only when both populations use the repeatable sample', async () => {
         for (const grid of [{ niche: 'has' }, { published: 'last60d' }, { tiers: ['steady'] }]) {
             const input = productSearchFacetsInput.parse({ ...filters, ...grid });

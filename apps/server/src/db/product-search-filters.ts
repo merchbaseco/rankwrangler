@@ -85,7 +85,10 @@ export const productSearchFilters = (
 
 const officialBrandExclusion = (marketplaceId: string, form: 'antiJoin' | 'array') => {
     if (form === 'array') {
-        return sql`(${products.brand} is null or not (${productBrandKey(products.brand)} = any (
+        const brand = products.brand;
+        const key = sql`case when ${brand} collate "C" !~ '[^ -~]|[ ]{2}'
+            then lower(btrim(${brand})) else ${productBrandKey(brand)} end`;
+        return sql`(${brand} is null or not (${key} = any (
         array(
             select ${officialBrands.normalizedBrand} from ${officialBrands}
             where ${officialBrands.marketplaceId} = ${marketplaceId}

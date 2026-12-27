@@ -74,8 +74,8 @@ export const productSearchSort = (
     const { cursor: _cursor, limit: _limit, page: _page, pageSize: _pageSize, ...filters } = input;
     const scope = createHash('sha256').update(JSON.stringify(filters)).digest('base64url');
     let after: SQL | undefined;
-    if (input.cursor) {
-        const cursor = decodeCursor(input.cursor);
+    const cursor = input.cursor ? decodeCursor(input.cursor) : null;
+    if (cursor) {
         if (cursor.scope !== scope) {
             throw new InvalidProductSearchCursorError('Cursor does not match search.');
         }
@@ -104,6 +104,7 @@ export const productSearchSort = (
     }
     return {
         after,
+        cursor,
         value: sql<string | null>`(${definition.column})::text`,
         order: [
             sql`${definition.column} ${sql.raw(definition.ascending ? 'asc' : 'desc')} nulls last`,
