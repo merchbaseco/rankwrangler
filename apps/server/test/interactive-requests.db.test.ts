@@ -114,6 +114,24 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('interactive reques
         });
     });
 
+    it('rolls back search settings after a failed first statement on either pool', async () => {
+        const statement = sql`select current_setting('statement_timeout') as timeout,
+            current_setting('cpu_index_tuple_cost') as cost`;
+        for (const pool of [runInteractive, runBackground]) {
+            await pool(async () => {
+                const [before] = await db.execute(statement);
+                const failed = runSearchRead('test', async tx => {
+                    await tx.execute(sql`select 1 / 0`);
+                }, 'rankedTitle');
+                await expect(failed).rejects.toThrow();
+                const [after] = await db.execute(statement);
+                expect(after).toEqual(before);
+                const [next] = await runSearchRead('test', async tx => tx.execute(statement));
+                expect(next).toEqual({ timeout: '10s', cost: before.cost });
+            });
+        }
+    });
+
     it('serves Product search and a Product', async () => {
         const input = { sort: 'salesRankAsc' as const, recordInterest: false, pageSize: 20 };
         const search = await onBothPools(() => caller.api.app.product.search(input));

@@ -94,8 +94,12 @@ export const runSearchRead = async <T>(
                     const rankCost = kind === 'rankedTitle'
                         ? sql`, set_config('cpu_index_tuple_cost', '0.1', true)`
                         : sql``;
-                    await tx.execute(sql`select set_config('statement_timeout', '10s', true)${rankCost}`);
-                    return await work(tx);
+                    // WARNING: Drizzle queries are lazy. Start the settings first so postgres.js pipelines the read behind them on this transaction.
+                    const settings = tx
+                        .execute(sql`select set_config('statement_timeout', '10s', true)${rankCost}`)
+                        .execute();
+                    const [, result] = await Promise.all([settings, Promise.resolve().then(() => work(tx))]);
+                    return result;
                 });
             } catch (error) {
                 let cause = error;
