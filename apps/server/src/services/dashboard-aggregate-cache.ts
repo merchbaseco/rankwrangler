@@ -6,6 +6,19 @@ import { lastKeepaMinuteAt } from './keepa-history-series';
 
 type Request = 'facets' | 'seasonality';
 const PAIR_WAIT_MS = 15;
+const SAMPLE_IDLE_MS = 5 * 60_000;
+
+export const createSampleWarmup = (warm: () => Promise<void>) => {
+    let lastRead = -Infinity;
+    return (defaultView: boolean, now = performance.now()) => {
+        const idle = now - lastRead >= SAMPLE_IDLE_MS;
+        lastRead = now;
+        if (defaultView && idle) {
+            warm().catch(error => console.error('[Explore] Sample warm-up failed', error));
+        }
+    };
+};
+
 type Pending<T> = {
     request: Request;
     paired: boolean;

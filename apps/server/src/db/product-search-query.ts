@@ -32,7 +32,7 @@ export const rankProbe = async (
     const matches = await estimate(input.term);
     if (matches < 25_000) return;
     if (cursor?.value !== null && matches < DENSE_TITLE_ROWS)
-        return rankWindow(input, { start, includeLow, matches, need });
+        return rankWindows(input, { start, includeLow, matches, need });
 
     const bsr = products.rootCategoryBsr;
     const id = products.id;
@@ -46,12 +46,12 @@ export const rankProbe = async (
     const scan = (range: SQL) => sql`(select * from ${products} where ${market} and ${range} ${bound})`;
     // WARNING: Slow includes nonpositive ranks. The final limit keeps the combined probe a prefix.
     if (includeLow && cursor?.value !== null)
-        return sql`${scan(sql`${bsr} <= 0`)} union all ${scan(lower)} ${bound}`;
-    return scan(lower);
+        return [sql`${scan(sql`${bsr} <= 0`)} union all ${scan(lower)} ${bound}`];
+    return [scan(lower)];
 };
 
 // WARNING: An inner LIMIT prevents Postgres from intersecting the title and rank indexes.
-const rankWindow = (
+const rankWindows = (
     input: StoredProductSearchInput,
     { start, includeLow, matches, need }: ReturnType<typeof rankStart> & { matches: number; need: number }
 ) => {
@@ -62,77 +62,61 @@ const rankWindow = (
     const low = includeLow
         ? sql`select * from ${products} where ${market} and ${bsr} <= 0 union all`
         : sql``;
-    const end = Math.min(2_147_483_647, start + width - 1);
-    const range = sql`${bsr} between ${start} and ${end}`;
-    const partial = end < 1_000_000 ? sql`and ${bsr} < 1000000 and ${salesTitles(products)}` : sql``;
-    return sql`${low} select * from ${products} where ${market} and ${range} ${partial}`;
+    const window = (span: number) => {
+        const end = Math.min(2_147_483_647, start + span - 1);
+        const range = sql`${bsr} between ${start} and ${end}`;
+        const partial = end < 1_000_000 ? sql`and ${bsr} < 1000000 and ${salesTitles(products)}` : sql``;
+        return sql`${low} select * from ${products} where ${market} and ${range} ${partial}`;
+    };
+    if (need > 101 || input.published === 'last60d') return [window(width)];
+    const first = Math.max(matches < 100_000 ? 60_000 : 35_000, (need - 1) * 700);
+    return [window(first), window(width)];
 };
 
-export const probedPageIds = (probe: SQL, where: SQL | undefined, size: number, offset: number) => {
+export const probedPageIds = (probes: SQL[], where: SQL | undefined, size: number, offset: number) => {
     const order = sql`${products.rootCategoryBsr} asc nulls last, ${products.id}`;
-    const fallback = rankPageIds(where, size, offset);
-    return sql`
+    return probes.reduceRight((fallback, probe) => sql`
         with rank_probe as materialized (
             select ${products.id}, ${products.rootCategoryBsr} from (${probe}) ${products}
             where ${where ?? sql`true`} order by ${order} limit ${size + 1 + offset}
         )
         select unnest(case when (select count(*) from rank_probe) = ${size + 1 + offset}
             then array(select id from rank_probe order by root_category_bsr asc nulls last, id offset ${offset})
-            else array(${fallback}) end)`;
+            else array(${fallback}) end)`, rankPageIds(where, size, offset));
 };
 
 export const rankPageIds = (where: SQL | undefined, size: number, offset: number) => {
     const need = size + 1 + offset;
     const order = sql`sort_key asc nulls last, id asc`;
     const columns = sql`${products.id} id, ${products.rootCategoryBsr} sort_key`;
-    // WARNING: OFFSET 0 keeps the two widest rank ranges from pulling in the full title index.
-    return sql`
-        with top_ranked as materialized (
-            select ${columns} from ${products}
-            where ${and(where, topTitles(products))}
-                and ${products.rootCategoryBsr} < 50000
-            order by ${order} limit ${need}
-        ),
-        next_ranked as materialized (
-            select ${columns} from ${products}
-            where (select count(*) from top_ranked) < ${need}
-                and ${and(where, salesTitles(products))}
-                and ${products.rootCategoryBsr} >= 50000 and ${products.rootCategoryBsr} < 100000
-            order by ${order} limit ${need}
-        ),
-        upper_middle as materialized (
-            select ${columns} from ${products}
-            where ((select count(*) from top_ranked) + (select count(*) from next_ranked)) < ${need}
-                and ${and(where, salesTitles(products))}
-                and ${products.rootCategoryBsr} >= 100000 and ${products.rootCategoryBsr} < 400000
-            order by ${order} limit ${need}
-        ),
-        middle_ranked as materialized (
-            select id, sort_key from (
-                select ${columns} from ${products}
-                where ((select count(*) from top_ranked) + (select count(*) from next_ranked)
-                    + (select count(*) from upper_middle)) < ${need}
-                    and ${and(where, salesTitles(products))} offset 0
-            ) candidates
-            where sort_key >= 400000 and sort_key < 1000000
-            order by ${order} limit ${need}
-        ),
-        remaining as (
-            select id, sort_key from (
-                select ${columns} from ${products}
-                where ((select count(*) from top_ranked) + (select count(*) from next_ranked)
-                    + (select count(*) from upper_middle) + (select count(*) from middle_ranked)) < ${need}
-                    and ${where ?? sql`true`} offset 0
-            ) candidates
-            where sort_key >= 1000000 or sort_key is null
-            order by ${order} limit ${need}
-        )
-        select id from (
-            select * from top_ranked
-            union all select * from next_ranked
-            union all select * from upper_middle
-            union all select * from middle_ranked
-            union all select * from remaining
-        ) banded
-        order by ${order} limit ${size + 1} offset ${offset}`;
+    const bsr = products.rootCategoryBsr;
+    const ranges = [50_000, 100_000, 150_000, 400_000, 500_000];
+    const bands: SQL[] = [];
+    const names: ReturnType<typeof sql.identifier>[] = [];
+    const addBand = (predicate: SQL | undefined, outerFilter?: SQL) => {
+        const counts = names.map(name => sql`(select count(*) from ${name})`);
+        const guard = counts.length ? sql`(${sql.join(counts, sql` + `)}) < ${need}` : undefined;
+        const query = sql`select ${columns} from ${products} where ${and(guard, predicate)}`;
+        // WARNING: OFFSET 0 keeps the two widest rank ranges from pulling in the full title index.
+        const rows = outerFilter
+            ? sql`select id, sort_key from (${query} offset 0) candidates where ${outerFilter}`
+            : query;
+        const name = sql.identifier(`rank_band_${bands.length}`);
+        names.push(name);
+        bands.push(sql`${name} as materialized (${rows} order by ${order} limit ${need})`);
+    };
+
+    let lower: SQL | undefined;
+    for (const stop of ranges) {
+        const titles = lower ? salesTitles(products) : topTitles(products);
+        const limit = sql.raw(String(stop));
+        addBand(and(where, titles, lower, sql`${bsr} < ${limit}`));
+        lower = sql`${bsr} >= ${limit}`;
+    }
+    const lastStop = sql.raw(String(ranges[ranges.length - 1]));
+    addBand(and(where, salesTitles(products)), sql`sort_key >= ${lastStop} and sort_key < 1000000`);
+    addBand(where, sql`sort_key >= 1000000 or sort_key is null`);
+    const union = sql.join(names.map(name => sql`select * from ${name}`), sql` union all `);
+    return sql`with ${sql.join(bands, sql`, `)}
+        select id from (${union}) banded order by ${order} limit ${size + 1} offset ${offset}`;
 };

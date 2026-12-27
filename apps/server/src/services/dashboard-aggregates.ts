@@ -10,15 +10,16 @@ import {
     isDefaultFacetsInput,
     readProductSearchFacetSnapshot,
 } from '@/db/product-search-facet-snapshot';
-import { chooseProductScope } from '@/db/product-search-scope';
+import { chooseProductScope, warmProductSamplePages } from '@/db/product-search-scope';
 import {
     readProductSearchSeasonality,
     readSampledBsrSeries,
 } from '@/db/product-search-seasonality';
 import { createSwrCache } from '@/utils/swr-cache';
-import { createAggregatePair } from './dashboard-aggregate-cache';
+import { createAggregatePair, createSampleWarmup } from './dashboard-aggregate-cache';
 
 const pair = createAggregatePair(chooseProductScope, readProductSearchFacetsWithSeasonality);
+export const warmSampleAfterIdle = createSampleWarmup(() => runBackground(warmProductSamplePages));
 
 const productFacets = createSwrCache<Awaited<ReturnType<typeof readProductSearchFacets>>>({
     freshMs: 60_000,
@@ -47,7 +48,9 @@ export const readCachedProductSearchFacets = async (
     input: ProductSearchFacetsInput,
     owner?: string
 ) => {
-    if (isDefaultFacetsInput(input)) {
+    const defaultView = isDefaultFacetsInput(input);
+    if (owner) warmSampleAfterIdle(defaultView);
+    if (defaultView) {
         const snapshot = await readProductSearchFacetSnapshot();
         if (snapshot) return snapshot.facets;
     }

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
     hasUnpushedDraft,
     initialSearchDraft,
+    isBulkInsertion,
     reduceSearchDraft,
     type SearchDraftEvent,
 } from './search-draft';
@@ -10,6 +11,21 @@ const run = (events: readonly SearchDraftEvent[], url = '') =>
     events.reduce(reduceSearchDraft, initialSearchDraft(url));
 
 describe('search draft', () => {
+    test('recognizes pastes and complete insertions without flushing ordinary typing or composition', () => {
+        const edit = { inputType: 'insertText', data: 'shirt', isComposing: false };
+        expect(isBulkInsertion(edit, '', 'shirt')).toBe(true);
+        expect(isBulkInsertion({ ...edit, data: null, inputType: 'insertFromPaste' }, '', 'a')).toBe(true);
+        expect(isBulkInsertion({ ...edit, data: 's' }, '', 's')).toBe(false);
+        expect(isBulkInsertion({ ...edit, data: '🐶' }, '', '🐶')).toBe(false);
+        expect(isBulkInsertion({ ...edit, isComposing: true }, '', 'shirt')).toBe(false);
+        expect(isBulkInsertion({ ...edit, inputType: 'deleteContentBackward' }, 'abc', 'ab')).toBe(false);
+        const unknown = { ...edit, inputType: '', data: null };
+        expect(isBulkInsertion(unknown, 'cat', 'dog')).toBe(true);
+        expect(isBulkInsertion(unknown, 'cat', 'cart')).toBe(false);
+        expect(isBulkInsertion(unknown, 'cat', 'cot')).toBe(false);
+        expect(isBulkInsertion(unknown, 'shirt', '')).toBe(false);
+    });
+
     test('fast typing keeps every keystroke while late URL updates arrive', () => {
         const state = run([
             { focused: true, type: 'focus' },

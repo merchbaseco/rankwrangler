@@ -42,6 +42,24 @@ export const reduceSearchDraft = (state: SearchDraft, event: SearchDraftEvent): 
 
 export const hasUnpushedDraft = (state: SearchDraft) => state.draft !== state.pushed;
 
+export const isBulkInsertion = (
+    { inputType, data, isComposing }: Pick<InputEvent, 'inputType' | 'data' | 'isComposing'>,
+    before: string,
+    after: string
+) => {
+    if (isComposing || before === after) return false;
+    if (inputType === 'insertFromPaste') return true;
+    if (inputType) return inputType === 'insertText' && Array.from(data ?? '').length > 1;
+
+    const old = Array.from(before);
+    const next = Array.from(after);
+    let start = 0;
+    while (start < next.length && next[start] === old[start]) start++;
+    let end = 0;
+    while (end < old.length - start && old.at(-1 - end) === next.at(-1 - end)) end++;
+    return next.length - start - end > 1;
+};
+
 const assertNever = (value: never): never => {
     throw new Error(`Unhandled search draft event: ${JSON.stringify(value)}`);
 };

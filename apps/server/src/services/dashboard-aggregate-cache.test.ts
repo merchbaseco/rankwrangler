@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'bun:test';
 import { TRPCError } from '@trpc/server';
 import { productSearchFacetsInput } from '@/api/product-search-input';
-import { createAggregatePair } from './dashboard-aggregate-cache';
+import { createAggregatePair, createSampleWarmup } from './dashboard-aggregate-cache';
 
 const at = new Date('2026-12-25T23:59:59Z');
 const filters = productSearchFacetsInput.parse({ term: 'shirt' });
 const plan = async () => 'sample' as const;
+
+it('warms pages once on return to the default dashboard and skips active sessions', () => {
+    let reads = 0;
+    const visit = createSampleWarmup(async () => { reads++; });
+    visit(true, 0);
+    visit(true, 1);
+    visit(false, 600_000);
+    visit(true, 600_001);
+    expect(reads).toBe(1);
+    visit(true, 900_001);
+    visit(true, 900_002);
+    expect(reads).toBe(2);
+});
 
 describe('Explore aggregate pairing', () => {
     it('combines only overlapping requests in either order, with no retained data', async () => {

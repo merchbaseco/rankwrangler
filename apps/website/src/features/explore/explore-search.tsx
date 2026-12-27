@@ -11,6 +11,7 @@ export const ExploreSearch = ({
     const submit = useSubmitSearchInterest();
     return (
         <ShellSearch
+            flushBulkInput
             label="Search designs"
             onChange={onChange}
             onSubmit={submit}

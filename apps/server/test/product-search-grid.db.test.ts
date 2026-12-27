@@ -79,9 +79,12 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
     });
 
     it('keeps every rank across keyword pages and applies only active tier restrictions', async () => {
-        const ranks = [25_000, 25_001, 99_999, 100_000, 399_999, 400_000, 1_000_000, null];
+        const ranks = [
+            25_000, 25_001, 99_999, 100_000, 149_999, 150_000, 399_999, 400_000,
+            499_999, 500_000, 999_999, 1_000_000, null,
+        ];
         for (const [index, rootCategoryBsr] of ranks.entries()) {
-            await insertProduct(`B0RANK000${index}`, { rootCategoryBsr });
+            await insertProduct(`B0RANK${String(index).padStart(4, '0')}`, { rootCategoryBsr });
         }
         const input = { term: 'grid', sort: 'salesRankAsc' };
         const search = async (filters: object) =>
@@ -92,8 +95,9 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('Explore grid searc
         expect(await search({ tiers: Array(5).fill('elite') })).toEqual(ranks);
         const first = await page({ ...input, limit: 5 });
         expect(first.items.map(item => item.salesRank)).toEqual(ranks.slice(0, 5));
-        expect(await search({ cursor: first.nextCursor, limit: 5 })).toEqual(ranks.slice(5));
-        expect(await search({ page: 2, pageSize: 5 })).toEqual(ranks.slice(5));
+        expect(await search({ cursor: first.nextCursor, limit: 5 })).toEqual(ranks.slice(5, 10));
+        expect(await search({ page: 2, pageSize: 5 })).toEqual(ranks.slice(5, 10));
+        expect(await search({ page: 3, pageSize: 5 })).toEqual(ranks.slice(10));
     });
 
     it('pages by offset with an exact facet total and ignores the cursor when a page is given', async () => {

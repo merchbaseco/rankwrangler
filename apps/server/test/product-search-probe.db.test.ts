@@ -69,6 +69,22 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('ranked title probe
         expect(await page(4, undefined, 180_000)).toEqual(['B000000004', 'B000000005']);
     });
 
+    it('widens across the first rank boundary and keeps tied results in ID order', async () => {
+        const ranks = [0, 1_060_000, 1_060_001, 1_060_001, 1_060_002, 1_300_001, null];
+        await db.insert(products).values(ranks.map((rootCategoryBsr, i) => ({
+            marketplaceId: market,
+            id: `00000000-0000-4000-8000-00000000000${i}`,
+            asin: `B00000000${i}`,
+            title: 'Shirt',
+            isMerchListing: true,
+            rootCategoryBsr,
+        })).reverse());
+        for (const offset of [0, 2, 4]) {
+            const expected = ranks.slice(offset, offset + 3).map((_, i) => `B00000000${offset + i}`);
+            expect(await page(offset, undefined, 70_000)).toEqual(expected);
+        }
+    });
+
     it('falls back when a matching rank lies past a long run of unrelated titles', async () => {
         await db.execute(sql`
             insert into products (marketplace_id, asin, title, is_merch_listing, root_category_bsr)
