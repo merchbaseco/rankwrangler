@@ -76,7 +76,8 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('interactive reques
 
     it('keeps a third connection available and restores the timeout after searches', async () => {
         await runInteractive(async () => {
-            const statement = sql`select current_setting('statement_timeout') as timeout`;
+            const statement = sql`select current_setting('statement_timeout') as timeout,
+                current_setting('cpu_index_tuple_cost') as cost`;
             const [before] = await db.execute(statement);
             let release = () => {};
             const held = new Promise<void>(resolve => {
@@ -87,24 +88,27 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('interactive reques
                 ready = resolve;
             });
             let active = 0;
-            const reads = Array.from({ length: 2 }, () =>
+            const reads = (['rankedTitle', 'grid'] as const).map(kind =>
                 runSearchRead('test', async tx => {
                     const [row] = await tx.execute(statement);
                     if (++active === 2) ready();
                     await held;
-                    return row.timeout;
-                })
+                    return row;
+                }, kind)
             );
             try {
                 await both;
-                expect((await db.execute(statement))[0].timeout).toBe(before.timeout);
+                expect((await db.execute(statement))[0]).toEqual(before);
             } finally {
                 release();
             }
-            expect(await Promise.all(reads)).toEqual(['10s', '10s']);
+            expect(await Promise.all(reads)).toEqual([
+                { timeout: '10s', cost: '0.1' },
+                { timeout: '10s', cost: before.cost },
+            ]);
             await Promise.all(
                 Array.from({ length: 3 }, async () => {
-                    expect((await db.execute(statement))[0].timeout).toBe(before.timeout);
+                    expect((await db.execute(statement))[0]).toEqual(before);
                 })
             );
         });

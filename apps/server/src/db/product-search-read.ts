@@ -83,14 +83,18 @@ type SearchReader = Pick<typeof db, 'select' | 'execute'>;
 export const runSearchRead = async <T>(
     owner: string,
     work: (tx: SearchReader) => Promise<T>,
-    kind: ReadKind = 'grid'
+    kind: ReadKind | 'rankedTitle' = 'grid'
 ) =>
     schedule(
         owner,
         async () => {
             try {
                 return await db.transaction(async tx => {
-                    await tx.execute(sql`set local statement_timeout = '10s'`);
+                    // WARNING: GIN pending lists can make Postgres prefer millions of full-title hits to the small rank indexes.
+                    const rankCost = kind === 'rankedTitle'
+                        ? sql`, set_config('cpu_index_tuple_cost', '0.1', true)`
+                        : sql``;
+                    await tx.execute(sql`select set_config('statement_timeout', '10s', true)${rankCost}`);
                     return await work(tx);
                 });
             } catch (error) {
@@ -101,5 +105,5 @@ export const runSearchRead = async <T>(
                 throw error;
             }
         },
-        kind
+        kind === 'rankedTitle' ? 'grid' : kind
     );

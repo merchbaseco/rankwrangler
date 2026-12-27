@@ -3,7 +3,7 @@ import { and, sql } from 'drizzle-orm';
 import { appProductSearchInput } from '@/api/product-search-input';
 import { db } from '@/db/index';
 import { productSearchFilters } from '@/db/product-search-filters';
-import { probedPageIds, rankProbe } from '@/db/product-search-query';
+import { probedPageIds, rankPageIds, rankProbe } from '@/db/product-search-query';
 import { products } from '@/db/schema';
 
 const market = 'ATVPDKIKX0DER';
@@ -33,6 +33,28 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('ranked title probe
             process.env.RANKWRANGLER_DATABASE_NAME !== 'rankwrangler_catalog_test'
         ) throw new Error('Rank tests require the private loopback test database.');
         await db.execute(sql`truncate products cascade`);
+    });
+
+    it('keeps sparse matches on either side of one million and sees a new leader immediately', async () => {
+        const ranks = [-1, 0, 999_999, 1_000_000, 1_000_000, null];
+        const values = ranks.map((rootCategoryBsr, i) => ({
+            marketplaceId: market,
+            id: `00000000-0000-4000-8000-00000000000${i}`,
+            asin: `B00000000${i}`,
+            title: 'Shirt',
+            isMerchListing: true,
+            rootCategoryBsr,
+        }));
+        await db.insert(products).values([...values].reverse());
+        const filter = productSearchFilters({ ...input, tiers: [] }, new Date(), 'rankPage').where;
+        const read = async (size: number) => {
+            const rows = await db.execute<{ id: string }>(rankPageIds(filter, size, 0, true));
+            return rows.map(row => row.id);
+        };
+        expect(await read(2)).toEqual(values.slice(0, 3).map(row => row.id));
+        expect(await read(5)).toEqual(values.map(row => row.id));
+        await db.execute(sql`update products set root_category_bsr = -2 where root_category_bsr is null`);
+        expect(await read(2)).toEqual([values[5].id, values[0].id, values[1].id]);
     });
 
     it('keeps nonpositive ranks, tied IDs, offsets and the unranked cursor tail', async () => {

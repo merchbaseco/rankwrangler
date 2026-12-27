@@ -10,6 +10,12 @@ const RANKS_PER_RESULT = 2_000;
 const MAX_WINDOW = 600_000;
 type RankCursor = { id: string; value: string | null } | null;
 
+export const firstRankTerm = (input: StoredProductSearchInput, cursor: RankCursor, offset: number) => {
+    if (cursor || offset || input.tiers?.length || input.salesRank) return;
+    if (input.brands.length || input.facets.length) return;
+    return input.term;
+};
+
 const rankStart = (input: StoredProductSearchInput, cursor: RankCursor) => {
     const tiers = input.tiers ?? [];
     const active = tiers.length > 0 && tiers.length < bsrTierKeys.length;
@@ -85,12 +91,12 @@ export const probedPageIds = (probes: SQL[], where: SQL | undefined, size: numbe
             else array(${fallback}) end)`, rankPageIds(where, size, offset));
 };
 
-export const rankPageIds = (where: SQL | undefined, size: number, offset: number) => {
+export const rankPageIds = (where: SQL | undefined, size: number, offset: number, sparse = false) => {
     const need = size + 1 + offset;
     const order = sql`sort_key asc nulls last, id asc`;
     const columns = sql`${products.id} id, ${products.rootCategoryBsr} sort_key`;
     const bsr = products.rootCategoryBsr;
-    const ranges = [50_000, 100_000, 150_000, 400_000, 500_000];
+    const ranges = sparse ? [] : [50_000, 100_000, 150_000, 400_000, 500_000];
     const bands: SQL[] = [];
     const names: ReturnType<typeof sql.identifier>[] = [];
     const addBand = (predicate: SQL | undefined, outerFilter?: SQL) => {
@@ -113,8 +119,9 @@ export const rankPageIds = (where: SQL | undefined, size: number, offset: number
         addBand(and(where, titles, lower, sql`${bsr} < ${limit}`));
         lower = sql`${bsr} >= ${limit}`;
     }
-    const lastStop = sql.raw(String(ranges[ranges.length - 1]));
-    addBand(and(where, salesTitles(products)), sql`sort_key >= ${lastStop} and sort_key < 1000000`);
+    const lastStop = ranges.at(-1);
+    const remaining = lastStop ? sql`sort_key >= ${sql.raw(String(lastStop))} and` : sql``;
+    addBand(and(where, salesTitles(products)), sql`${remaining} sort_key < 1000000`);
     addBand(where, sql`sort_key >= 1000000 or sort_key is null`);
     const union = sql.join(names.map(name => sql`select * from ${name}`), sql` union all `);
     return sql`with ${sql.join(bands, sql`, `)}

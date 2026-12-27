@@ -4,7 +4,7 @@ import { bsrTierMax } from '@/services/bsr-tiers';
 import type { SalesCurveShape } from '@/services/sales-curve-fit';
 import type { StoredProductSearchInput } from '@/api/product-search-input';
 import { runSearchRead } from './product-search-read';
-import { probedPageIds, rankPageIds, rankProbe } from './product-search-query';
+import { firstRankTerm, probedPageIds, rankPageIds, rankProbe } from './product-search-query';
 import { hasTieredSearchTerm, searchTiers, topTitles } from './product-search-tiers';
 import { getMarketplaceCurrencyCode } from './product/marketplace-currency';
 import { products } from './product-schema';
@@ -68,6 +68,7 @@ export const searchStoredProducts = async <Extra = never>(
             monthlySales: monthlySalesSortColumn(estimate),
         }
     );
+    const firstTerm = rankPage && firstRankTerm(input, sort.cursor, offset);
     const rows = await runSearchRead(owner, async tx => {
         const where = and(filters.where, sort.after);
         const read = (condition: SQL | undefined, skip = offset) =>
@@ -116,12 +117,13 @@ export const searchStoredProducts = async <Extra = never>(
             const tierMax = input.tiers?.length === 1 ? bsrTierMax[input.tiers[0]] : null;
             if ((input.salesRank?.max ?? Infinity) < 50_000 || (tierMax ?? Infinity) < 50_000)
                 return await read(and(where, topTitles(products)));
+            const sparse = !!firstTerm && (await estimateTitleMatches(tx, firstTerm)) <= 10_000;
             const probe = await rankProbe(input, sort.cursor, size + 1 + offset, term =>
                 estimateTitleMatches(tx, term)
             );
             const page = probe
                 ? probedPageIds(probe, where, size, offset)
-                : rankPageIds(where, size, offset);
+                : rankPageIds(where, size, offset, sparse);
             return await read(sql`${products.id} = any(array(${page}))`, 0);
         }
         for (const tier of searchTiers(input, fit)) {
@@ -129,7 +131,7 @@ export const searchStoredProducts = async <Extra = never>(
             if (ranked.length > size && tier.complete(ranked[size].sortValue)) return ranked;
         }
         return await read(where);
-    });
+    }, firstTerm ? 'rankedTitle' : 'grid');
     const page = rows.slice(0, size);
     const last = page.at(-1);
     return {

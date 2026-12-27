@@ -7,11 +7,13 @@ import { createSwrCache } from '@/utils/swr-cache';
 import { db } from './index';
 import { products } from './product-schema';
 import { productSearchFilters } from './product-search-filters';
+import { mainRank } from './product-search-history-sql';
 import { chooseTextForm } from './product-search-text-filter';
 
 export const EXACT_SCOPE_ROWS = 20_000;
 export const SAMPLE_SCOPE_PAGES = 4_000;
 const SAMPLE_SEED = 17;
+const WARM_HISTORY_IDS = 4_000;
 
 export type ProductScope = 'all' | 'sample';
 
@@ -71,8 +73,13 @@ export const warmProductSamplePages = async () => {
     await db.transaction(async tx => {
         await tx.execute(sql`set local statement_timeout = '5s'`);
         await tx.execute(sql`
-            select count(*) from ${products}
-            where ctid = any(array(select ctid from ${scopeSource('sample')} limit 100000))
+            select sum(cardinality(s.keepa_minutes) + cardinality(s.keepa_values))
+            from product_history_series s
+            where ${mainRank} and s.product_id = any(array(
+                select id from ${products}
+                where ctid = any(array(select ctid from ${scopeSource('sample')} limit 100000))
+                order by id limit ${sql.raw(String(WARM_HISTORY_IDS))}
+            ))
         `);
     });
 };
