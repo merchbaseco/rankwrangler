@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ProductDisplay } from "@/scripts/content/components/product-display";
 import Options from "@/scripts/options/options";
+import { Header } from "@/scripts/popup/components/header";
 import type { Product } from "@/scripts/types/product";
 import { HistoryPreview } from "./history-preview";
 
@@ -43,6 +44,7 @@ export const ChromePreview = () => {
 				<section className="grid gap-6 lg:grid-cols-[340px_1fr]">
 					<div className="space-y-3">
 						<div className="rounded-3xl border border-white/60 bg-white/95 p-4 shadow-xl">
+							<Header />
 							<div className="flex items-center gap-2 pb-5">
 								<ShieldCheck className="size-5 text-emerald-600" />
 								<span className="font-semibold text-sm">Merchbase account</span>

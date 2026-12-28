@@ -27,7 +27,7 @@ export const AppBanner = ({ onOpenSettings }: { onOpenSettings: (page: SettingsP
                 </Navbar.MenuToggle>
                 <Navbar.Brand>
                     <Link className="flex items-center" to="/explore">
-                        <img alt="RankWrangler" height={26} src="/cowboy-hat.png" width={26} />
+                        <img alt="RankWrangler" height={26} src="/cowboy-hat.svg" width={26} />
                     </Link>
                 </Navbar.Brand>
                 <ViewTabs />
