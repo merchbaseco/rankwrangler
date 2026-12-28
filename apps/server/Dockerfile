@@ -37,7 +37,7 @@ ARG BUILD_REVISION
 # Build only the server workspace.
 RUN bun run --filter @rankwrangler/server build
 
-FROM node:24.22.2-alpine AS runtime
+FROM node:24.24.0-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 RUN apk add --no-cache dumb-init \
