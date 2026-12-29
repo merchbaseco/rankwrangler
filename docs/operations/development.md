@@ -1,6 +1,7 @@
 ---
 summary: How to set up, run, seed, test and preview RankWrangler, including in cloud sessions.
 read_when:
+  - resuming deferred work or leaving a follow-up
   - setting up a checkout, or an install, sign-in, port or environment variable misbehaves
   - filling a local or cloud database with synthetic data
   - checking a website or extension change in a browser
@@ -8,6 +9,18 @@ read_when:
 ---
 
 # Development
+
+## Open follow-ups
+
+Keep only commitments blocked on a specific event. Give the owner, trigger, risk, exact check,
+action and exit condition so the next person can close it without the original conversation.
+
+- **Dataset collection · RankWrangler maintainer, pending Zach’s decision.** If approved, use
+  Stats → Data health (`/status?view=health`) to check overdue ranked and unranked listings, rank yield,
+  Keepa headroom and Cloudflare cutout errors. Unranked listings lag, history admission is nearly
+  full and cutout transforms have repeatedly failed. Prioritize rechecks without delaying ranked
+  listings, protect live lookup capacity and restore cutouts. Close on a decline or after verifying
+  lower overdue counts, no loss of daily coverage, nonnegative headroom and successful cutout calls.
 
 ## Set up and run
 

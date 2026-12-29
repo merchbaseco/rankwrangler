@@ -5,6 +5,10 @@ description: Investigate a RankWrangler proposal, bug or performance claim with 
 
 # Empirical research
 
+Start with evidence already available. Stop when the decision is clear. For recurring questions,
+build the check into the product or test suite. Follow the [repo rule](../../../AGENTS.md#follow-ups)
+when verification really must wait.
+
 1. Name the task, the [goal](../project-goals/SKILL.md) and the [principle](../design-principles/SKILL.md)
    at risk. State what result would change the decision.
 2. Trace the user action. Check what the existing component or service already handles. Compare the

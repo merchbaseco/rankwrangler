@@ -51,6 +51,13 @@ For tradeoffs use [design-principles](.agents/skills/design-principles/SKILL.md)
 - `bun run lint` runs the shared `@zknicker/lint` preset and this repo's own rules in `lint/`, each with
   `.cases.mjs` tests. Exceptions sit in the config with a reason.
 
+## Follow-ups
+
+Check [open follow-ups](docs/operations/development.md#open-follow-ups) when starting related work.
+Settle decisions with existing evidence or check them in the same change. For recurring questions,
+leave a reusable check. Avoid temporary instrumentation and cleanup tasks. If work truly depends on a
+later event, record it there before landing and remove it once verified.
+
 ## Checks
 
 - `bun run check:fast` before every push, and `bun run check` before landing server or website work. SQL, jobs
