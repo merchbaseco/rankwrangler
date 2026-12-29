@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import type {
     ProductCatalogFilterInput,
     ProductSearchFacetsInput,
@@ -6,9 +6,10 @@ import type {
 import { createSwrCache } from '@/utils/swr-cache';
 import { db } from './index';
 import { products } from './product-schema';
+import { productSearchDocument } from './product-search-document';
 import { productSearchFilters } from './product-search-filters';
 import { mainRank } from './product-search-history-sql';
-import { chooseTextForm } from './product-search-text-filter';
+import { chooseTextForm, TEXT_LOOKUP_LIMIT } from './product-search-text-filter';
 
 export const EXACT_SCOPE_ROWS = 20_000;
 export const SAMPLE_SCOPE_PAGES = 4_000;
@@ -17,35 +18,66 @@ const WARM_HISTORY_IDS = 4_000;
 
 export type ProductScope = 'all' | 'sample';
 
-const planScope = async (
-    input: ProductSearchFacetsInput,
-    now: Date,
-    filter: 'base' | 'where'
-): Promise<ProductScope> => {
-    const text = await chooseTextForm(input);
-    if (text === 'row') return 'sample';
-    const where = productSearchFilters(input, now, text)[filter];
+type Scopes = { base: ProductScope; where: ProductScope };
+
+const explain = async (query: SQL) => {
     const [row] = await db.execute<{ 'QUERY PLAN': [{ Plan: PlanNode }] }>(
-        sql`explain (format json) select 1 from ${products} where ${where ?? sql`true`}`
+        sql`explain (format json) ${query}`
     );
-    const root = row?.['QUERY PLAN']?.[0]?.Plan;
+    return row?.['QUERY PLAN']?.[0]?.Plan;
+};
+
+const scopeFor = async (root: PlanNode | undefined): Promise<ProductScope> => {
     if ((root?.['Plan Rows'] ?? 0) > EXACT_SCOPE_ROWS) return 'sample';
     if (root && !scansProducts(root)) return 'all';
     return (await largeTable('products', isLargeTable)) ? 'sample' : 'all';
+};
+
+const planScopes = async (input: ProductSearchFacetsInput, now: Date): Promise<Scopes> => {
+    const { base, where } = productSearchFilters(input, now, 'lookup');
+    const lookup = (condition?: SQL) => sql`select 1 from ${products} where ${condition ?? sql`true`}`;
+    const narrowed = hasGridFilters(input);
+    const queries = [lookup(base)];
+    if (narrowed) queries.push(lookup(where));
+    if (input.term) queries.push(sql`select 1 from ${products}
+        where ${productSearchDocument(products)} @@ plainto_tsquery('simple', ${input.term})`);
+    if (queries.length === 1) {
+        const scope = await scopeFor(await explain(queries[0]));
+        return { base: scope, where: scope };
+    }
+
+    // WARNING: EXPLAIN only. Each array exposes an independent plan without fetching any matches.
+    const columns = queries.map(query => sql`array(${query})`);
+    const parts = (await explain(sql`select ${sql.join(columns, sql`, `)}`))?.Plans;
+    const grouped = parts?.length === queries.length &&
+        parts.every(p => p['Parent Relationship'] === 'InitPlan');
+    const broad = grouped
+        ? (parts.at(-1)?.['Plan Rows'] ?? 0) > TEXT_LOOKUP_LIMIT
+        : (await chooseTextForm(input)) === 'row';
+    if (input.term && broad) return { base: 'sample', where: 'sample' };
+    const scope = (i: number) => grouped ? scopeFor(parts[i]) : explain(queries[i]).then(scopeFor);
+    const sidebar = await scope(0);
+    return { base: sidebar, where: narrowed ? await scope(1) : sidebar };
 };
 
 export const hasGridFilters = (
     input: Pick<ProductSearchFacetsInput, 'tiers' | 'published' | 'niche'>
 ) => input.tiers.length > 0 || input.published !== 'any' || input.niche !== 'any';
 
-export const createScopeReader = (plan = planScope) => {
-    const shared = createSwrCache<ProductScope>({ freshMs: 1000, staleMs: 0, maxEntries: 200 });
-    return (input: ProductSearchFacetsInput, now: Date, filter: 'base' | 'where') => {
+export const createScopeReader = (plan = planScopes) => {
+    const shared = createSwrCache<Scopes>({ freshMs: 1000, staleMs: 0, maxEntries: 200 });
+    return async (input: ProductSearchFacetsInput, now: Date, filter: keyof Scopes) => {
         const { tiers, published, niche, ...base } = input;
-        const narrowed = filter === 'where' && hasGridFilters(input);
         const day = published === 'any' ? null : now.toISOString().slice(0, 10);
-        const key = narrowed ? [base, tiers, published, day, niche] : [base];
-        return shared(JSON.stringify(key), () => plan(input, now, narrowed ? 'where' : 'base'));
+        const sidebar = JSON.stringify([base]);
+        const chart = hasGridFilters(input) ? JSON.stringify([base, tiers, published, day, niche]) : sidebar;
+        const key = filter === 'where' ? chart : sidebar;
+        const scopes = await shared(key, () => {
+            const pair = plan(input, now);
+            if (chart !== sidebar) void shared(key === chart ? sidebar : chart, () => pair);
+            return pair;
+        });
+        return key === sidebar ? scopes.base : scopes.where;
     };
 };
 
@@ -96,6 +128,7 @@ const SMALL_TABLE_ROWS = 100_000;
 
 interface PlanNode {
     'Node Type': string;
+    'Parent Relationship'?: string;
     'Relation Name'?: string;
     'Plan Rows': number;
     Plans?: PlanNode[];

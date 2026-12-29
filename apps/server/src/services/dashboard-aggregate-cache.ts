@@ -64,8 +64,7 @@ export const createAggregatePair = <T>(
                     try {
                         if (narrowed) {
                             const other = filter === 'base' ? 'where' : 'base';
-                            if (scope !== 'sample' || (await plan(input, at, other)) !== 'sample')
-                                return undefined;
+                            if ((await plan(input, at, other)) !== scope) return undefined;
                         }
                         return await readCombined(input, at, owner, scope);
                     } catch (error) {

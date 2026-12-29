@@ -227,17 +227,17 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('bounded Explore re
             },
         ]);
         const input = productSearchFacetsInput.parse({ term: 'shirt' });
-        const [separateFacets, separateSeasonality, combined] = await Promise.all([
-            readProductSearchFacets(input, NOW),
-            readSampledBsrSeries(input, NOW, 'test'),
-            readProductSearchFacetsWithSeasonality(input, NOW, 'test', 'all'),
-        ]);
+        const read = (filters: typeof input) => readProductSearchFacetsWithSeasonality(filters, NOW, 'test', 'all');
+        const combined = await read(input);
         expect(combined.facets.improving7dShare).toBe(0.5);
-        expect(combined.facets).toEqual(separateFacets);
         expect(combined.seasonalitySeries).toHaveLength(3);
-        const chart = (series: typeof separateSeasonality) =>
-            bucketSeasonality(series, rank => rank, NOW);
-        expect(chart(combined.seasonalitySeries ?? [])).toEqual(chart(separateSeasonality));
+        for (const filters of [input, productSearchFacetsInput.parse({ term: 'shirt', tiers: ['elite'] })]) {
+            const result = await read(filters);
+            expect(result.facets).toEqual(await readProductSearchFacets(filters, NOW, { exhaustive: true }));
+            expect(result.seasonalitySeries).toEqual(await readSampledBsrSeries(filters, NOW, 'test'));
+            expect(result.facets.published.any).toBe(filters === input ? 3 : 1);
+            expect(result.facets.tiers).toEqual(combined.facets.tiers);
+        }
     });
 
     it('serves the default facets from the snapshot and bounds deep pages', async () => {

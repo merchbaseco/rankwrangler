@@ -57,7 +57,7 @@ describe('Explore aggregate pairing', () => {
         expect(await read('facets', filters, at, 'one')).toBeUndefined();
     });
 
-    it('shares filtered reads only when both populations use the repeatable sample', async () => {
+    it('shares filtered reads when both are exact or both use the repeatable sample', async () => {
         for (const grid of [{ niche: 'has' }, { published: 'last60d' }, { tiers: ['steady'] }]) {
             const input = productSearchFacetsInput.parse({ ...filters, ...grid });
             for (const base of ['sample', 'all'] as const) {
@@ -69,7 +69,7 @@ describe('Explore aggregate pairing', () => {
                     );
                     const facets = () => read('facets', input, at, 'one');
                     const chart = () => read('seasonality', input, at, 'one');
-                    const shared = base === 'sample' && where === 'sample';
+                    const shared = base === where;
                     expect(await Promise.all([facets(), chart()])).toEqual(
                         shared ? [1, 1] : [undefined, undefined]
                     );

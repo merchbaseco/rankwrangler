@@ -6,11 +6,29 @@ const now = new Date('2026-12-25T22:00:00Z');
 const camping = productSearchFacetsInput.parse({ term: 'camping' });
 
 describe('Explore aggregate planning', () => {
+    it('plans both populations once in either order without leaking chart restrictions', async () => {
+        for (const first of ['where', 'base'] as const) {
+            let plans = 0;
+            const read = createScopeReader(async () => {
+                plans++;
+                return { base: 'sample', where: 'all' };
+            });
+            const filtered = { ...camping, niche: 'has' as const };
+            await read(filtered, now, first);
+            expect(await read(filtered, now, 'where')).toBe('all');
+            expect(await read(filtered, now, 'base')).toBe('sample');
+            expect(await read(camping, now, 'where')).toBe('sample');
+            expect(plans).toBe(1);
+            await read({ ...camping, niche: 'none' }, now, 'where');
+            expect(plans).toBe(2);
+        }
+    });
+
     it('shares the same plan for concurrent counts and chart reads only on matching filters', async () => {
         let plans = 0;
         const read = createScopeReader(async () => {
             plans++;
-            return 'all';
+            return { base: 'all', where: 'all' };
         });
         await Promise.all([
             read(camping, now, 'where'),
@@ -25,9 +43,7 @@ describe('Explore aggregate planning', () => {
     });
 
     it('plans chart filters independently of the broader sidebar population', async () => {
-        const read = createScopeReader(async (_input, _now, filter) =>
-            filter === 'base' ? 'sample' : 'all'
-        );
+        const read = createScopeReader(async () => ({ base: 'sample', where: 'all' }));
         for (const grid of [{ niche: 'has' }, { tiers: ['hot'] }, { published: 'last60d' }]) {
             const input = productSearchFacetsInput.parse({ ...camping, ...grid });
             expect(await read(input, now, 'base')).toBe('sample');
@@ -39,7 +55,7 @@ describe('Explore aggregate planning', () => {
         let plans = 0;
         const read = createScopeReader(async () => {
             plans++;
-            return 'all';
+            return { base: 'all', where: 'all' };
         });
         const input = productSearchFacetsInput.parse({ published: 'last60d' });
         await read(input, now, 'where');
@@ -52,7 +68,7 @@ describe('Explore aggregate planning', () => {
     it('does not reuse failed plans', async () => {
         let failed = false;
         const read = createScopeReader(async () => {
-            if (failed) return 'sample';
+            if (failed) return { base: 'sample', where: 'sample' };
             failed = true;
             throw new Error('planning failed');
         });

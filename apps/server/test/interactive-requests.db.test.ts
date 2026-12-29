@@ -132,6 +132,17 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('interactive reques
         }
     });
 
+    it('uses bitmap reads only inside the exact title count transaction', async () => {
+        const setting = sql`select current_setting('enable_indexscan') as enabled`;
+        await runInteractive(async () => {
+            const [before] = await db.execute(setting);
+            const [exact] = await runSearchRead('test', async tx => tx.execute(setting), 'exactTitle');
+            expect(exact.enabled).toBe('off');
+            const [other] = await runSearchRead('test', async tx => tx.execute(setting), 'aggregate');
+            expect(other).toEqual(before);
+        });
+    });
+
     it('serves Product search and a Product', async () => {
         const input = { sort: 'salesRankAsc' as const, recordInterest: false, pageSize: 20 };
         const search = await onBothPools(() => caller.api.app.product.search(input));

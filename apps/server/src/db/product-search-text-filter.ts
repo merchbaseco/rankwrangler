@@ -6,7 +6,7 @@ import { db } from './index';
 import { products } from './product-schema';
 import { productSearchDocument, titleVector } from './product-search-document';
 
-const asinPattern = /^[A-Z0-9]{10}$/i;
+export const asinPattern = /^[A-Z0-9]{10}$/i;
 
 export const TEXT_LOOKUP_LIMIT = 10_000;
 

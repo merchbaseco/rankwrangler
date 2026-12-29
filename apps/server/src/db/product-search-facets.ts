@@ -14,6 +14,7 @@ import {
     scopeFilters,
 } from './product-search-scope';
 import { seasonalityWindow } from './product-search-seasonality';
+import { asinPattern } from './product-search-text-filter';
 
 export { IMPROVING_SAMPLE_SIZE } from './product-search-facet-sql';
 
@@ -46,19 +47,15 @@ const readBoundedFacets = async (
     scope: ProductScope,
     seasonality?: SeasonalityWindow
 ) => {
-    const base = scopeFilters(input, now, scope).base;
-    const read = await readFacets(
-        input,
-        now,
-        scope,
-        base,
-        owner,
-        seasonality,
-        scope === 'all' ? EXACT_SCOPE_ROWS : undefined
-    );
+    const exactTitle = scope === 'all' && !!input.term && !asinPattern.test(input.term) &&
+        !input.facets.length && !input.brands.length;
+    const base = exactTitle
+        ? productSearchFilters(input, now, 'row', 'array').base
+        : scopeFilters(input, now, scope).base;
+    const read = await readFacets(input, now, scope, base, { owner, seasonality, exactTitle });
     if (scope === 'all' && read.matchedRows > EXACT_SCOPE_ROWS) {
         const sample = scopeFilters(input, now, 'sample').base;
-        return readFacets(input, now, 'sample', sample, owner);
+        return readFacets(input, now, 'sample', sample, { owner });
     }
     return read;
 };
@@ -79,15 +76,17 @@ const readFacets = async (
     now: Date,
     scope: ProductScope,
     base: SQL | undefined,
-    owner?: string,
-    seasonality?: SeasonalityWindow,
-    exactLimit?: number
+    options?: { owner: string; seasonality?: SeasonalityWindow; exactTitle?: boolean }
 ) => {
+    const { owner, seasonality, exactTitle } = options ?? {};
+    const exactLimit = options && scope === 'all' ? EXACT_SCOPE_ROWS : undefined;
     const load = async (tx: Pick<typeof db, 'execute'>) =>
         await tx.execute<FacetRow>(
             productFacetStatement({ base, exactLimit, input, now, scope, seasonality })
         );
-    const [row] = owner ? await runSearchRead(owner, load, 'aggregate') : await load(db);
+    const [row] = owner
+        ? await runSearchRead(owner, load, exactTitle ? 'exactTitle' : 'aggregate')
+        : await load(db);
     return facetResult(row, now);
 };
 

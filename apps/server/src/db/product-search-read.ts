@@ -79,24 +79,29 @@ export const createSearchQueue = (waitMs = 1000, aggregateWaitMs = 5000) => {
 // WARNING: leave the third interactive connection free for authentication and small reads.
 const schedule = createSearchQueue();
 type SearchReader = Pick<typeof db, 'select' | 'execute'>;
+type SearchPlan = ReadKind | 'rankedTitle' | 'exactTitle';
+
+const searchSettings = (plan: SearchPlan) => {
+    // WARNING: GIN pending lists can make Postgres prefer millions of full-title hits to the small rank indexes.
+    if (plan === 'rankedTitle') return sql`, set_config('cpu_index_tuple_cost', '0.1', true)`;
+    // WARNING: The 2,000 history IDs look like ten to the planner. Bitmap scans can prefetch their scattered heap pages.
+    if (plan === 'exactTitle') return sql`, set_config('enable_indexscan', 'off', true)`;
+    return sql``;
+};
 
 export const runSearchRead = async <T>(
     owner: string,
     work: (tx: SearchReader) => Promise<T>,
-    kind: ReadKind | 'rankedTitle' = 'grid'
+    kind: SearchPlan = 'grid'
 ) =>
     schedule(
         owner,
         async () => {
             try {
                 return await db.transaction(async tx => {
-                    // WARNING: GIN pending lists can make Postgres prefer millions of full-title hits to the small rank indexes.
-                    const rankCost = kind === 'rankedTitle'
-                        ? sql`, set_config('cpu_index_tuple_cost', '0.1', true)`
-                        : sql``;
                     // WARNING: Drizzle queries are lazy. Start the settings first so postgres.js pipelines the read behind them on this transaction.
                     const settings = tx
-                        .execute(sql`select set_config('statement_timeout', '10s', true)${rankCost}`)
+                        .execute(sql`select set_config('statement_timeout', '10s', true)${searchSettings(kind)}`)
                         .execute();
                     const [, result] = await Promise.all([settings, Promise.resolve().then(() => work(tx))]);
                     return result;
@@ -109,5 +114,5 @@ export const runSearchRead = async <T>(
                 throw error;
             }
         },
-        kind === 'rankedTitle' ? 'grid' : kind
+        kind === 'exactTitle' || kind === 'aggregate' ? 'aggregate' : 'grid'
     );
