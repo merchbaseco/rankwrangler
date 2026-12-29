@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { and, gte, lte } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { providerAttempts } from '@/db/provider-telemetry-schema';
 import { probeProviderDown } from '@/services/service-health-queries';
@@ -10,14 +9,8 @@ const probeKeepa = probeProviderDown('keepa');
 
 describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('provider health probe', () => {
     beforeEach(async () => {
-        await db
-            .delete(providerAttempts)
-            .where(
-                and(
-                    gte(providerAttempts.attemptedAt, minutesAgo(60)),
-                    lte(providerAttempts.attemptedAt, NOW)
-                )
-            );
+        // WARNING: The probe counts every row after the window opens, so rows other files left later than NOW count too.
+        await db.delete(providerAttempts);
     });
 
     it('passes a provider with no recent calls', async () => {

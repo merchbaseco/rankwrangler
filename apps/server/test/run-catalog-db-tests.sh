@@ -46,10 +46,12 @@ trap cleanup EXIT
 # Production PostgreSQL runs with JIT off and unavailable. The runner's PostgreSQL
 # has JIT on, and search plans cost in the millions on this small fixture, so
 # each read spent up to two seconds compiling and tests timed out. Match production.
+# NOTICEs from truncate cascades and long identifiers filled GitHub's 5,000-line
+# log view and cut off failure output, so clients only get warnings and up.
 "$postgres_bin_dir/pg_ctl" \
     -D "$test_root/data" \
     -l "$test_root/postgres.log" \
-    -o "-h 127.0.0.1 -k $test_root -p $test_port -c shared_memory_type=mmap -c dynamic_shared_memory_type=mmap -c jit=off" \
+    -o "-h 127.0.0.1 -k $test_root -p $test_port -c shared_memory_type=mmap -c dynamic_shared_memory_type=mmap -c jit=off -c client_min_messages=warning" \
     -w start >/dev/null
 server_started=true
 "$postgres_bin_dir/createdb" \

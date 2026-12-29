@@ -108,6 +108,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product collection
         await db.update(providerAttempts).set({ isError: true, statusCode: 429 });
         expect(await reprocessStaleProducts(at)).toMatchObject({ unrankedQueued: 350 });
         await db.delete(spApiSyncQueue);
+        await db.delete(providerAttempts);
     });
 
     it('pauses new admissions when a real backlog of eligible history is seven days overdue', async () => {
