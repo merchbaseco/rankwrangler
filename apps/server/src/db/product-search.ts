@@ -60,9 +60,8 @@ export const searchStoredProducts = async <Extra = never>(
     );
     const position = keywordPositionColumn(input);
     const estimate = estimatedMonthlySalesColumn(fit);
-    const sorted = textForm === 'row' && input.sort === 'relevance' ? 'salesRankAsc' : input.sort;
     const sort = productSearchSort(
-        { ...input, sort: sorted, ...(input.page ? { cursor: null } : {}) },
+        input.page ? { ...input, cursor: null } : input,
         {
             relevance: relevanceColumn(position, filters.relevance),
             monthlySales: monthlySalesSortColumn(estimate),

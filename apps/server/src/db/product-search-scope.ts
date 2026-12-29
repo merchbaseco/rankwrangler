@@ -93,9 +93,6 @@ export const scopeSource = (scope: ProductScope) =>
         ? sql`${products}`
         : sql`${products} tablesample system ((${samplePercent})) repeatable (${sql.raw(String(SAMPLE_SEED))})`;
 
-export const scopeLimit = (scope: ProductScope) =>
-    scope === 'all' ? sql`limit ${sql.raw(String(EXACT_SCOPE_ROWS + 1))}` : sql``;
-
 export const samplePercent = sql`select least(100, 100.0 * ${sql.raw(String(SAMPLE_SCOPE_PAGES))}
     / greatest(relpages, 1))::float8 from pg_class where oid = 'products'::regclass`;
 

@@ -10,6 +10,7 @@ import { runSearchRead } from './product-search-read';
 import {
     chooseProductScope,
     EXACT_SCOPE_ROWS,
+    hasGridFilters,
     type ProductScope,
     scopeFilters,
 } from './product-search-scope';
@@ -55,7 +56,11 @@ const readBoundedFacets = async (
     const read = await readFacets(input, now, scope, base, { owner, seasonality, exactTitle });
     if (scope === 'all' && read.matchedRows > EXACT_SCOPE_ROWS) {
         const sample = scopeFilters(input, now, 'sample').base;
-        return readFacets(input, now, 'sample', sample, { owner });
+        // WARNING: A narrower chart may still fit the exact limit even when the sidebar overflows.
+        return readFacets(input, now, 'sample', sample, {
+            owner,
+            seasonality: hasGridFilters(input) ? undefined : seasonality,
+        });
     }
     return read;
 };

@@ -11,7 +11,7 @@ import {
 import { products } from './product-schema';
 import { batchedSeasonalityQuery, type SeasonalityWindow } from './product-search-history-sql';
 import { runSearchRead } from './product-search-read';
-import { chooseProductScope, scopeFilters, scopeLimit, scopeSource } from './product-search-scope';
+import { chooseProductScope, EXACT_SCOPE_ROWS, scopeFilters, scopeSource } from './product-search-scope';
 
 export const SEASONALITY_SAMPLE_SIZE = 1_000;
 const WEEK_MINUTES = 7 * 1440;
@@ -45,9 +45,17 @@ export const readSampledBsrSeries = async (
     owner: string
 ) => {
     const scope = await chooseProductScope(input, now, 'where');
-    const { where } = scopeFilters(input, now, scope);
-    const matchedQuery = sql`select ${products.id} id from ${scopeSource(scope)}
-        where ${where ?? sql`true`} ${scopeLimit(scope)}`;
+    const sample = sql`select ${products.id} id from ${scopeSource('sample')}
+        where ${scopeFilters(input, now, 'sample').where}`;
+    const matchedQuery = scope === 'sample' ? sample : sql`
+        with candidates as materialized (
+            select ${products.id} id from ${products}
+            where ${scopeFilters(input, now, 'all').where}
+            limit ${EXACT_SCOPE_ROWS + 1}
+        )
+        select id from candidates where (select count(*) from candidates) <= ${EXACT_SCOPE_ROWS}
+        union all
+        ${sample} and (select count(*) from candidates) > ${EXACT_SCOPE_ROWS}`;
     const rows = await runSearchRead(
         owner,
         async tx =>
