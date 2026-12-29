@@ -20,6 +20,8 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product search est
             process.env.RANKWRANGLER_DATABASE_HOST !== '127.0.0.1' ||
             process.env.RANKWRANGLER_DATABASE_NAME !== 'rankwrangler_catalog_test'
         ) throw new Error('Search tests require the private loopback test database.');
+        const [{ jit }] = await db.execute<{ jit: string }>(sql`select current_setting('jit') jit`);
+        if (jit !== 'off') throw new Error('Search tests need JIT off, as production runs it.');
         await db.execute(sql`truncate products, official_brands, catalog_queries cascade`);
         await db.execute(sql`
             insert into products (id, marketplace_id, asin, title, is_merch_listing,

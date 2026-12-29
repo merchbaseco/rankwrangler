@@ -43,10 +43,13 @@ trap cleanup EXIT
     --set=shared_memory_type=mmap \
     --set=dynamic_shared_memory_type=mmap \
     -D "$test_root/data" >/dev/null
+# Production PostgreSQL runs with JIT off and unavailable. The runner's PostgreSQL
+# has JIT on, and search plans cost in the millions on this small fixture, so
+# each read spent up to two seconds compiling and tests timed out. Match production.
 "$postgres_bin_dir/pg_ctl" \
     -D "$test_root/data" \
     -l "$test_root/postgres.log" \
-    -o "-h 127.0.0.1 -k $test_root -p $test_port -c shared_memory_type=mmap -c dynamic_shared_memory_type=mmap" \
+    -o "-h 127.0.0.1 -k $test_root -p $test_port -c shared_memory_type=mmap -c dynamic_shared_memory_type=mmap -c jit=off" \
     -w start >/dev/null
 server_started=true
 "$postgres_bin_dir/createdb" \
