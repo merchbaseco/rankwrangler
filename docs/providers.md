@@ -49,6 +49,12 @@ with the date. Read published numbers such as rate limits live:
 - **A parent ASIN returns rank history only.** Ask through a variant for price and monthly sales
   (2026-10-30).
 
+## Cloudflare
+
+- **Use the public image host for [transformations](https://developers.cloudflare.com/images/optimization/transformations/url/).**
+  On 2026-12-29 the same Amazon photo returned a 302 to Access on the dashboard host and a transparent
+  WebP on the image host. Keep redirects disabled so a login page cannot masquerade as a thumbnail.
+
 ## Jev
 
 - **Put the text inside each question.** When many questions pointed by index into one shared list, Jev got

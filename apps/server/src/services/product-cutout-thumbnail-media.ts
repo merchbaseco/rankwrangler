@@ -9,6 +9,31 @@ const TRANSFORM_TIMEOUT_MS = 20_000;
 const TRANSFORM_OPTIONS =
     'width=512,height=512,fit=contain,format=webp,quality=90,segment=foreground';
 
+export const fetchCutoutTransform = async (
+    sourceUrl: string,
+    fetcher: (url: URL, options: RequestInit) => Promise<Response>
+) => {
+    if (!isAmazonImageUrl(sourceUrl)) {
+        throw new Error('Unsupported Product cutout source image URL.');
+    }
+    const transformUrl = new URL(
+        `/cdn-cgi/image/${TRANSFORM_OPTIONS}/${sourceUrl}`,
+        env.RANKWRANGLER_CUTOUT_PUBLIC_ORIGIN
+    );
+    const result = await fetcher(transformUrl, {
+        redirect: 'manual',
+        headers: { Accept: 'image/webp' },
+        signal: AbortSignal.timeout(TRANSFORM_TIMEOUT_MS),
+    });
+    if (!result.ok) {
+        await result.body?.cancel().catch(() => undefined);
+        throw Object.assign(new Error(`Product cutout transformation failed (${result.status}).`), {
+            status: result.status,
+        });
+    }
+    return result;
+};
+
 export const createCutoutObject = async ({
     sourceUrl,
     objectKey,
@@ -28,29 +53,14 @@ export const createCutoutObject = async ({
     fetcher?: typeof fetch;
     createClient?: () => S3Client;
 }) => {
-    if (!isAmazonImageUrl(sourceUrl)) {
-        throw new Error('Unsupported Product cutout source image URL.');
-    }
     if (!(env.RANKWRANGLER_R2_ACCESS_KEY_ID && env.RANKWRANGLER_R2_SECRET_ACCESS_KEY)) {
         throw new Error('Product cutout R2 credentials are not configured.');
     }
 
-    const transformUrl = new URL(
-        `/cdn-cgi/image/${TRANSFORM_OPTIONS}/${sourceUrl}`,
-        env.RANKWRANGLER_CUTOUT_TRANSFORM_ORIGIN
-    );
     const response = await captureProviderAttempt(
         { provider: 'cloudflare', operation: 'cloudflare.cutout.transform' },
-        () =>
-            fetcher(transformUrl, {
-                redirect: 'error',
-                headers: { Accept: 'image/webp' },
-                signal: AbortSignal.timeout(TRANSFORM_TIMEOUT_MS),
-            })
+        () => fetchCutoutTransform(sourceUrl, fetcher)
     );
-    if (!response.ok) {
-        throw new Error(`Product cutout transformation failed (${response.status}).`);
-    }
     if (response.headers.get('content-type')?.split(';')[0]?.trim() !== 'image/webp') {
         throw new Error('Product cutout transformation did not return WebP.');
     }

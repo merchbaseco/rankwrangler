@@ -72,7 +72,7 @@ On a restored database with indexes built outside Drizzle, verify their definiti
 
 ## Product cutouts
 
-Cutouts need Cloudflare Images transformations on `rankwrangler.merchbase.co`, with `m.media-amazon.com` and
+Cutouts need Cloudflare Images transformations on `images.rankwrangler.merchbase.co`, with `m.media-amazon.com` and
 `images-*.ssl-images-amazon.com` allowed as sources. They are stored in the R2 bucket
 `rankwrangler-thumbnails`, served from `images.rankwrangler.merchbase.co`. The token is the 1Password item
 `Cloudflare R2 - RankWrangler`; the Atlas R2 token can't reach this bucket.
