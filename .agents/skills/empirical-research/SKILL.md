@@ -5,15 +5,14 @@ description: Investigate a RankWrangler proposal, bug or performance claim with 
 
 # Empirical research
 
-1. Name the seller task, the [goal](../project-goals/SKILL.md) and the [principle](../design-principles/SKILL.md)
-   at risk. State what result would change your recommendation.
-2. Trace the current behavior. Test the smallest change against that baseline on the same examples.
-   For classification, check known positives and near misses against the Amazon Merch badge. For search,
-   compare narrow and broad terms, selective filters and a second page under similar load.
-3. Check the answer alongside the timing. Compare IDs and order, chart populations, data age and cost
-   where relevant. Simulate failed refreshes and bad row estimates in local tests.
-4. Report before and after, sample size, environment and uncertainty. Separate local evidence from
-   production observations. Explain whether the benefit justifies the complexity.
+1. Name the task, the [goal](../project-goals/SKILL.md) and the [principle](../design-principles/SKILL.md)
+   at risk. State what result would change the decision.
+2. Trace the user action. Check what the existing component or service already handles. Compare the
+   smallest change on the same inputs and load. Time setup separately.
+3. Check against a real listing or a full query where relevant. Try a case that could break the
+   assumption, such as different filter populations, a failed refresh or a keyboard-only interaction.
+4. Report what changed, where you checked it and what remains uncertain. Distinguish local tests
+   from production measurements. Explain whether the gain justifies the complexity.
 
 Use the [latency guide](../../../docs/operations/latency.md) for benchmarks and the
 [database rules](../../../docs/operations/database-queries.md) before production queries.

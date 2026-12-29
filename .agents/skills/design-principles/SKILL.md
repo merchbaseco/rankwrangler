@@ -5,14 +5,13 @@ description: Choose between product, data and architecture tradeoffs in RankWran
 
 # Design principles
 
-- **Give sellers evidence.** Leave the opportunity judgment to them. Preserve the difference between
-  observed, estimated and unknown across clients. A sales badge gives a lower bound. Missing means unknown.
-- **Keep known answers available.** Serve stored Products and history while refreshes run. A failed
-  refresh cannot make old data younger. A short fetch must preserve older history.
-- **Protect the meaning of a search.** A faster query must honor the requested order, filters and
-  pagination. Label estimates. Keep an exact fallback when a shortcut cannot prove the page is complete.
-- **Keep the system small.** Give each fact one owner. Route provider work through the server's shared
-  limits. Protect interactive reads from background jobs. Remove wasted work before adding a cache,
+- **Show evidence.** Sellers judge opportunity. Keep observations, estimates and unknowns distinct.
+- **Keep answers in context.** Serve stored Products and history during refresh. Never show one
+  search's chart under another. Keep history through partial updates. Failed refreshes must never
+  extend cache expiry.
+- **Require fresh evidence to commit resources.** Check capacity and recent population counts.
+  Fresh queue counts alone cannot justify new recurring work. Respect shared server limits and retry times.
+- **Preserve intent.** Planner estimates may change how we search. Keep the requested order and pagination.
+  Fall back to the full query if a shortcut could miss results. Check each view's filters before sharing work.
+- **Prefer fewer moving parts.** Give each fact one owner. Remove redundant work before adding a cache,
   a special case or another datastore.
-
-Check [terms](../../../CONTEXT.md) and [decisions](../../../docs/decisions.md) before changing behavior.
