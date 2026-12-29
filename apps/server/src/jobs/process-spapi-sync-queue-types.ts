@@ -4,5 +4,7 @@ export type ProcessSpApiSyncQueueResult = {
     queueCount: number;
     upsertedCount: number;
     deletedCount: number;
+    unrankedRechecks: number;
+    newlyRanked: number;
     hasMore: boolean;
 };

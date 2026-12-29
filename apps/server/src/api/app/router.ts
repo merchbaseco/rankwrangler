@@ -32,6 +32,7 @@ import { syncControlGet } from './sync-control-get';
 import { syncControlSet } from './sync-control-set';
 import { systemRefreshTiers } from './system-refresh-tiers';
 import { systemSalesCurve } from './system-sales-curve';
+import { systemDataHealth } from './system-data-health';
 import { systemStatus } from './system-status';
 
 export const appApiRouter = router({
@@ -66,6 +67,7 @@ export const appApiRouter = router({
     }),
     system: router({
         status: systemStatus,
+        dataHealth: systemDataHealth,
         refreshTiers: systemRefreshTiers,
         salesCurve: systemSalesCurve,
     }),

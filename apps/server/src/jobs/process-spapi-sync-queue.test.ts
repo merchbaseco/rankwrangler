@@ -70,6 +70,26 @@ describe('processSpApiSyncQueue', () => {
         });
     });
 
+    it('counts returned unranked rechecks once, excluding missing and previously ranked listings', async () => {
+        const { processSpApiSyncQueue } = await loadSubject();
+        const items = ['B000000001', 'B000000002', 'B000000003', 'B000000004'].map(asin => ({
+            ...createQueueItem({ id: asin, asin }),
+            wasUnranked: asin !== 'B000000004',
+        }));
+        const { deps } = createDeps({
+            getSpApiSyncQueueItems: async () => items,
+            searchCatalogItemsByAsins: async () =>
+                [items[3], items[1], items[0]].map(item => ({
+                    ...createFetchedProduct(item),
+                    rootCategoryBsr: item === items[1] ? null : 50,
+                })),
+        });
+        expect(await processSpApiSyncQueue(deps)).toMatchObject({
+            unrankedRechecks: 2,
+            newlyRanked: 1,
+        });
+    });
+
     it('coalesces queue execution with an explicit Product refresh', async () => {
         const { processSpApiSyncQueue } = await loadSubject();
         const { getProductDetails } = await import('@/services/product-retrieval');
@@ -209,6 +229,7 @@ const createDeps = (overrides: Partial<ProcessSpApiSyncQueueDeps> = {}) => {
 
 const createQueueItem = ({ id, asin }: { id: string; asin: string }) => ({
     id,
+    wasUnranked: false,
     marketplaceId: 'ATVPDKIKX0DER',
     asin,
     createdAt: new Date('2026-08-03T12:00:00.000Z'),

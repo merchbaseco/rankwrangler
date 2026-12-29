@@ -15,10 +15,13 @@
         overflow-y: auto;
     }
 
-    .status-page__inner {
+    .status-view {
         display: flex;
         flex-direction: column;
         gap: calc(var(--spacing-base) * 14);
+    }
+
+    .status-page__inner {
         max-width: 72rem;
         margin-inline: auto;
         padding: calc(var(--spacing-base) * 10) calc(var(--spacing-base) * 8)

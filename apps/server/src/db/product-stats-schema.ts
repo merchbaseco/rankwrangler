@@ -8,6 +8,7 @@ export interface ProviderCallCounts {
     calls24h: number;
     throttled24h: number;
     errors24h: number;
+    errorHours24h?: number;
 }
 
 export const productStats = pgTable(

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { sql } from 'drizzle-orm';
+import { readDataHealth } from '@/db/data-health';
 import { db } from '@/db/index';
 import { refreshProductStats } from '@/db/product-stats';
-import { products } from '@/db/schema';
+import { jobExecutions, keepaHistoryRefreshQueue, products, spApiSyncQueue } from '@/db/schema';
+import { getSpApiSyncQueueItems } from '@/db/spapi-sync-queue/get-queue-items';
 import { providerAttempts } from '@/db/provider-telemetry-schema';
 import { SPAPI_US_MARKETPLACE_ID } from '@/services/spapi/marketplaces';
 import { getSystemStatus } from '@/services/system-status';
@@ -35,8 +37,18 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('system status read
         });
         await insertProduct({ asin: 'B0STAT0003', keepaFetchedAt: null, bsr: 500_000 });
         await insertProduct({ asin: 'B0STAT0004', keepaFetchedAt: null, bsr: 2_000_000 });
-        await insertProduct({ asin: 'B0STAT0008', keepaFetchedAt: null, bsr: null, admitted: false });
-        await insertProduct({ asin: 'B0STAT0009', keepaFetchedAt: null, bsr: 200_000, admitted: false });
+        await insertProduct({
+            asin: 'B0STAT0008',
+            keepaFetchedAt: null,
+            bsr: null,
+            admitted: false,
+        });
+        await insertProduct({
+            asin: 'B0STAT0009',
+            keepaFetchedAt: null,
+            bsr: 200_000,
+            admitted: false,
+        });
         await insertProduct({ asin: 'B0STAT0005', bsr: 40_000, isMerchListing: false });
         await insertProduct({ asin: 'B0STAT0006', bsr: 40_000, createdAt: hoursBefore(2) });
         await insertProduct({
@@ -78,12 +90,88 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('system status read
         });
     });
 
+    it('uses the scheduled cutoffs for active Merch and only rechecks previously fetched listings', async () => {
+        await db.delete(spApiSyncQueue);
+        const items = [40_000, 200_000, 500_000, null, null, null].map((bsr, i) => ({
+            asin: `B0STAT000${i}`,
+            bsr,
+            spApiFetchedAt: i === 4 ? null : hoursBefore(i === 3 ? 31 * 24 : 80),
+            admitted: false,
+        }));
+        for (const item of items) {
+            await insertProduct(item);
+        }
+        const unfetched = { spApiFetchedAt: null, admitted: false };
+        await insertProduct({ ...unfetched, asin: 'B0STAT0006', bsr: 23, amazonListingStatus: 'deleted' });
+        await insertProduct({ ...unfetched, asin: 'B0STAT0007', bsr: null, isMerchListing: false });
+        expect(await count()).toEqual({ daily: 1, otherRanked: 1, unranked: 2 });
+        const batch = items.map(({ asin }) => ({ asin, marketplaceId: SPAPI_US_MARKETPLACE_ID }));
+        await db.insert(spApiSyncQueue).values(batch);
+        const queued = await getSpApiSyncQueueItems();
+        expect(queued).toHaveLength(6);
+        const rechecks = queued.filter(item => item.wasUnranked).map(item => item.asin);
+        expect(rechecks.sort()).toEqual(['B0STAT0003', 'B0STAT0005']);
+    });
+
+    it('reports measured totals, retaining the last full scan across queue-only snapshots', async () => {
+        await db.delete(jobExecutions);
+        await db.delete(keepaHistoryRefreshQueue);
+        expect(await readDataHealth(NOW)).toMatchObject({
+            backlog: null,
+            ranked: null,
+            rechecks: null,
+        });
+        await db.insert(providerAttempts).values([25, 48, 169].map(hours => ({
+            attemptedAt: hoursBefore(hours), operation: 'cloudflare.cutout.transform',
+            provider: 'cloudflare', latencyMs: 100, isError: hours !== 48,
+        })));
+        const record = (hours: number, output: unknown, jobName = 'process-spapi-sync-queue') => ({
+            startedAt: hoursBefore(hours),
+            finishedAt: hoursBefore(hours),
+            status: 'success',
+            jobName,
+            output,
+        });
+        const backlog = { daily: 1, otherRanked: 2, unranked: 3 };
+        await db
+            .insert(jobExecutions)
+            .values([
+                record(
+                    2,
+                    { backlog, observedAt: hoursBefore(2).toISOString() },
+                    'refresh-product-stats'
+                ),
+                record(1, { observedAt: hoursBefore(1).toISOString() }, 'refresh-product-stats'),
+                record(1, { unrankedRechecks: 5, newlyRanked: 1 }),
+                record(2, { unrankedRechecks: 15, newlyRanked: 0 }),
+                record(3, { queueCount: 10 }),
+                record(25, { unrankedRechecks: 30, newlyRanked: 4 }),
+                { ...record(4, { unrankedRechecks: 20, newlyRanked: 3 }), status: 'failed' },
+            ]);
+        await db.insert(keepaHistoryRefreshQueue).values(
+            [1, 2].map(attemptCount => ({
+                asin: `B0STAT000${attemptCount}`,
+                marketplaceId: SPAPI_US_MARKETPLACE_ID,
+                attemptCount,
+            }))
+        );
+        expect(await readDataHealth(NOW)).toMatchObject({
+            backlog,
+            countedAt: hoursBefore(2).toISOString(),
+            snapshotAt: hoursBefore(1).toISOString(),
+            rechecks: 20,
+            ranked: 1,
+            repeatFailures: 1,
+            cutouts: { attempts: 2, errors: 1 },
+        });
+    });
+
     it('counts throttles apart from other provider errors', async () => {
         await insertAttempt({ statusCode: 200, isError: false });
         await insertAttempt({ statusCode: 429, isError: true });
         await insertAttempt({ statusCode: 429, isError: true });
         await insertAttempt({ statusCode: 500, isError: true });
-        await insertAttempt({ statusCode: null, isError: true });
+        await insertAttempt({ statusCode: null, isError: true, at: hoursBefore(3) });
         await insertAttempt({ statusCode: 200, isError: false, at: hoursBefore(3) });
         await insertAttempt({ statusCode: 200, isError: false, at: hoursBefore(25) });
         await insertAttempt({ statusCode: 200, isError: false, operation: 'spapi.token' });
@@ -95,10 +183,11 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('system status read
             {
                 provider: 'spapi',
                 operation: 'spapi.catalog.search',
-                calls1h: 5,
+                calls1h: 4,
                 calls24h: 6,
                 throttled24h: 2,
                 errors24h: 2,
+                errorHours24h: 2,
             },
         ]);
     });
@@ -153,6 +242,7 @@ const insertProduct = async ({
     keepaFetchedAt = null,
     createdAt = new Date(NOW.getTime() - 30 * DAY_MS),
     admitted = true,
+    spApiFetchedAt = hoursBefore(6),
     amazonListingStatus = 'active',
 }: {
     asin: string;
@@ -161,6 +251,7 @@ const insertProduct = async ({
     keepaFetchedAt?: Date | null;
     createdAt?: Date;
     admitted?: boolean;
+    spApiFetchedAt?: Date | null;
     amazonListingStatus?: 'active' | 'deleted';
 }) => {
     await db.insert(products).values({
@@ -178,7 +269,7 @@ const insertProduct = async ({
         keepaFetchedAt,
         marketplaceId: SPAPI_US_MARKETPLACE_ID,
         rootCategoryBsr: bsr,
-        spApiFetchedAt: hoursBefore(6),
+        spApiFetchedAt,
     });
 };
 

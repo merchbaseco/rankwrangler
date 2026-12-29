@@ -1,6 +1,7 @@
-import { Alert, Spinner } from '@heroui/react';
-import { Navigate } from 'react-router-dom';
+import { Alert, Chip, Spinner, Tabs } from '@heroui/react';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAdminAccess } from '@/hooks/use-admin-access';
+import { StatusDataHealth } from './status-data-health';
 import { StatusEvents } from './status-events';
 import { StatusKeywordDiscovery } from './status-keyword-discovery';
 import { StatusKeywords } from './status-keywords';
@@ -16,37 +17,86 @@ export const StatusPage = () => {
     if (access.isLoading) {
         return <PageSpinner />;
     }
-    return access.isAdmin ? <StatusOverview /> : <Navigate replace to="/explore" />;
+    return access.isAdmin ? <StatusViews /> : <Navigate replace to="/explore" />;
 };
 
-const StatusOverview = () => {
+const StatusViews = () => {
     const status = useSystemStatus();
-    const tiers = useRefreshTiers();
+    const [params, setParams] = useSearchParams();
+    const failingOperations = status.data?.calls.filter(
+        call => (call.errorHours24h ?? 0) >= 2 && call.errors24h === call.calls24h
+    ).length;
+    const view = params.get('view') === 'health' ? 'health' : 'overview';
     return (
         <div className="status-page">
             <div className="status-page__inner">
                 <h1 className="sr-only">System status</h1>
-                {status.data ? (
-                    <>
-                        <HealthAlert status={status.data} />
-                        <div className="status-pair status-pair--aligned">
-                            <StatusProducts status={status.data} />
-                            <StatusKeywords />
+                <Tabs
+                    align="start"
+                    selectedKey={view}
+                    onSelectionChange={key => {
+                        const next = new URLSearchParams(params);
+                        if (key === 'health') next.set('view', 'health');
+                        else next.delete('view');
+                        setParams(next);
+                    }}
+                >
+                    <Tabs.ListContainer className="max-w-fit">
+                        <Tabs.List aria-label="Stats">
+                            <Tabs.Tab id="overview">
+                                Overview
+                                <Tabs.Indicator />
+                            </Tabs.Tab>
+                            <Tabs.Tab id="health">
+                                Data health
+                                {failingOperations ? (
+                                    <Chip color="warning" size="sm" variant="soft">
+                                        {failingOperations} failing
+                                    </Chip>
+                                ) : null}
+                                <Tabs.Indicator />
+                            </Tabs.Tab>
+                        </Tabs.List>
+                    </Tabs.ListContainer>
+                    {status.data ? <HealthAlert status={status.data} /> : null}
+                    {status.isError ? (
+                        <p className="text-danger">Couldn’t update system status.</p>
+                    ) : null}
+                    <Tabs.Panel id="overview">
+                        <div className="status-view">
+                            {status.data ? (
+                                <Overview status={status.data} />
+                            ) : status.isLoading ? (
+                                <PageSpinner />
+                            ) : null}
+                            <StatusEvents />
                         </div>
-                        <StatusProviders status={status.data} tiers={tiers.data} />
-                        <StatusSalesCurve />
-                        <StatusKeywordDiscovery status={status.data} />
-                    </>
-                ) : status.error ? (
-                    <p className="text-danger">
-                        System status did not load: {status.error.message}
-                    </p>
-                ) : (
-                    <PageSpinner />
-                )}
-                <StatusEvents />
+                    </Tabs.Panel>
+                    <Tabs.Panel id="health">
+                        {status.data ? (
+                            <StatusDataHealth status={status.data} />
+                        ) : status.isLoading ? (
+                            <PageSpinner />
+                        ) : null}
+                    </Tabs.Panel>
+                </Tabs>
             </div>
         </div>
+    );
+};
+
+const Overview = ({ status }: { status: SystemStatus }) => {
+    const tiers = useRefreshTiers();
+    return (
+        <>
+            <div className="status-pair status-pair--aligned">
+                <StatusProducts status={status} />
+                <StatusKeywords />
+            </div>
+            <StatusProviders status={status} tiers={tiers.data} />
+            <StatusSalesCurve />
+            <StatusKeywordDiscovery status={status} />
+        </>
     );
 };
 

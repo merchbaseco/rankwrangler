@@ -3,6 +3,8 @@ import {
     keepaRefreshDueAt,
     keepaRefreshInterval,
     keepaRefreshTracked,
+    spApiBlindspotDueAt,
+    spApiRefreshDueAt,
 } from '@/db/product-refresh-due';
 import {
     KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD,
@@ -39,6 +41,12 @@ export const historyWaiting = sql`history_admission_state <> 'admitted'
     and amazon_listing_status = 'active' and is_merch_listing
     and root_category_bsr < ${sql.raw(String(KEEPA_BIWEEKLY_AUTO_BSR_THRESHOLD))}`;
 
+export type RefreshBacklog = {
+    daily: number;
+    otherRanked: number;
+    unranked: number;
+};
+
 const globalCounts = async (tx: StatsWriter, at: SQL) => {
     const [row] = await tx.execute<
         Pick<
@@ -59,9 +67,14 @@ const globalCounts = async (tx: StatsWriter, at: SQL) => {
             | 'keepaOnDemand'
             | 'keepaMerchMissingBsr'
             | 'keepaNonMerch'
-        >
+        > & { backlog: RefreshBacklog }
     >(sql`
         select count(*)::int products, count(*) filter (where merch)::int merch,
+            json_build_object(
+                'daily', count(*) filter (where merch and bsr < ${BSR_THRESHOLD_200K} and ranked_due < ${at}),
+                'otherRanked', count(*) filter (where merch and bsr >= ${BSR_THRESHOLD_200K} and ranked_due < ${at}),
+                'unranked', count(*) filter (where merch and bsr is null and unranked_due <= ${at})
+            ) backlog,
             count(*) filter (where created_at>${at}-interval '24 hours')::int "new24h",
             count(*) filter (where merch and keepa_fetched_at is not null and not waiting)::int "merchWithHistory",
             count(*) filter (where tracked and keepa_fetched_at is null)::int "merchAwaitingFirst",
@@ -81,6 +94,8 @@ const globalCounts = async (tx: StatsWriter, at: SQL) => {
             count(*) filter (where not is_merch_listing)::int "keepaNonMerch"
         from (
             select is_merch_listing, root_category_bsr bsr, keepa_fetched_at, created_at,
+                ${spApiRefreshDueAt(products)} ranked_due,
+                ${spApiBlindspotDueAt(products)} unranked_due,
                 is_merch_listing and amazon_listing_status='active' merch,
                 (${keepaRefreshTracked(products)} and root_category_bsr is not null) tracked,
                 (${historyWaiting} and root_category_bsr is not null) waiting
@@ -154,7 +169,7 @@ export const refreshProductStats = async (
     tx: StatsWriter,
     now: Date,
     mode: 'full' | 'population' | 'queues' = 'full'
-): Promise<void> => {
+) => {
     const at = sql`${now.toISOString()}::timestamp`;
     const global = mode === 'full' ? await globalCounts(tx, at) : null;
     const [calls] = await tx.execute<{ providerCalls: ProductStats['providerCalls'] }>(
@@ -169,11 +184,13 @@ export const refreshProductStats = async (
             .where(eq(productStats.id, 1));
         return;
     }
-    const snapshot = { ...global, ...operational, ...calls, observedAt: now };
+    const { backlog, ...catalog } = global;
+    const snapshot = { ...catalog, ...operational, ...calls, observedAt: now };
     await tx
         .insert(productStats)
         .values({ id: 1, ...snapshot })
         .onConflictDoUpdate({ target: productStats.id, set: snapshot });
+    return backlog;
 };
 
 const providerCalls = (at: SQL) => sql`
@@ -182,8 +199,10 @@ const providerCalls = (at: SQL) => sql`
             count(*) filter (where attempted_at>${at}-interval '1 hour')::int "calls1h",
             count(*)::int "calls24h",
             count(*) filter (where status_code=429)::int "throttled24h",
+            count(distinct floor(extract(epoch from (${at} - attempted_at)) / 3600))
+                filter (where is_error and status_code is distinct from 429)::int "errorHours24h",
             count(*) filter (where is_error and status_code is distinct from 429)::int "errors24h"
         from provider_attempts
-        where attempted_at>${at}-interval '24 hours' and operation not like '%token'
+        where attempted_at>${at}-interval '24 hours' and attempted_at<=${at} and operation not like '%token'
         group by provider, operation
     ) c`;

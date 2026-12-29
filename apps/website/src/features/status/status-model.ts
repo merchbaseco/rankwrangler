@@ -1,3 +1,4 @@
+import { MISSING_VALUE } from '@/lib/missing-value';
 import type { RouterOutputs } from '@/lib/trpc';
 
 export type SystemStatus = RouterOutputs['api']['app']['system']['status'];
@@ -101,6 +102,12 @@ export const dailyLoadTone = (
 
 export const fraction = (part: number, whole: number | null) =>
     whole && whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0;
+
+export const formatRankYield = (ranked: number | null, rechecks: number | null) => {
+    if (!rechecks || ranked === null) return MISSING_VALUE;
+    const rate = (ranked * 1000) / rechecks;
+    return rate > 0 && rate < 0.1 ? '<0.1' : formatCount(Number(rate.toFixed(1)));
+};
 
 export const formatPercent = (value: number) => {
     const percent = value * 100;

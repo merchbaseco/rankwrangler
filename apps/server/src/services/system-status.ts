@@ -81,7 +81,7 @@ export const computeKeepaDailyPlanLoad = (
     if (refillRate === null || refillRate <= 0 || productCost === null || productCost <= 0) {
         return null;
     }
-    const { projectedDailyTokens } = getHistoryAdmissionForecast({
+    const { projectedDailyTokens, protectedDailyTokens } = getHistoryAdmissionForecast({
         twiceDaily: stats.historyTwiceDaily,
         daily: stats.historyDaily,
         weekly: stats.historyWeekly,
@@ -92,6 +92,8 @@ export const computeKeepaDailyPlanLoad = (
     const dailyTokens = refillRate * 60 * 24;
     return {
         projectedDailyTokens: Math.round(projectedDailyTokens),
+        historyBudget: protectedDailyTokens,
+        historyHeadroom: Math.round(protectedDailyTokens - projectedDailyTokens),
         dailyTokens: Math.round(dailyTokens),
         share: projectedDailyTokens / dailyTokens,
     };

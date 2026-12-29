@@ -58,6 +58,8 @@ export const processSpApiSyncQueue = async (
             queueCount: 0,
             upsertedCount: 0,
             deletedCount: 0,
+            unrankedRechecks: 0,
+            newlyRanked: 0,
             hasMore: false,
         } satisfies ProcessSpApiSyncQueueResult;
     }
@@ -112,8 +114,9 @@ export const processSpApiSyncQueue = async (
         throw error;
     }
 
-    const fetchedAsins = new Set(fetchedProducts.map(product => product.asin));
-    const deletedItems = queueItemsToProcess.filter(item => !fetchedAsins.has(item.asin));
+    const byAsin = new Map(fetchedProducts.map(product => [product.asin, product]));
+    const rechecks = queueItemsToProcess.filter(item => item.wasUnranked && byAsin.has(item.asin));
+    const deletedItems = queueItemsToProcess.filter(item => !byAsin.has(item.asin));
     await deps.createEventLogsSafe([
         ...fetchedProducts.map(product => buildProductSyncedLog(product)),
         ...deletedItems.map(item => buildProductDeletedLog(item)),
@@ -129,6 +132,8 @@ export const processSpApiSyncQueue = async (
         queueCount: queueItemsToProcess.length,
         upsertedCount: fetchedProducts.length,
         deletedCount: deletedItems.length,
+        unrankedRechecks: rechecks.length,
+        newlyRanked: rechecks.filter(item => (byAsin.get(item.asin)?.rootCategoryBsr ?? 0) > 0).length,
         hasMore,
     } satisfies ProcessSpApiSyncQueueResult;
 };

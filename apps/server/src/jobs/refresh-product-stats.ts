@@ -23,8 +23,8 @@ export const refreshProductStatsJob = defineJob('refresh-product-stats', {
                 observedAt
             ));
         const mode = full ? 'full' : population ? 'population' : 'queues';
-        await db.transaction(tx => refreshProductStats(tx, observedAt, mode));
-        return { observedAt: observedAt.toISOString(), population };
+        const backlog = await db.transaction(tx => refreshProductStats(tx, observedAt, mode));
+        return { observedAt: observedAt.toISOString(), population, backlog };
     });
 
 export const sendMissingProductStatsRefresh = async (boss: PgBoss) => {

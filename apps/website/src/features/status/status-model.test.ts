@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'bun:test';
+import { MISSING_VALUE } from '@/lib/missing-value';
 import { eventRangeStart } from './event-range';
 import {
     dailyLoadTone,
     formatPercent,
+    formatRankYield,
     fraction,
     keepaWorkUsage,
     operationLabel,
@@ -39,6 +41,16 @@ describe('formatPercent', () => {
         expect(formatPercent(0.0004)).toBe('<0.1%');
         expect(formatPercent(0.012)).toBe('1.2%');
         expect(formatPercent(0.456)).toBe('46%');
+    });
+});
+
+describe('formatRankYield', () => {
+    it('distinguishes an unmeasured rate from zero and preserves small yields', () => {
+        expect(formatRankYield(null, null)).toBe(MISSING_VALUE);
+        expect(formatRankYield(0, 0)).toBe(MISSING_VALUE);
+        expect(formatRankYield(0, 800)).toBe('0');
+        expect(formatRankYield(1, 20_000)).toBe('<0.1');
+        expect(formatRankYield(3, 2000)).toBe('1.5');
     });
 });
 

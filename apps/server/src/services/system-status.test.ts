@@ -86,6 +86,9 @@ describe('computeKeepaDailyPlanLoad', () => {
     it('returns standing daily spend as a share of total daily refill', () => {
         const load = computeKeepaDailyPlanLoad(sampleStats(), 20, 1);
         expect(load).not.toBeNull();
+        expect(load?.historyBudget).toBe(20_736);
+        expect(load?.historyHeadroom).toBe(4462);
+        expect(computeKeepaDailyPlanLoad(sampleStats(), 10, 1)?.historyHeadroom).toBe(-5906);
         expect(load?.dailyTokens).toBe(28_800);
         expect(load?.projectedDailyTokens).toBe(16_274);
         expect(load?.share).toBeCloseTo(16_273.714 / 28_800, 4);
