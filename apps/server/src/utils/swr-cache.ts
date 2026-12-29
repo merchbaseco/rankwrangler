@@ -9,21 +9,21 @@ export const createSwrCache = <T>({
     maxEntries: number;
     runRefresh?: (work: () => Promise<T>) => Promise<T>;
 }) => {
-    const entries = new Map<string, { loadedAt: number; value: Promise<T>; refreshing: boolean }>();
-    const store = (key: string, load: () => Promise<T>, now: number, previous?: Promise<T>) => {
-        const value = load();
-        const entry = { loadedAt: now, value: previous ?? value, refreshing: previous !== undefined };
+    type Entry = { expiresAt: number; refreshAt: number; value: Promise<T>; refresh?: Promise<T> };
+    const entries = new Map<string, Entry>();
+    const store = (key: string, value: Promise<T>, now: number, previous?: Entry) => {
+        const refreshAt = now + freshMs;
+        const fresh = { expiresAt: refreshAt + staleMs, refreshAt, value };
+        const entry = previous ? { ...previous, refresh: value } : fresh;
         entries.delete(key);
         entries.set(key, entry);
         value.then(
             () => {
-                if (entries.get(key) === entry) {
-                    entries.set(key, { loadedAt: now, value, refreshing: false });
-                }
+                if (entries.get(key) === entry) entries.set(key, fresh);
             },
             () => {
                 if (entries.get(key) !== entry) return;
-                if (previous) entries.set(key, { ...entry, refreshing: false });
+                if (previous) entries.set(key, { ...previous, refreshAt });
                 else entries.delete(key);
             }
         );
@@ -36,11 +36,10 @@ export const createSwrCache = <T>({
     };
     return (key: string, load: () => Promise<T>, now = Date.now()): Promise<T> => {
         const cached = entries.get(key);
-        const age = cached ? now - cached.loadedAt : Number.POSITIVE_INFINITY;
-        if (cached && (age < freshMs || cached.refreshing)) return cached.value;
-        if (cached && age < freshMs + staleMs) {
-            return store(key, () => runRefresh(load), now, cached.value);
+        if (!cached || now >= cached.expiresAt) {
+            return cached?.refresh ?? store(key, load(), now);
         }
-        return store(key, load, now);
+        if (now < cached.refreshAt || cached.refresh) return cached.value;
+        return store(key, runRefresh(load), now, cached);
     };
 };

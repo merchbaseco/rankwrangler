@@ -68,6 +68,25 @@ describe('createSwrCache', () => {
         expect(await cache('k', async () => 3, 300)).toBe(1);
     });
 
+    it('expires the last successful value even through repeated refresh failures', async () => {
+        const cache = createSwrCache<number>({ freshMs: 100, staleMs: 200, maxEntries: 1 });
+        await cache('k', async () => 1, 0);
+        const fail = () => Promise.reject(new Error('down'));
+        expect(await cache('k', fail, 100)).toBe(1);
+        expect(await cache('k', fail, 200)).toBe(1);
+        await expect(cache('k', fail, 300)).rejects.toThrow('down');
+        expect(await cache('k', async () => 2, 301)).toBe(2);
+    });
+
+    it('joins an unfinished refresh instead of serving an expired value', async () => {
+        const cache = createSwrCache<number>({ freshMs: 100, staleMs: 200, maxEntries: 1 });
+        await cache('k', async () => 1, 0);
+        const stale = cache('k', async () => 2, 250);
+        const expired = cache('k', async () => 3, 300);
+        expect(await stale).toBe(1);
+        expect(await expired).toBe(2);
+    });
+
     it('drops a failed first load so the next caller retries', async () => {
         const cache = createSwrCache<number>({ freshMs: 100, staleMs: 1_000, maxEntries: 10 });
         await expect(cache('k', () => Promise.reject(new Error('down')), 0)).rejects.toThrow('down');
