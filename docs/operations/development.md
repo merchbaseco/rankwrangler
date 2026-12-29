@@ -15,12 +15,13 @@ read_when:
 Keep only commitments blocked on a specific event. Give the owner, trigger, risk, exact check,
 action and exit condition so the next person can close it without the original conversation.
 
-- **Dataset collection · RankWrangler maintainer, pending Zach’s decision.** If approved, use
-  Stats → Data health (`/status?view=health`) to check overdue ranked and unranked listings, rank yield,
-  Keepa headroom and Cloudflare cutout errors. Unranked listings lag, history admission is nearly
-  full and cutout transforms have repeatedly failed. Prioritize rechecks without delaying ranked
-  listings, protect live lookup capacity and restore cutouts. Close on a decline or after verifying
-  lower overdue counts, no loss of daily coverage, nonnegative headroom and successful cutout calls.
+- **Dataset collection · RankWrangler maintainer, after the first full day on 2026-12-31 UTC.**
+  Check Stats → Data health (`/status?view=health`) against Dec 29. About 850k unranked listings
+  were overdue (sample estimate), 0–3 ranked listings were a day late, and Keepa had roughly
+  117–166 tokens/day of headroom. Check the hourly overdue counts and `reprocess-stale-products`
+  output for extra unranked rechecks. If ranked coverage slips, disable extra rechecks. If the
+  backlog keeps growing, inspect throttling and job throughput before buying capacity. Close when
+  unranked overdue counts fall, daily coverage holds and Keepa headroom stays nonnegative.
 
 ## Set up and run
 

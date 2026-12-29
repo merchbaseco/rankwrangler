@@ -15,8 +15,8 @@ import { getKeepaScheduledRefreshCandidates } from '@/services/keepa-scheduled-r
 import {
     listDueSpApiBlindspots,
     listDueSpApiRefreshes,
-    SPAPI_REFRESH_BATCH,
 } from '@/services/spapi-refresh-selection';
+import { SPAPI_REFRESH_BATCH } from '@/services/spapi-refresh-budget';
 import { enqueueSpApiSyncQueueItems } from '@/services/spapi-sync-queue';
 
 const market = 'ATVPDKIKX0DER';
@@ -59,7 +59,7 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product refresh du
         expect(old.length).toBeGreaterThan(3);
     });
 
-    it('lists the same Keepa candidates in the same order as the tier walk', async () => {
+    it('uses the tier walk for ordinary Keepa deadlines', async () => {
         await seedVaried();
         await db
             .insert(keepaHistoryRefreshQueue)
@@ -70,6 +70,16 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product refresh du
             expect(listed.map(row => row.asin)).toEqual(reference.map(row => row.asin));
         }
         expect((await getKeepaScheduledRefreshCandidates({ limit: 1000, now })).length).toBe(6);
+    });
+
+    it('keeps daily history first and serves long-overdue history ahead of ordinary work', async () => {
+        await seedVaried();
+        await db.execute(sql`update products set keepa_fetched_at = ${at(ago(25 * day))}
+            where asin='K-BIWEEKLY-DUE'`);
+        const due = await getKeepaScheduledRefreshCandidates({ limit: 4, now });
+        expect(due.map(row => row.asin)).toEqual([
+            'K-TWICE-DUE', 'K-QUEUED', 'K-TWICE-EDGE', 'K-BIWEEKLY-DUE',
+        ]);
     });
 
     it('reads each listing from its due-at index', async () => {
@@ -256,6 +266,7 @@ const seedVaried = async () => {
         add(asin, {
             ...admitted,
             rootCategoryBsr: bsr,
+            historyAdmittedAt: ago(day),
             keepaFetchedAt: fetched === null ? null : ago(fetched),
         });
     add('K-NOT-ADMITTED', {

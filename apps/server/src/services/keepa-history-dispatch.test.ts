@@ -1,17 +1,38 @@
 import { describe, expect, test } from 'bun:test';
-import { getKeepaHistoryDispatchBatchSize } from '@/services/keepa-history-dispatch';
+import { getKeepaHistoryDispatchBatchSize as batchSize } from '@/services/keepa-history-dispatch';
 
-describe('getKeepaHistoryDispatchBatchSize', () => {
-    test('spends the tokens above the live reserve', () => {
-        expect(getKeepaHistoryDispatchBatchSize({ tokensLeft: 120, reserveTokens: 100 })).toBe(20);
+const capacity = {
+    fresh: true,
+    estimatedTokensLeft: 120,
+    liveReserveTokens: 100,
+    productCost: 1,
+    interactiveWaiting: 0,
+    rollingHour: [],
+};
+
+describe('Keepa history dispatch', () => {
+    test('spends only whole product costs above the reserve and outstanding commitments', () => {
+        expect(batchSize(capacity)).toBe(20);
+        const rollingHour = [
+            { workClass: 'head', attempts: 2, actualTokens: 10, reservedUnknownTokens: 10 },
+            { workClass: 'history', attempts: 1, actualTokens: 0, reservedUnknownTokens: 1 },
+        ];
+        expect(batchSize({ ...capacity, productCost: 2, rollingHour })).toBe(4);
     });
 
     test('caps a full bucket at what one run saves within the dispatch hold', () => {
-        expect(getKeepaHistoryDispatchBatchSize({ tokensLeft: 1200, reserveTokens: 100 })).toBe(300);
+        expect(batchSize({ ...capacity, estimatedTokensLeft: 1200 })).toBe(300);
     });
 
-    test('dispatches nothing at or below the reserve', () => {
-        expect(getKeepaHistoryDispatchBatchSize({ tokensLeft: 100, reserveTokens: 100 })).toBe(0);
-        expect(getKeepaHistoryDispatchBatchSize({ tokensLeft: -30, reserveTokens: 100 })).toBe(0);
+    test('leaves queued work available when capacity is uncertain or live work is waiting', () => {
+        for (const change of [
+            { estimatedTokensLeft: 100 },
+            { estimatedTokensLeft: -30 },
+            { fresh: false },
+            { productCost: null },
+            { productCost: 0 },
+            { interactiveWaiting: 1 },
+        ])
+            expect(batchSize({ ...capacity, ...change })).toBe(0);
     });
 });

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq, sql } from 'drizzle-orm';
+import { getKeepaHistoryDispatchBatchSize } from '@/services/keepa-history-dispatch';
 import { db } from '@/db/index';
 import { persistedKeepaCapacity as capacity } from '@/db/keepa-capacity';
 import {
@@ -94,6 +95,18 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')(
             const snapshot = await readKeepaCapacitySnapshot();
             expect(snapshot.interactiveWaiting).toBe(0);
             expect(snapshot.rollingHour).toEqual([]);
+        });
+        it('sizes history from measured cost, unknown reservations and pending live requests', async () => {
+            await db.update(keepaMeasuredCosts).set({ cost: 2 }).where(eq(keepaMeasuredCosts.operation, 'product'));
+            const size = async () => getKeepaHistoryDispatchBatchSize(await readKeepaCapacitySnapshot());
+            expect(await size()).toBe(10);
+            const head = await capacity.enqueue({ operation: 'search', workClass: 'head' });
+            await capacity.reserve(head);
+            expect(await size()).toBe(5);
+            const lookup = await capacity.enqueue({ operation: 'product', workClass: 'interactive' });
+            expect(await size()).toBe(0);
+            await capacity.cancel(lookup);
+            expect(await size()).toBe(5);
         });
         it('refuses stale observations and preserves the reason', async () => {
             await db.update(keepaCapacityState).set({ observedAt: new Date(Date.now() - 120_001) });

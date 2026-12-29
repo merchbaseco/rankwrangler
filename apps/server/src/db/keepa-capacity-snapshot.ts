@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { estimateKeepaTokens } from '@/services/providers/keepa/keepa-capacity-policy';
 import { db } from './index';
+import { interactivePending } from './keepa-capacity-facts';
 import { measuredKeepaCost } from './keepa-measured-costs';
 
 export const readKeepaCapacitySnapshot = async () => {
@@ -19,8 +20,7 @@ export const readKeepaCapacitySnapshot = async () => {
             (extract(epoch from s.observed_at)*1000)::float8 observed_ms,
             ${measuredKeepaCost('product')} product_cost, ${measuredKeepaCost('search')} head_cost,
             (select count(*)::integer from keepa_capacity_attempts
-                where work_class='interactive' and reserved_at is null and settled_at is null
-                    and created_at>timezone('UTC',now())-interval '60 minutes') interactive_waiting,
+                where ${interactivePending}) interactive_waiting,
             (select coalesce(json_agg(r), '[]'::json) from (
                 select work_class "workClass", count(*)::integer attempts,
                     coalesce(sum(actual_tokens),0)::float8 "actualTokens",

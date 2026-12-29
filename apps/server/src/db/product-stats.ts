@@ -1,7 +1,7 @@
 import { eq, type SQL, sql } from 'drizzle-orm';
 import {
     keepaRefreshDueAt,
-    keepaRefreshInterval,
+    keepaOverdueSince,
     keepaRefreshTracked,
     spApiBlindspotDueAt,
     spApiRefreshDueAt,
@@ -152,8 +152,7 @@ const operationalCounts = async (tx: StatsWriter, at: SQL, population: boolean) 
                 count(*) filter (where root_category_bsr>=${KEEPA_WEEKLY_AUTO_BSR_THRESHOLD})::int "keepaWaitingBiweekly"
             from products where ${historyWaiting}
         ), due as (
-            select coalesce(keepa_fetched_at + ${keepaRefreshInterval(products.rootCategoryBsr)},
-                history_admitted_at, created_at) due_at
+            select ${keepaOverdueSince(products)} due_at
             from products where ${keepaRefreshTracked(products)} and ${keepaRefreshDueAt(products)} <= ${at}
         ), overdue as (
             select count(*)::int "historyOverdue", coalesce(

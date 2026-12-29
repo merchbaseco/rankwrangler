@@ -1,6 +1,6 @@
 import type { ProductStats } from '@/db/product-stats';
 
-const PAUSE_AFTER_MS = 7 * 86_400_000;
+export const HISTORY_OVERDUE_LIMIT_MS = 7 * 86_400_000;
 export const KEEPA_ADMISSION_OVERLOAD_MIN_OVERDUE = 100;
 
 export const getHistoryAdmissionOverload = (
@@ -12,5 +12,5 @@ export const getHistoryAdmissionOverload = (
     newAdmissionsPaused:
         stats.historyOverdue >= KEEPA_ADMISSION_OVERLOAD_MIN_OVERDUE &&
         stats.historyOldestOverdueAt !== null &&
-        now.getTime() - stats.historyOldestOverdueAt.getTime() >= PAUSE_AFTER_MS,
+        now.getTime() - stats.historyOldestOverdueAt.getTime() >= HISTORY_OVERDUE_LIMIT_MS,
 });

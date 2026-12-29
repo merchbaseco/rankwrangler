@@ -2,9 +2,11 @@ import { count, lte, sql } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { keepaCapacityState } from '@/db/keepa-capacity-schema';
 import { keepaHistoryRefreshQueue, products } from '@/db/schema';
-import { keepaRefreshDueAt, keepaRefreshTracked } from '@/db/product-refresh-due';
+import { HISTORY_OVERDUE_LIMIT_MS } from '@/services/product-history-overload';
+import { keepaOverdueSince, keepaRefreshDueAt, keepaRefreshTracked } from '@/db/product-refresh-due';
 import { KEEPA_DISPATCH_HOLD_MS } from '@/services/keepa-history-refresh';
 import {
+    KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD,
     KEEPA_REFRESH_QUEUE_FALLBACK_TARGET,
     KEEPA_REFRESH_QUEUE_TARGET_MINUTES,
 } from '@/services/keepa-refresh-policy';
@@ -25,11 +27,13 @@ export const getKeepaScheduledRefreshCandidates = async ({
         return [];
     }
 
+    const late = new Date(now.getTime() - HISTORY_OVERDUE_LIMIT_MS);
     // WARNING: Keep "due" materialized, or ordering by BSR can walk the BSR range past every fresh Product.
     return await db.execute<KeepaScheduledRefreshCandidate>(sql`
         with due as materialized (
             select ${products.marketplaceId} "marketplaceId", ${products.asin} asin,
-                ${products.rootCategoryBsr} bsr, ${products.createdAt} created_at
+                ${products.rootCategoryBsr} bsr, ${products.createdAt} created_at,
+                ${keepaOverdueSince(products)} due_at
             from ${products}
             where ${keepaRefreshTracked(products)}
                 and ${keepaRefreshDueAt(products)} <= ${now.toISOString()}::timestamp
@@ -39,7 +43,9 @@ export const getKeepaScheduledRefreshCandidates = async ({
             select 1 from ${keepaHistoryRefreshQueue} q
             where q.marketplace_id = due."marketplaceId" and q.asin = due.asin
         )
-        order by bsr, created_at
+        order by (bsr < ${KEEPA_TWICE_DAILY_AUTO_BSR_THRESHOLD}) desc,
+            case when due_at <= ${late.toISOString()}::timestamp then due_at end nulls last,
+            bsr, created_at
         limit ${limit}`);
 };
 

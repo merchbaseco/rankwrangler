@@ -2,12 +2,15 @@ import { z } from 'zod';
 import { defineJob } from '@/jobs/job-router';
 import { createEventLogSafe } from '@/services/event-logs';
 import { getErrorMessage } from '@/services/job-executions-utils';
+import { getBlindspotBudget, SPAPI_REFRESH_MINUTES } from '@/services/spapi-refresh-budget';
 import { listDueSpApiBlindspots, listDueSpApiRefreshes } from '@/services/spapi-refresh-selection';
 import { enqueueSpApiSyncQueueItems } from '@/services/spapi-sync-queue';
 
 export type ReprocessStaleProductsResult = {
     didWork: boolean;
     staleProductCount: number;
+    rankedQueued?: number;
+    unrankedQueued?: number;
     enqueuedCount: number;
     errorMessage: string | null;
 };
@@ -17,12 +20,12 @@ const reprocessStaleProductsJobDeps = {
 };
 
 export async function reprocessStaleProducts(now = new Date()) {
-    const dueProducts = [
-        ...(await listDueSpApiRefreshes(now)),
-        ...(await listDueSpApiBlindspots(now)),
-    ];
+    const ranked = await listDueSpApiRefreshes(now);
+    const limit = await getBlindspotBudget(now, ranked.length);
+    const unranked = await listDueSpApiBlindspots(now, limit);
+    const staleProductCount = ranked.length + unranked.length;
 
-    if (dueProducts.length === 0) {
+    if (staleProductCount === 0) {
         return {
             didWork: false,
             staleProductCount: 0,
@@ -31,18 +34,18 @@ export async function reprocessStaleProducts(now = new Date()) {
         } satisfies ReprocessStaleProductsResult;
     }
 
+    let rankedQueued = 0;
     try {
-        const enqueuedCount = await enqueueSpApiSyncQueueItems(
-            dueProducts.map(product => ({
-                marketplaceId: product.marketplaceId,
-                asin: product.asin,
-            }))
-        );
+        rankedQueued = await enqueueSpApiSyncQueueItems(ranked);
+        const unrankedQueued = await enqueueSpApiSyncQueueItems(unranked);
+        const enqueuedCount = rankedQueued + unrankedQueued;
 
         return {
             didWork: true,
-            staleProductCount: dueProducts.length,
+            staleProductCount,
             enqueuedCount,
+            rankedQueued,
+            unrankedQueued,
             errorMessage: null,
         } satisfies ReprocessStaleProductsResult;
     } catch (error) {
@@ -50,8 +53,9 @@ export async function reprocessStaleProducts(now = new Date()) {
 
         return {
             didWork: true,
-            staleProductCount: dueProducts.length,
-            enqueuedCount: 0,
+            staleProductCount,
+            enqueuedCount: rankedQueued,
+            rankedQueued,
             errorMessage:
                 error instanceof Error ? error.message : 'Failed to enqueue stale products',
         } satisfies ReprocessStaleProductsResult;
@@ -66,7 +70,7 @@ export const reprocessStaleProductsJob = defineJob('reprocess-stale-products', {
         singletonKey: 'reprocess-stale-products',
     })
     .cron({
-        cron: '*/10 * * * *',
+        cron: `*/${SPAPI_REFRESH_MINUTES} * * * *`,
         payload: {},
     })
     .work(async (job, signal, log) => {

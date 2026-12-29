@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, lte, sql } from 'drizzle-orm';
 import { env } from '@/config/env';
 import { db } from '@/db/index';
-import { keepaCapacityState } from '@/db/keepa-capacity-schema';
+import { readKeepaCapacitySnapshot } from '@/db/keepa-capacity-snapshot';
 import {
     keepaHistoryRefreshQueue,
     type KeepaHistoryRefreshSource,
@@ -20,7 +20,6 @@ export const KEEPA_INITIAL_HISTORY_DAYS = 3650;
 const KEEPA_MIN_INCREMENTAL_HISTORY_DAYS = 30;
 const KEEPA_INCREMENTAL_BUFFER_DAYS = 7;
 export const KEEPA_DISPATCH_HOLD_MS = 15 * 60 * 1000;
-const KEEPA_DEFAULT_LIVE_RESERVE_TOKENS = 100;
 const keepaProvider = createKeepaProvider();
 
 export type KeepaHistoryRefreshQueueItem = {
@@ -95,27 +94,9 @@ export const enqueueKeepaHistoryRefreshForAsin = async ({
     } as const;
 };
 
-export const getKeepaHistoryRefreshQueueBatchSize = (
-    reserveTokens = KEEPA_DEFAULT_LIVE_RESERVE_TOKENS
-) => {
-    const tokenState = keepaProvider.getRuntimeTokenState();
-    if (typeof tokenState.tokensLeft !== 'number') {
-        return 1;
-    }
-    return getKeepaHistoryDispatchBatchSize({
-        tokensLeft: tokenState.tokensLeft,
-        reserveTokens,
-    });
-};
-
 export const getKeepaHistoryRefreshQueueBatchSizeWithFreshTokens = async () => {
     await keepaProvider.ensureFreshTokenState();
-    const [state] = await db
-        .select({ liveReserveTokens: keepaCapacityState.liveReserveTokens })
-        .from(keepaCapacityState);
-    return getKeepaHistoryRefreshQueueBatchSize(
-        state?.liveReserveTokens ?? KEEPA_DEFAULT_LIVE_RESERVE_TOKENS
-    );
+    return getKeepaHistoryDispatchBatchSize(await readKeepaCapacitySnapshot());
 };
 
 export const hasDueKeepaHistoryRefreshQueueItems = async () => {

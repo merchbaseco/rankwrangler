@@ -10,6 +10,9 @@ import { measuredKeepaCost } from './keepa-measured-costs';
 const hourAgo = sql`timezone('UTC',now())-interval '60 minutes'`;
 const dayAgo = sql`timezone('UTC',now())-interval '24 hours'`;
 
+export const interactivePending = sql`work_class='interactive' and settled_at is null
+    and created_at>timezone('UTC',now())-interval '5 minutes'`;
+
 export const readKeepaReservationFacts = async (
     tx: Pick<typeof db, 'execute'>,
     attempt: { operation: KeepaCapacityOperation; keywordId: string | null }
@@ -43,9 +46,7 @@ export const readKeepaReservationFacts = async (
             (select count(*)::integer from keepa_capacity_attempts
                 where work_class='interactive' and reserved_at>${dayAgo}
                     and operation=${attempt.operation}) interactive_operation_attempts,
-            exists (select 1 from keepa_capacity_attempts where work_class='interactive'
-                and settled_at is null
-                and created_at>timezone('UTC',now())-interval '5 minutes') interactive_waiting
+            exists (select 1 from keepa_capacity_attempts where ${interactivePending}) interactive_waiting
         from keepa_capacity_attempts
         where work_class in ('head','discovery') and reserved_at>${dayAgo}
     `);

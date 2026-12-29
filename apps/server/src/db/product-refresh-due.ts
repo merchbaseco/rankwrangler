@@ -54,6 +54,9 @@ export const keepaRefreshInterval = (bsr: SQLWrapper) =>
 export const keepaRefreshDueAt = (c: ProductRefreshColumns) =>
     sql`(COALESCE(${c.keepaFetchedAt}, '-infinity'::timestamp) + ${keepaRefreshInterval(c.rootCategoryBsr)})`;
 
+export const keepaOverdueSince = (c: ProductRefreshColumns & { historyAdmittedAt: SQLWrapper }) =>
+    sql`coalesce(${c.keepaFetchedAt} + ${keepaRefreshInterval(c.rootCategoryBsr)}, ${c.historyAdmittedAt}, ${c.createdAt})`;
+
 const day = 86_400_000;
 
 const interval = (ms: number) => sql.raw(`interval '${ms / 1000} seconds'`);

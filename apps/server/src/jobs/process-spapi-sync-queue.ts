@@ -14,9 +14,9 @@ import { notifyProductSyncCompleted } from '@/services/product-sync-events';
 import { SpApiLimiterWaitError } from '@/services/providers/sp-api/sp-api-limiter-wait';
 import { RetrievalRetryableError } from '@/services/retrieval-coordinator';
 import { searchCatalogItemsByAsins } from '@/services/spapi/index.js';
+import { SP_API_SYNC_BATCH_SIZE } from '@/services/spapi-refresh-budget';
 import { sendProcessSpApiSyncQueueJob } from '@/services/spapi-sync-queue.js';
 
-const SP_API_SYNC_BATCH_SIZE = 20;
 // WARNING: Must exceed a Catalog call's ~4 min worst case and stay under pg-boss's 900s handler limit.
 export const SP_API_SYNC_BATCH_DEADLINE_MS = 5 * 60 * 1000;
 type ProcessSpApiSyncQueueFailureStage = 'fetch' | 'persist' | 'delete_queue';

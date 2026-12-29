@@ -3,7 +3,8 @@ import { sql } from 'drizzle-orm';
 import { db } from '@/db/index';
 import { keepaRefreshInterval } from '@/db/product-refresh-due';
 import { readProductStats, refreshProductStats } from '@/db/product-stats';
-import { products } from '@/db/schema';
+import { products, providerAttempts, spApiSyncQueue } from '@/db/schema';
+import { reprocessStaleProducts } from '@/jobs/reprocess-stale-products';
 import { admitProductHistory } from '@/services/product-history-admission';
 import {
     getHistoryAdmissionOverload,
@@ -73,6 +74,40 @@ describe.skipIf(process.env.RUN_CATALOG_DB_TESTS !== 'true')('product collection
             sql`select count(*)::int "admittedCount" from products where history_admission_state = 'admitted'`
         );
         expect(admittedCount).toBe(KEEPA_ADMISSION_OVERLOAD_MIN_OVERDUE);
+    });
+
+    it('gives newly due listings a share of spare calls without displacing the oldest rechecks', async () => {
+        await db.delete(spApiSyncQueue);
+        await db.delete(providerAttempts);
+        const at = new Date('2026-10-23T12:00:00Z');
+        await db.insert(providerAttempts).values({
+            provider: 'spapi', operation: 'spapi.catalog.search', statusCode: 200, isError: false,
+            attemptedAt: at, latencyMs: 100,
+        });
+        await db.execute(sql`insert into products (marketplace_id, asin, is_merch_listing, created_at, sp_api_fetched_at)
+            select ${market}, 'B' || lpad(n::text, 9, '0'), true,
+                ${at.toISOString()}::timestamp - interval '100 days',
+                ${at.toISOString()}::timestamp - interval '50 days' + n * interval '1 second'
+            from generate_series(1, 1500) n`);
+        const seen = new Date(at.getTime() - 3 * 86400000 - 60000);
+        await db.insert(products).values({
+            marketplaceId: market, asin: 'B0RECENT01', isMerchListing: true,
+            createdAt: seen, spApiFetchedAt: seen,
+        });
+        await db.insert(spApiSyncQueue).values({
+            marketplaceId: market, asin: 'B0PENDING1', createdAt: at,
+        });
+        expect(await reprocessStaleProducts(at)).toMatchObject({ unrankedQueued: 1400 });
+        const rows = await db.select({ asin: spApiSyncQueue.asin }).from(spApiSyncQueue);
+        const asins = rows.map(row => row.asin);
+        expect(asins).toContain('B0RECENT01');
+        expect(asins).toContain('B000000001');
+        expect(asins).not.toContain('B000001500');
+        expect(await reprocessStaleProducts(at)).toMatchObject({ staleProductCount: 350, enqueuedCount: 0 });
+        await db.delete(spApiSyncQueue);
+        await db.update(providerAttempts).set({ isError: true, statusCode: 429 });
+        expect(await reprocessStaleProducts(at)).toMatchObject({ unrankedQueued: 350 });
+        await db.delete(spApiSyncQueue);
     });
 
     it('pauses new admissions when a real backlog of eligible history is seven days overdue', async () => {
