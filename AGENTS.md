@@ -6,6 +6,10 @@ extension, a CLI and agents. [CONTEXT.md](CONTEXT.md) lists the terms that misle
 Run `bun run docs:list` first. It is short, and says when to read each doc. If a doc and the code disagree,
 trust the code and fix the doc in the same change.
 
+For tradeoffs use [design-principles](.agents/skills/design-principles/SKILL.md). To define success use
+[project-goals](.agents/skills/project-goals/SKILL.md). To test an idea or diagnose a problem use
+[empirical-research](.agents/skills/empirical-research/SKILL.md).
+
 ## Before editing
 
 - Something looks odd, missing or inconsistent: check [decisions](docs/decisions.md) before fixing it.

@@ -37,9 +37,14 @@ stack.env
 # Varlock schema is the committed contract
 !.env.schema
 
-# Cursor links fleet skills into .agents/skills; the cloud agent scripts stay tracked.
+# Keep shared skill links local and track RankWrangler's own skills.
 .agents/*
 !.agents/cloud/
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/design-principles/
+!.agents/skills/project-goals/
+!.agents/skills/empirical-research/
 
 # Claude Code keeps per-checkout state here (worktrees, local settings). The
 # cloud SessionStart hook is the committed part, so name it back in rather than
